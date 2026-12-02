@@ -17,6 +17,10 @@ export type IncludedTreatment = {
   /** "unit", "session", "syringe", "mL"… shown as a small label. */
   unit: string;
   note: string;
+  /** CP-279: optional heading for a run of items ("Choose 1 of the following every 60 days"). */
+  group?: string;
+  /** CP-279: picture for an item that isn't on the menu (a treatment on the menu uses its own photo). */
+  image_url?: string | null;
 };
 
 export type MedspaPlan = {
@@ -45,7 +49,8 @@ export function readPlans(cfg: MedspaConfig & { memberships?: unknown }, legacy:
       id: String(p.id), name: String(p.name), tagline: p.tagline ?? "", description: p.description ?? "",
       price_cents: Number(p.price_cents ?? 0), commitment_months: Number(p.commitment_months ?? 0),
       image_url: p.image_url ?? null, benefits: (p.benefits ?? []).filter(Boolean),
-      included: (p.included ?? []).filter((i) => i && i.name).map((i) => ({ treatment_id: i.treatment_id ?? null, name: i.name, quantity: Number(i.quantity ?? 1), unit: i.unit ?? "unit", note: i.note ?? "" })),
+      included: (p.included ?? []).filter((i) => i && i.name).map((i) => ({ treatment_id: i.treatment_id ?? null, name: i.name, quantity: Number(i.quantity ?? 1), unit: i.unit ?? "unit", note: i.note ?? "",
+        ...(i.group?.trim() ? { group: i.group.trim() } : {}), ...(i.image_url ? { image_url: i.image_url } : {}) })),
       join_bonus: p.join_bonus ?? "", featured: !!p.featured, is_active: true,
     }));
   if (plans.length) return plans;
@@ -84,7 +89,12 @@ export function examplePlans(treatments: MedspaTreatment[]): MedspaPlan[] {
       description: "Your monthly reset. A Signature HydraFacial every month, member pricing on the whole menu, and skincare savings that add up.",
       price_cents: 9900, image_url: img("t-hydrafacial"),
       benefits: ["Member pricing on every treatment", "10% off all skincare", "Priority booking on weekends", "Points at 2x on every visit"],
-      included: [{ treatment_id: tid("HydraFacial"), name: "Signature HydraFacial", quantity: 1, unit: "session", note: "Upgrade to Deluxe for $40." }],
+      included: [
+        { treatment_id: tid("HydraFacial"), name: "Signature HydraFacial", quantity: 1, unit: "session", note: "Upgrade to Deluxe for $40.", group: "Receive the following every month" },
+        { treatment_id: tid("Alma Harmony"), name: "Alma Harmony Laser Facial", quantity: 1, unit: "session", note: "", group: "Choose 1 of the following every 60 days" },
+        { treatment_id: tid("Emface"), name: "Emface®", quantity: 1, unit: "session", note: "", group: "Choose 1 of the following every 60 days" },
+        { treatment_id: tid("Age Spot"), name: "Age Spot Removal", quantity: 1, unit: "session", note: "", group: "Choose 1 of the following every 60 days" },
+      ],
       join_bonus: "Sign up to immediately claim a complimentary skin consultation.",
     },
     {
