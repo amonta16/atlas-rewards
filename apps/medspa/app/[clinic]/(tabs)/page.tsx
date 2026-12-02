@@ -71,7 +71,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
         </Link>
       </section>
 
-      {gift && <ScratchGift key={gift.savedId ?? gift.offerId} gift={gift} slug={clinic.slug} primary={clinic.primary} pointsLabel="points" fullName={patient.fullName ?? undefined} />}
+      {gift && <ScratchGift key={gift.savedId ?? gift.offerId} gift={gift} slug={clinic.slug} primary={clinic.primary} pointsLabel="points" fullName={patient.fullName ?? undefined} clinicName={clinic.name} />}
 
       <InstallCard clinicName={clinic.name} slug={clinic.slug} reportTo={clinic.preview ? VENUE_SITE : undefined} />
 

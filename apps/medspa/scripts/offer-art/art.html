@@ -366,6 +366,25 @@ function iceCream(o) {
   <circle cx="545" cy="150" r="54" ${S("#ffd166", o)}/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M${f(545 + Math.cos(a * Math.PI / 180) * 70)} ${f(150 + Math.sin(a * Math.PI / 180) * 70)} L${f(545 + Math.cos(a * Math.PI / 180) * 92)} ${f(150 + Math.sin(a * Math.PI / 180) * 92)}" ${L(o, 8)}/>`).join("")}`;
 }
 
+function bouquet(o) {
+  // CP-279 · Mother's Day: tulips and a daisy in a wrapped cone, tied with a bow
+  const tulip = (cx, cy, s, rot, c, c2) => `<g transform="translate(${cx} ${cy}) rotate(${rot}) scale(${s})">
+    <path d="M-34 10 C-40 -30,-26 -58,-14 -66 C-8 -40,-2 -40,0 -62 C2 -40,8 -40,14 -66 C26 -58,40 -30,34 10 C26 34,-26 34,-34 10Z" ${S(c, o, 6)}/>
+    <path d="M0 -62 C-8 -30,-6 6,0 30 C6 6,8 -30,0 -62Z" ${S(c2, o, 5)}/>${gloss("M-24 -12 Q-24 -40 -14 -54", 7, .6)}</g>`;
+  const daisy = (cx, cy, s) => `<g transform="translate(${cx} ${cy}) scale(${s})">
+    ${[0, 40, 80, 120, 160, 200, 240, 280, 320].map((a) => `<ellipse cx="0" cy="-34" rx="13" ry="26" transform="rotate(${a})" ${S("#fffdf6", o, 5)}/>`).join("")}
+    <circle r="20" ${S("#ffd166", o, 6)}/>${gloss("M-8 -10 l6 -4", 5, .8)}</g>`;
+  const stem = (d) => `<path d="${d}" ${L(o, 15)}/><path d="${d}" ${L("#52b788", 7)}/>`;
+  return `${stem("M700 520 C690 420,640 330,612 250")}${stem("M700 520 C705 400,700 300,700 205")}${stem("M700 520 C715 420,770 330,795 255")}${stem("M700 520 C690 440,660 380,650 330")}${stem("M700 520 C720 440,750 390,760 345")}
+  <path d="M640 380 C600 350,575 362,566 386 C598 400,622 398,640 380Z" ${S("#52b788", o, 6)}/><path d="M760 390 C800 356,828 366,838 390 C806 406,780 404,760 390Z" ${S("#52b788", o, 6)}/>
+  ${tulip(612, 240, 1.05, -18, "#ff7aa8", "#ff4f8b")}${tulip(795, 245, 1, 16, "#ff9e6b", "#ff7a45")}${tulip(700, 195, 1.15, 0, "#c88bff", "#a463f2")}
+  ${daisy(650, 330, .95)}${daisy(762, 342, .85)}
+  <path d="M590 420 L700 640 L810 420 Z" ${S("#fff3e6", o)}/><path d="M590 420 L640 430 L700 640Z" fill="#f6dcc4" opacity=".8"/>${gloss("M612 436 L690 600", 8, .6)}
+  <path d="M700 520 C660 492,630 500,632 528 C634 552,670 548,700 528Z" ${S("#ff4f8b", o, 6)}/><path d="M700 520 C740 492,770 500,768 528 C766 552,730 548,700 528Z" ${S("#ff4f8b", o, 6)}/>
+  <path d="M694 532 L670 600 L690 592 L700 612 L706 540Z" ${S("#e0367a", o, 5)}/><path d="M706 532 L730 600 L712 594 L700 612Z" ${S("#e0367a", o, 5)}/><circle cx="700" cy="526" r="14" ${S("#ff4f8b", o, 6)}/>
+  <path d="${heartD(560, 150, 26)}" ${S("#ffd1e1", o, 5)}/><path d="${heartD(930, 140, 20)}" ${S("#ffd1e1", o, 5)}/>${sparkle(905, 470, 20, "#fff", o)}`;
+}
+
 /* ── the occasions ─────────────────────────────────────────── */
 // bg: [centre, edge] · o: outline · d: doodle kinds + colour · hero: the scene
 const T = {
@@ -385,6 +404,7 @@ const T = {
   st_patricks:     { bg: ["#2fb768", "#13773d"], o: "#0b3b22", d: [["clover", "coin", "dot"], "#86e0a8"], z: 1.12, hero: potOfGold },
   valentines:      { bg: ["#ff5c99", "#e0186a"], o: "#5a0f2c", d: [["heartLoop", "heart"], "#ffb0cf"], z: 1.22, hero: loveLetter },
   summer_kickoff:  { bg: ["#4fe0d2", "#16a9a9"], o: "#0b4545", d: [["wave", "sun", "dot"], "#b9f5ef"], z: 1.04, hero: iceCream },
+  mothers_day:     { bg: ["#ffc2d6", "#f27aa3"], o: "#5a1530", d: [["heart", "flower", "dot"], "#ffe3ec"], z: 0.86, hero: bouquet },
 };
 
 function card(slug) {

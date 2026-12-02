@@ -154,8 +154,10 @@ function rememberScratched(g: MsScratchGift) { try { window.localStorage.setItem
 
 type Phase = "covered" | "revealed" | "claiming" | "claimed";
 
-export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, demo: demoProp = false }: {
+export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinicName, demo: demoProp = false }: {
   gift: MsScratchGift; slug: string; primary: string; pointsLabel: string;
+  /** CP-279: names who sent the voice note ("A voice note from Glow Aesthetics"). */
+  clinicName?: string;
   /** CP-213: written on the gift tag, like Dermis. */
   fullName?: string;
   /** Builder preview / harness: never touches the server. */
@@ -336,6 +338,9 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, demo: 
         )}
       </div>
 
+      {/* CP-279: the clinic's voice note as a message player under the card, before and after the reveal. */}
+      {gift.voiceUrl && phase !== "claimed" && <VoiceNote url={gift.voiceUrl} from={clinicName ?? null} primary={primary} />}
+
       {covered && (
         <button type="button" onClick={reveal} className="sr-only focus:not-sr-only focus:mt-3 focus:block focus:text-[15px] focus:underline" style={{ color: "var(--ms-p)" }}>
           Reveal without scratching
@@ -344,9 +349,6 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, demo: 
 
       {(phase === "revealed" || phase === "claiming") && (
         <div className="mt-4" style={{ animation: "ms-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
-          {gift.voiceUrl && (
-            <audio controls preload="none" src={gift.voiceUrl} className="mb-3 h-10 w-full" aria-label="Voice note from the team" />
-          )}
           <button type="button" onClick={claim} disabled={phase === "claiming"}
             className="flex h-[54px] w-full items-center justify-center rounded-full text-[17px] font-semibold text-white transition active:scale-[.99] disabled:opacity-70"
             style={{ background: "var(--ms-p)" }}>
@@ -384,5 +386,56 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, demo: 
         <GiftCodeModal title={gift.rewardName ?? gift.title} code="WELC25X" expiresAt={gift.expiresAt} onClose={() => setShowCode(false)} />
       )}
     </section>
+  );
+}
+
+/* ───────────── voice note (CP-279) ───────────── */
+const BARS = 34;
+const fmtT = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+/** A steady pseudo-waveform from the file's URL: the same bars on every render. */
+function bars(seed: string) {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return Array.from({ length: BARS }, (_, i) => {
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    const r = ((h >>> 0) % 1000) / 1000;
+    const env = Math.sin(Math.PI * Math.min(1, (i + 1.5) / BARS)) * 0.55 + 0.45;
+    return 0.22 + 0.78 * env * (0.35 + 0.65 * r);
+  });
+}
+
+function VoiceNote({ url, from, primary }: { url: string; from: string | null; primary: string }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [t, setT] = useState(0);
+  const [dur, setDur] = useState(0);
+  const wave = useRef(bars(url)).current;
+  const toggle = () => {
+    const a = audio.current;
+    if (!a) return;
+    if (a.paused) void a.play().catch(() => {}); else a.pause();
+  };
+  const p = dur ? Math.min(1, t / dur) : 0;
+  return (
+    <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white px-3.5 py-3 shadow-[0_12px_30px_-24px_rgba(23,28,45,.55)] ring-1 ring-[var(--ms-line)]" style={{ animation: "ms-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
+      <audio ref={audio} src={url} preload="metadata"
+        onLoadedMetadata={(e) => setDur(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)} onTimeUpdate={(e) => setT(e.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setT(0); }} />
+      <button type="button" onClick={toggle} aria-label={playing ? "Pause voice note" : "Play voice note"}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white shadow-[0_6px_14px_-6px_rgba(0,0,0,.45)] transition active:scale-95" style={{ background: primary }}>
+        {playing
+          ? <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden><rect x="6" y="5" width="4.2" height="14" rx="1.2" /><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" /></svg>
+          : <svg viewBox="0 0 24 24" className="ml-0.5 h-[18px] w-[18px]" fill="currentColor" aria-hidden><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8Z" /></svg>}
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-semibold leading-tight" style={{ color: "var(--ms-ink)" }}>{from ? `A voice note from ${from}` : "A voice note from the team"}</p>
+        <div className="mt-1.5 flex h-[22px] items-center gap-[2.5px]" aria-hidden>
+          {wave.map((h, i) => (
+            <span key={i} className="w-[3px] flex-1 rounded-full" style={{ height: `${Math.round(h * 100)}%`, background: (i + 0.5) / BARS <= p ? primary : "color-mix(in srgb, var(--ms-sub) 32%, transparent)" }} />
+          ))}
+        </div>
+      </div>
+      <span className="w-9 shrink-0 text-right text-[13px] tabular-nums" style={{ color: "var(--ms-sub)" }}>{fmtT(playing || t > 0 ? t : dur)}</span>
+    </div>
   );
 }

@@ -29,10 +29,11 @@ import type { DeskApi, GiftOffer, RewardRow } from "@/lib/desk-api";
 import { AutomationsSection } from "./automations-view";
 import { Modal } from "./ui";
 import { RewardsView } from "./manager-views";
-import { IcCheck, IcMore } from "../icons";
+import { IcChart, IcCheck, IcMore } from "../icons";
 import { OffersView } from "./marketing-views";
 import { EngineGate, LockPill, useEngineLocked } from "./engine-lock";
 import { offerArtPath, offerArtUrl } from "@/lib/offer-art";
+import { OfferPerformance } from "./offer-performance";
 
 export type Section = "brand" | "clinic" | "treatments" | "skinscan" | "memberships" | "shop" | "booking" | "providers" | "results" | "care" | "gifts" | "oneoff" | "automations" | "rewards" | "scans";
 type Tab = "journey" | "products" | "skinscan" | "membership" | "rewards" | "settings";
@@ -699,6 +700,7 @@ export function GiftsSection({ api, say, upload, clinicName, appIcon, primary }:
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [beat, setBeat] = useState(0); // each beat drops the push in again, for the next sample patient
+  const [perf, setPerf] = useState(false); // CP-279: the selected offer's Performance panel
   const locked = useEngineLocked(); // preview desk: the offers can be read and edited, never switched on
   const load = () => { api.giftOffers().then(setRows).catch((e) => { say((e as Error).message); setRows([]); }); };
   useEffect(() => { load(); api.rewardsList().then((r) => setRewards(r.filter((x) => x.is_active))).catch(() => {}); }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -761,7 +763,7 @@ export function GiftsSection({ api, say, upload, clinicName, appIcon, primary }:
 
       {/* Occasions */}
       <section className={`min-w-0 rounded-[16px] bg-white p-3 ${shadow}`}>
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto_28px] gap-3 px-3 pb-1.5 pt-1 text-[11.5px] text-faint"><span>Occasion</span><span>Content</span><span className="w-[74px]" /><span /></div>
+        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto_28px] gap-3 px-3 pb-1.5 pt-1 text-[11.5px] text-faint"><span>Occasion</span><span className="flex items-center justify-between gap-2"><span>Content</span>{current?.config_id && <button type="button" onClick={() => setPerf(true)} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"><IcChart className="h-3.5 w-3.5" strokeWidth={2.2} />Performance</button>}</span><span className="w-[74px]" /><span /></div>
         {!rows ? <div className="h-64 animate-pulse rounded-[12px] bg-page" /> : (
           <ul className="space-y-1">
             {rows.map((g) => {
@@ -788,6 +790,7 @@ export function GiftsSection({ api, say, upload, clinicName, appIcon, primary }:
           </ul>
         )}
       </section>
+      {perf && current?.config_id && <OfferPerformance api={api} configId={current.config_id} title={current.custom_title || current.name} onClose={() => setPerf(false)} />}
       {edit && (
         <Modal wide title={edit.custom_title || edit.name} onClose={() => setEdit(null)}>
           <p className="mb-4 text-[14px] text-sub">{WHEN[edit.trigger_type]}. {edit.description}</p>
