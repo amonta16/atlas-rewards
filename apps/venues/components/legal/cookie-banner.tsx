@@ -16,7 +16,7 @@ import { consentDecided, setConsent, strictRegion } from "@/lib/privacy-optout";
 import { isNative } from "@/lib/native";
 
 /** Atlas's own marketing pages: home, niche pages, funnels, demo booking, legal, support. */
-const MARKETING_PATH = /^\/(?:|venues|med-spas|book-demo|support)(?:\/.*)?$|^\/legal(?:\/|$)|^\/medspa(?:\/(?:start|confirm|walkthrough)(?:\/.*)?)?\/?$/;
+const MARKETING_PATH = /^\/(?:|local|venues|med-spas|book-demo|support)(?:\/.*)?$|^\/legal(?:\/|$)|^\/medspa(?:\/(?:start|confirm|walkthrough)(?:\/.*)?)?\/?$/;
 
 function marketingHost(): boolean {
   const h = location.hostname;

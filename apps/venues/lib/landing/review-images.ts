@@ -3,7 +3,7 @@
  *
  * Upload review images (Google reviews, texts, DMs, emails) once in the admin
  * dashboard. Every review spot on the marketing sites and funnels picks them up:
- * the ocean ReviewsBand (/, /med-spas, /medspa) and the ReviewStrip under the
+ * the ocean ReviewsBand (/, /local, /medspa) and the ReviewStrip under the
  * lead magnet (/medspa/app). Each image says which pages it shows on.
  *
  * Storage: public bucket `site-reviews`. Rows: `site_review_images` (RLS on, no
@@ -14,8 +14,8 @@ export const REVIEW_BUCKET = "site-reviews";
 
 /** Where an image can show. Keep in sync with the CHECK in the CP-240 SQL. */
 export const REVIEW_PLACEMENTS = [
-  { id: "medspa", label: "Med spa pages", hint: "/med-spas, /medspa and the app-preview lead magnet" },
-  { id: "general", label: "All-business home", hint: "atlas-engine.app" },
+  { id: "medspa", label: "Med spa pages", hint: "atlas-engine.app (home), /medspa and the app-preview lead magnet" },
+  { id: "general", label: "All-business page", hint: "atlas-engine.app/local" },
   { id: "venues", label: "Entertainment venues", hint: "/venues" },
 ] as const;
 export type ReviewPlacement = (typeof REVIEW_PLACEMENTS)[number]["id"];

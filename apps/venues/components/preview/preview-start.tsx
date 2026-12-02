@@ -428,7 +428,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
           <header className="s-wrap relative z-10 flex h-[72px] items-center justify-between">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto brightness-0 invert" />
-            <a href="/med-spas" className="text-[14px] font-semibold text-white/85 hover:text-white">How it works</a>
+            <a href="/" className="text-[14px] font-semibold text-white/85 hover:text-white">How it works</a>
           </header>
           <main className="s-wrap relative pb-32 pt-3 text-center sm:pb-40 sm:pt-6">
             <p className="s-rise inline-flex items-center gap-2 rounded-full bg-white/12 py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-white ring-1 ring-white/30 backdrop-blur">
@@ -509,7 +509,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
         {/* CP-277: a small "As seen at" stamp, then "Why we built Atlas" */}
         <AsSeenAtStamp />
         <TeamProof />
-        {/* CP-258: the /med-spas product showcase (tabs + changing phone), so owners see how it works in detail */}
+        {/* CP-258: the home page (med spa site) product showcase (tabs + changing phone), so owners see how it works in detail */}
         <Showcase embedded onStart={toSearch} />
         <ReviewStrip />
         {/* CP-258: owner videos (placeholders until the first real ones) */}

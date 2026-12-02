@@ -126,7 +126,7 @@ function Nav({ onStart }: { onStart: () => void }) {
     <header className={cn("sticky top-0 z-40 transition-[background,box-shadow] duration-300", scrolled || open ? "bg-[var(--s-pearl)]/85 shadow-[0_1px_0_var(--s-line)] backdrop-blur-xl" : "bg-transparent")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       <div className="s-wrap flex h-[68px] items-center justify-between gap-6">
-        <Link href="/med-spas" className="s-focus flex items-center rounded-md" aria-label="Atlas Engine for med spas">
+        <Link href="/" className="s-focus flex items-center rounded-md" aria-label="Atlas Engine for med spas">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto" />
         </Link>
@@ -480,7 +480,7 @@ function Footer() {
           <a href={`mailto:${CONTACT_EMAIL}`} className="s-focus mt-3 inline-block rounded font-medium text-[var(--s-ocean)] hover:underline">{CONTACT_EMAIL}</a>
         </div>
         <FooterCol title="Product" links={[["#product", "What it does"], ["#desk", "Front desk"], ["#reviews", "Reviews"], ["/support", "Help"]]} />
-        <FooterCol title="Also from Atlas" links={[["/venues", "For entertainment venues"], ["/medspa/app", "See your app free"], [IOS_APP_URL, "AE Rewards on the App Store"]]} />
+        <FooterCol title="Also from Atlas" links={[["/venues", "For entertainment venues"], ["/local", "For other local businesses"], ["/medspa/app", "See your app free"], [IOS_APP_URL, "AE Rewards on the App Store"]]} />
         <FooterCol title="Company" links={[["/login", "Log in"], ["/support", "Support"], ["/legal/privacy", "Privacy"], ["/legal/terms", "Terms"], ["/legal/privacy#choices", "Your privacy choices"], ["/legal/california", "California notice"], ["/legal/health-data", "Consumer health data"]]} />
       </div>
       <div className="s-wrap mt-12 flex flex-col justify-between gap-3 border-t border-[var(--s-line)] pt-6 text-[13px] sm:flex-row"><span>© {new Date().getFullYear()} Atlas Engine. All rights reserved.</span><span>Bakersfield · Morro Bay, California</span></div>

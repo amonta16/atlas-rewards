@@ -43,7 +43,11 @@ const nextConfig = {
   // Temporary (307) so it can come back; the query string (utm_*, fbclid) carries over. /medspa/start
   // stays: the taken-area waitlist and older follow-up email links still use it.
   async redirects() {
-    return [{ source: "/medspa", destination: "/medspa/app", permanent: false }];
+    // CP-278: the med spa site is the home page now; its old address sends people (and links) there.
+    return [
+      { source: "/medspa", destination: "/medspa/app", permanent: false },
+      { source: "/med-spas", destination: "/", permanent: false },
+    ];
   },
 };
 export default nextConfig;

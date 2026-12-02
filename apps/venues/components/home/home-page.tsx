@@ -8,7 +8,7 @@
  *   → apps in other businesses' brands → what the app does → how it works → book.
  * Booking opens components/home/demo-booker.tsx (Calendly-style, Andrew's calendar).
  *
- * The med spa site that used to live here is unchanged at /med-spas (app/med-spas).
+ * CP-278: this page lives at /local; the med spa site is the home page (app/page.tsx).
  * Claims: capability-ledger Live items only (Atlas Messaging Library). No numbers
  * we don't measure, no invented reviews (the reviews band shows real videos and
  * clearly labeled empty slots).
@@ -76,12 +76,12 @@ function Nav({ onBook }: { onBook: () => void }) {
     <header className={cn("sticky top-0 z-40 transition-[background,box-shadow] duration-300", scrolled ? "bg-white/85 shadow-[0_1px_0_var(--s-line)] backdrop-blur-xl" : "bg-transparent")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       <div className="s-wrap flex h-[68px] items-center justify-between gap-6">
-        <Link href="/" className="s-focus rounded-md" aria-label="Atlas Engine home">
+        <Link href="/local" className="s-focus rounded-md" aria-label="Atlas Engine for local businesses">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={scrolled ? "/landing/atlas-engine-logo-navy.png" : "/atlas-engine-logo.png"} alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto" />
         </Link>
         <nav className="flex items-center gap-1" aria-label="Main">
-          <Link href="/med-spas" className={cn("s-focus hidden rounded-md px-3 py-2 text-[14.5px] font-medium md:block", scrolled ? "text-[var(--s-ink-2)] hover:text-[var(--s-ink)]" : "text-white/85 hover:text-white")}>Med spas</Link>
+          <Link href="/" className={cn("s-focus hidden rounded-md px-3 py-2 text-[14.5px] font-medium md:block", scrolled ? "text-[var(--s-ink-2)] hover:text-[var(--s-ink)]" : "text-white/85 hover:text-white")}>Med spas</Link>
           <Link href="/venues" className={cn("s-focus hidden rounded-md px-3 py-2 text-[14.5px] font-medium md:block", scrolled ? "text-[var(--s-ink-2)] hover:text-[var(--s-ink)]" : "text-white/85 hover:text-white")}>Entertainment venues</Link>
           <Link href="/login" className={cn("s-focus hidden rounded-md px-3 py-2 text-[14.5px] font-medium sm:block", scrolled ? "text-[var(--s-ink-2)] hover:text-[var(--s-ink)]" : "text-white/85 hover:text-white")}>Log in</Link>
           <button type="button" onClick={onBook} className={cn("s-btn s-focus ml-2 !h-11 !px-5 text-[15px]", scrolled ? "s-btn-primary" : "s-btn-light")}>Book a demo</button>
@@ -283,7 +283,7 @@ function Footer() {
           <span>© {new Date().getFullYear()} · Bakersfield · Morro Bay, California</span>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
-          <Link className="s-focus rounded hover:text-[var(--s-ink)]" href="/med-spas">Med spas</Link>
+          <Link className="s-focus rounded hover:text-[var(--s-ink)]" href="/">Med spas</Link>
           <Link className="s-focus rounded hover:text-[var(--s-ink)]" href="/venues">Entertainment venues</Link>
           <Link className="s-focus rounded hover:text-[var(--s-ink)]" href="/login">Log in</Link>
           <a className="s-focus rounded hover:text-[var(--s-ink)]" href="mailto:andrew@atlas-engine.app">andrew@atlas-engine.app</a>
