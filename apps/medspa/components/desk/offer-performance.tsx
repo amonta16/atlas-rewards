@@ -20,11 +20,13 @@ const when = (iso: string) => {
 // funnel bands narrow from the top; the brand colour deepens as patients get closer to buying
 const BAND = [{ w: 100, a: 0.16 }, { w: 82, a: 0.45 }, { w: 64, a: 1 }];
 
-export function OfferPerformance({ api, configId, title, onClose }: { api: DeskApi; configId: string; title: string; onClose: () => void }) {
+export function OfferPerformance({ api, configId, title, onClose }: { api: DeskApi; configId: string | null; title: string; onClose: () => void }) {
   const [d, setD] = useState<Perf | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     let off = false;
+    // an offer that was never turned on has nothing sent yet, so there's nothing to fetch
+    if (!configId) { setD({ sent: 0, opened: 0, redeemed: 0, sales_cents: 0, sales_count: 0, points_bonus: false, last_sent_at: null, history: [] }); return; }
     api.offerPerformance(configId).then((r) => { if (!off) setD(r); }).catch((e) => { if (!off) setErr((e as Error).message); });
     return () => { off = true; };
   }, [api, configId]);

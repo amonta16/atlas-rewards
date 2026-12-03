@@ -852,7 +852,7 @@ export function GiftsSection({ api, say, upload, uploadVoice, clinicName, appIco
 
       {/* Occasions */}
       <section className={`min-w-0 rounded-[16px] bg-white p-3 ${shadow}`}>
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto_28px] gap-3 px-3 pb-1.5 pt-1 text-[11.5px] text-faint"><span>Occasion</span><span className="flex items-center justify-between gap-2"><span>Content</span>{current?.config_id && <button type="button" onClick={() => setPerf(true)} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"><IcChart className="h-3.5 w-3.5" strokeWidth={2.2} />Performance</button>}</span><span className="w-[74px]" /><span /></div>
+        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto_28px] gap-3 px-3 pb-1.5 pt-1 text-[11.5px] text-faint"><span>Occasion</span><span className="flex items-center justify-between gap-2"><span>Content</span>{current && <button type="button" onClick={() => setPerf(true)} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"><IcChart className="h-3.5 w-3.5" strokeWidth={2.2} />Performance</button>}</span><span className="w-[74px]" /><span /></div>
         {!rows ? <div className="h-64 animate-pulse rounded-[12px] bg-page" /> : (
           <ul className="space-y-1">
             {rows.map((g) => {
@@ -879,7 +879,7 @@ export function GiftsSection({ api, say, upload, uploadVoice, clinicName, appIco
           </ul>
         )}
       </section>
-      {perf && current?.config_id && <OfferPerformance api={api} configId={current.config_id} title={current.custom_title || current.name} onClose={() => setPerf(false)} />}
+      {perf && current && <OfferPerformance api={api} configId={current.config_id ?? null} title={current.custom_title || current.name} onClose={() => setPerf(false)} />}
       {edit && (
         <Modal wide title={edit.custom_title || edit.name} onClose={() => setEdit(null)}>
           <p className="mb-4 text-[14px] text-sub">{WHEN[edit.trigger_type]}. {edit.description}</p>
