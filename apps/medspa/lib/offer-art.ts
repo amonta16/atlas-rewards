@@ -6,7 +6,7 @@
  */
 const SLUGS = new Set([
   "birthday", "welcome", "anniversary", "comeback", "custom_occasion", "black_friday", "christmas", "easter",
-  "fourth_of_july", "halloween", "labor_day", "memorial_day", "new_years", "st_patricks", "valentines", "summer_kickoff",
+  "fourth_of_july", "halloween", "labor_day", "memorial_day", "new_years", "st_patricks", "valentines", "summer_kickoff", "mothers_day",
 ]);
 
 /** Where the art is served in production. Stored URLs are absolute so push and email can use them. */

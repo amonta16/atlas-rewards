@@ -13,7 +13,7 @@ const out = resolve(here, "../../public/offer-art");
 const page = pathToFileURL(join(here, "art.html")).href;
 const SLUGS = [
   "birthday", "welcome", "anniversary", "comeback", "custom_occasion", "black_friday", "christmas", "easter",
-  "fourth_of_july", "halloween", "labor_day", "memorial_day", "new_years", "st_patricks", "valentines", "summer_kickoff",
+  "fourth_of_july", "halloween", "labor_day", "memorial_day", "new_years", "st_patricks", "valentines", "summer_kickoff", "mothers_day",
 ];
 const chrome = process.env.CHROME ?? [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",

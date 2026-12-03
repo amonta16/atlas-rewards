@@ -56,8 +56,19 @@ export type Provider = { id: string; name: string; treatment_ids: string[] };
 export type Overview = {
   patients: number; members_paid: number; visits_total: number; visits_30d: number;
   sales_cents_total: number; sales_cents_30d: number; auto_offers_active: number;
-  monthly: { month: string; visits: number; sales_cents: number; joins: number }[];
-  activity: { at: string; kind: "signup" | "treatment" | "order"; who: string; detail: string | null; amount_cents: number | null }[];
+  monthly: { month: string; visits: number; sales_cents: number; joins: number; reviews?: number; referrals?: number }[];
+  /** CP-279: verified Google reviews posted through the app, and friends who joined through a referral. */
+  google_reviews?: number; google_reviews_30d?: number; referrals_total?: number; referrals_30d?: number;
+  /** CP-279: automated offers redeemed at the desk today (the feed header pill). */
+  offers_redeemed_today?: number;
+  activity: { at: string; kind: "signup" | "treatment" | "order" | "offer"; who: string; detail: string | null; amount_cents: number | null; offer?: string | null }[];
+};
+/** CP-279: one automated offer's results (Builder > Automated offers > Performance). */
+export type OfferPerformance = {
+  sent: number; opened: number; redeemed: number; sales_cents: number; sales_count: number;
+  points_bonus: boolean; last_sent_at: string | null;
+  history: { who: string; sent_at: string; opened_at: string | null; redeemed_at: string | null;
+    orders: { item: string; amount_cents: number; at: string; pay_method: string | null }[] }[];
 };
 export type RewardRow = {
   id: string | null; name: string; description: string | null; point_cost: number; image_url: string | null;
@@ -165,6 +176,7 @@ export interface DeskApi {
   revokeInvite(row: TeamRow): Promise<void>;
   // ── gifts + automations ──
   giftOffers(): Promise<GiftOffer[]>;
+  offerPerformance(configId: string): Promise<OfferPerformance>;
   saveGiftOffer(g: GiftOffer): Promise<void>;
   /** Atlas admins only (wf_assert_admin in the database). */
   journeys(): Promise<Journey[]>;
@@ -450,6 +462,11 @@ export function liveDeskApi(businessId: string, slug: string, purchasePerDollar:
       const { data, error } = await sb().rpc("list_automated_offers_for_business", { p_business_id: businessId });
       fail(error);
       return (data ?? []) as GiftOffer[];
+    },
+    async offerPerformance(configId) {
+      const { data, error } = await sb().rpc("medspa_offer_performance", { p_business_id: businessId, p_config_id: configId });
+      fail(error);
+      return data as OfferPerformance;
     },
     async saveGiftOffer(g) {
       // Same RPC and arguments as the portal's automated offers manager.
@@ -758,10 +775,13 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
       const joins = [9, 14, 11, 18, 22, 19, 25, 27, 24, 31, 34, 38];
       return {
         patients: imported?.members.length ?? 412, members_paid: 186, visits_total: 1536, visits_30d: 168, sales_cents_total: 4_830_000, sales_cents_30d: 612_000, auto_offers_active: 7,
-        monthly: months.map((m, i) => ({ month: m, visits: visits[i], sales_cents: sales[i] * 1000, joins: joins[i] })),
+        monthly: months.map((m, i) => ({ month: m, visits: visits[i], sales_cents: sales[i] * 1000, joins: joins[i],
+          reviews: [4, 6, 5, 8, 9, 7, 11, 12, 10, 14, 17, 21][i], referrals: [2, 3, 3, 5, 4, 6, 7, 6, 9, 11, 12, 15][i] })),
+        google_reviews: 124, google_reviews_30d: 21, referrals_total: 83, referrals_30d: 15, offers_redeemed_today: 2,
         activity: [
           { at: ago(0.002), kind: "order", who: "Sofia", detail: "Morpheus8, 3 sessions", amount_cents: 300000 },
           { at: ago(0.004), kind: "signup", who: "Harper", detail: null, amount_cents: null },
+          { at: ago(0.005), kind: "offer", who: "Grace", detail: "Black Friday", amount_cents: null, offer: "Black Friday" },
           { at: ago(0.006), kind: "treatment", who: "Mia", detail: "HydraFacial", amount_cents: null },
           { at: ago(0.008), kind: "order", who: "Olivia", detail: "SkinCeuticals C E Ferulic®", amount_cents: 18200 },
           { at: ago(0.011), kind: "signup", who: "Ava", detail: null, amount_cents: null },
@@ -799,6 +819,24 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
     async removeStaff(row) { await wait(); teamRows = teamRows.filter((t) => t.user_id !== row.user_id); },
     async revokeInvite(row) { await wait(); teamRows = teamRows.filter((t) => t.token !== row.token); },
     async giftOffers() { await wait(); return gifts2.map((g) => ({ ...g })); },
+    async offerPerformance(configId) {
+      await wait();
+      // Sample results, scaled per occasion so each row reads differently.
+      const k = [...configId].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
+      const sent = [340, 212, 96, 158, 274][k], opened = Math.round(sent * [0.82, 0.74, 0.69, 0.77, 0.8][k]);
+      const redeemed = Math.round(opened * [0.14, 0.11, 0.18, 0.12, 0.15][k]);
+      const buys: [string, string, number, string][] = [
+        ["Sofia Martinez", "HydraFacial", 18700, "Apple Pay"], ["Emma Chen", "BOTOX® Cosmetic, 20 units", 26000, "Card"],
+        ["Olivia Brooks", "SkinCeuticals C E Ferulic®", 18200, "Klarna"], ["Ava Patel", "Morpheus8", 74900, "Card"],
+        ["Mia Johnson", "HydraFacial", 18700, "Apple Pay"], ["Grace Kim", "Juvéderm® Ultra", 52500, "Card"],
+      ];
+      const history = buys.map(([who, item, amount_cents, pay_method], i) => ({
+        who, sent_at: ago(3 + i * 0.4), opened_at: ago(2.8 + i * 0.4), redeemed_at: i % 2 ? null : ago(1.5 + i * 0.3),
+        orders: [{ item, amount_cents, at: ago(2.5 + i * 0.4), pay_method }],
+      }));
+      return { sent, opened, redeemed, sales_cents: buys.reduce((a, b) => a + b[2], 0) * (k + 2), sales_count: buys.length * (k + 2),
+        points_bonus: false, last_sent_at: ago(3), history };
+    },
     async saveGiftOffer(g) { await wait(); gifts2 = gifts2.map((x) => (x.template_id === g.template_id ? { ...g, config_id: x.config_id ?? `c${Date.now()}` } : x)); },
     async journeys() { await wait(); return journeys.map((j) => ({ ...j })); },
     async toggleJourney(key, enabled) { await wait(); journeys = journeys.map((j) => (j.key === key ? { ...j, enabled } : j)); },

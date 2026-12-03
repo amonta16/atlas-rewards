@@ -76,11 +76,18 @@ export default async function MembershipDetail({ params }: { params: { clinic: s
       {plan.included.length > 0 && (
         <section className="px-4 pb-7">
           <h2 className="text-center text-[20px] font-semibold tracking-[-0.015em]">Included treatments</h2>
-          <p className="mt-1 text-center text-[13.5px] font-medium">Receive the following with your membership</p>
+          {!plan.included[0]?.group && <p className="mt-1 text-center text-[13.5px] font-medium">Receive the following with your membership</p>}
           <div className="mt-3 divide-y divide-line">
             {plan.included.map((it, i) => {
               const t = it.treatment_id ? treatmentById(clinic, it.treatment_id) : null;
-              return <IncludedCard key={i} item={it} href={t ? `${base}/shop/treatment/${t.id}` : null} image={t?.image_url ?? null} about={t?.description ?? null} />;
+              // CP-279: a heading starts each run of items in a group ("Choose 1 of the following every 60 days")
+              const heading = it.group && it.group !== plan.included[i - 1]?.group ? it.group : null;
+              return (
+                <div key={i}>
+                  {heading && <p className={`text-center text-[13.5px] font-semibold ${i ? "pb-1 pt-5" : "pb-1"}`}>{heading}</p>}
+                  <IncludedCard item={it} href={t ? `${base}/shop/treatment/${t.id}` : null} image={t?.image_url ?? null} about={t?.description ?? null} />
+                </div>
+              );
             })}
           </div>
         </section>
@@ -100,7 +107,7 @@ export default async function MembershipDetail({ params }: { params: { clinic: s
       <div className="px-5 pb-6 pt-1">
         {!patient.isMember && takesCards && <p className="text-center text-[12.5px] text-faint">{priceLabel(plan.price_cents)} billed monthly · Secure checkout by Stripe</p>}
         {plan.join_bonus && (
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-line bg-white p-3.5 shadow-[0_6px_20px_rgba(0,0,0,0.06)]">
             <IcGift className="h-6 w-6 shrink-0" />
             <p className="text-[13px] leading-snug text-sub">{plan.join_bonus}</p>
           </div>

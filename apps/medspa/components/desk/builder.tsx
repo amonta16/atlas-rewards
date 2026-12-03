@@ -29,10 +29,11 @@ import type { DeskApi, GiftOffer, RewardRow } from "@/lib/desk-api";
 import { AutomationsSection } from "./automations-view";
 import { Modal } from "./ui";
 import { RewardsView } from "./manager-views";
-import { IcCheck, IcMore } from "../icons";
+import { IcChart, IcCheck, IcMore } from "../icons";
 import { OffersView } from "./marketing-views";
 import { EngineGate, LockPill, useEngineLocked } from "./engine-lock";
 import { offerArtPath, offerArtUrl } from "@/lib/offer-art";
+import { OfferPerformance } from "./offer-performance";
 
 export type Section = "brand" | "clinic" | "treatments" | "skinscan" | "memberships" | "shop" | "booking" | "providers" | "results" | "care" | "gifts" | "oneoff" | "automations" | "rewards" | "scans";
 type Tab = "journey" | "products" | "skinscan" | "membership" | "rewards" | "settings";
@@ -73,6 +74,16 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
     const { error } = await sb.storage.from(bucket).upload(path, file, { upsert: true, cacheControl: "31536000", contentType: file.type || undefined });
     if (error) { say(error.message); return null; }
     return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  }
+
+  // CP-279: voice notes for automated offers (public voice-messages bucket; managers and staff can write).
+  async function uploadVoice(file: Blob, ext: string): Promise<string | null> {
+    if (clinic.demo) return URL.createObjectURL(file);
+    const sb = createClient();
+    const path = `${clinic.id}/offers/${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from("voice-messages").upload(path, file, { upsert: true, cacheControl: "31536000", contentType: file.type || `audio/${ext}` });
+    if (error) { say(error.message); return null; }
+    return sb.storage.from("voice-messages").getPublicUrl(path).data.publicUrl;
   }
 
   async function save() {
@@ -140,7 +151,7 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
           {section === "results" && <ResultsSection cfg={cfg} setCfg={setCfg} upload={upload} />}
           {section === "skinscan" && <SkinScanSection cfg={cfg} setCfg={setCfg} slug={clinic.slug} defaultOn={clinic.demo} />}
           {section === "care" && <CareSection cfg={cfg} setCfg={setCfg} />}
-          {section === "gifts" && <GiftsSection api={api} say={say} upload={upload} clinicName={clinic.name} appIcon={d.app_icon_url || d.logo_url || null} primary={d.primary} />}
+          {section === "gifts" && <GiftsSection api={api} say={say} upload={upload} uploadVoice={uploadVoice} clinicName={clinic.name} appIcon={d.app_icon_url || d.logo_url || null} primary={d.primary} />}
           {section === "oneoff" && <OffersView api={api} say={say} offersOn={offersOn} onOpenAutomated={() => setSection("gifts")} />}
           {section === "scans" && scans}
           {section === "automations" && <AutomationsSection api={api} say={say} brand={{ name: d.name, logoUrl: d.logo_url, primary: d.primary, heroUrl: d.hero_image_url, address: d.address || null }} />}
@@ -162,6 +173,81 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
 /* ───────────────────────── shared pieces ───────────────────────── */
 
 type Upload = (file: File, bucket: "business-heroes" | "business-logos", folder: string) => Promise<string | null>;
+type UploadVoice = (file: Blob, ext: string) => Promise<string | null>;
+
+/**
+ * CP-279: a voice note on an automated offer. The clinic records one in the browser (or uploads a file);
+ * patients get a play button under their gift card. Up to 60 seconds.
+ */
+function VoiceField({ url, onChange, upload, say }: { url: string | null; onChange: (u: string | null) => void; upload: UploadVoice; say: (t: string) => void }) {
+  const rec = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const timer = useRef<number | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<"idle" | "recording" | "saving">("idle");
+  const [secs, setSecs] = useState(0);
+  useEffect(() => () => { if (timer.current) window.clearInterval(timer.current); rec.current?.stream.getTracks().forEach((t) => t.stop()); }, []);
+
+  const put = async (blob: Blob, ext: string) => {
+    setState("saving");
+    const u = await upload(blob, ext);
+    if (u) onChange(u);
+    setState("idle");
+  };
+  const start = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { say("This browser can't record. Upload an audio file instead."); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+      const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      chunks.current = [];
+      r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (timer.current) window.clearInterval(timer.current);
+        const mime = r.mimeType || type || "audio/webm";
+        void put(new Blob(chunks.current, { type: mime.split(";")[0] }), mime.includes("mp4") ? "m4a" : "webm");
+      };
+      rec.current = r;
+      r.start();
+      setSecs(0);
+      setState("recording");
+      timer.current = window.setInterval(() => setSecs((x) => { if (x + 1 >= 60) r.state === "recording" && r.stop(); return x + 1; }), 1000);
+    } catch { say("Microphone access was blocked. Allow it in the browser, or upload a file."); }
+  };
+  const stop = () => { if (rec.current?.state === "recording") rec.current.stop(); };
+  const pick = (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 10_000_000) { say("That file is over 10 MB. Keep voice notes under a minute."); return; }
+    void put(f, (f.name.split(".").pop() || "mp3").toLowerCase());
+  };
+
+  return (
+    <div className="mt-4">
+      <span className="mb-1.5 block text-[13px] font-semibold text-sub">Voice note <span className="font-normal text-faint">(optional)</span></span>
+      <input ref={file} type="file" accept="audio/*" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+      <div className="flex flex-wrap items-center gap-2 rounded-[18px] bg-page px-3 py-2.5">
+        {state === "recording" ? <>
+          <span className="flex items-center gap-2 text-[13.5px] font-semibold text-red-600"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />Recording 0:{String(secs).padStart(2, "0")}</span>
+          <button type="button" onClick={stop} className="ml-auto h-9 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">Stop</button>
+        </> : state === "saving" ? (
+          <span className="text-[13.5px] text-sub">Saving the voice note…</span>
+        ) : url ? <>
+          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+          <audio controls preload="metadata" src={url} className="h-9 min-w-0 flex-1" />
+          <button type="button" onClick={start} className="h-9 rounded-full bg-white px-3.5 text-[13px] font-semibold ring-1 ring-line">Re-record</button>
+          <button type="button" onClick={() => onChange(null)} className="h-9 rounded-full px-3 text-[13px] font-semibold text-red-600 hover:bg-white">Remove</button>
+        </> : <>
+          <span className="text-[13px] text-sub">Patients hear it when they open the gift. Up to a minute.</span>
+          <span className="ml-auto flex gap-2">
+            <button type="button" onClick={start} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white"><span className="h-2 w-2 rounded-full bg-red-500" />Record</button>
+            <button type="button" onClick={() => file.current?.click()} className="h-9 rounded-full bg-white px-3.5 text-[13px] font-semibold ring-1 ring-line">Upload</button>
+          </span>
+        </>}
+      </div>
+    </div>
+  );
+}
 
 function Panel({ title, sub, children, action }: { title: string; sub?: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -366,10 +452,11 @@ function PlansSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg) => v
           <div className="mt-4 space-y-4">
             <Field label="Description"><Text area value={edit.description} onChange={(v) => setEdit({ ...edit, description: v })} /></Field>
             <Field label="Benefits (one per line)"><Lines value={edit.benefits} onChange={(v) => setEdit({ ...edit, benefits: v })} placeholder={"Member pricing on every treatment\n10% off skincare"} /></Field>
-            <Field label="Included every month">
+            <Field label="Included every month" hint="Headings group items on the plan page, like &quot;Choose 1 of the following every 60 days&quot;.">
               <div className="space-y-2">
                 {edit.included.map((it, i) => (
-                  <div key={i} className="flex items-center gap-2">
+                  <div key={i} className="space-y-1.5 rounded-[14px] bg-page/60 p-2">
+                  <div className="flex items-center gap-2">
                     <select className="field flex-1" value={it.treatment_id ?? ""} onChange={(e) => { const t = treatments.find((x) => x.id === e.target.value); setEdit({ ...edit, included: edit.included.map((x, j) => (j === i ? { ...x, treatment_id: t?.id ?? null, name: t?.name ?? x.name } : x)) }); }}>
                       {treatments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
@@ -379,8 +466,11 @@ function PlansSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg) => v
                     </select>
                     <button type="button" onClick={() => setEdit({ ...edit, included: edit.included.filter((_, j) => j !== i) })} className="px-2 text-[20px] text-faint hover:text-red-600" aria-label="Remove">×</button>
                   </div>
+                  <input className="field h-9 text-[13px]" value={it.group ?? ""} placeholder="Heading (optional)" aria-label="Heading"
+                    onChange={(e) => setEdit({ ...edit, included: edit.included.map((x, j) => (j === i ? { ...x, group: e.target.value || undefined } : x)) })} />
+                  </div>
                 ))}
-                {treatments.length > 0 && <button type="button" onClick={() => setEdit({ ...edit, included: [...edit.included, { treatment_id: treatments[0].id, name: treatments[0].name, quantity: 1, unit: "session", note: "" }] })} className="h-9 rounded-full bg-page px-4 text-[13.5px] font-semibold">Add included treatment</button>}
+                {treatments.length > 0 && <button type="button" onClick={() => setEdit({ ...edit, included: [...edit.included, { treatment_id: treatments[0].id, name: treatments[0].name, quantity: 1, unit: "session", note: "", ...(edit.included.at(-1)?.group ? { group: edit.included.at(-1)!.group } : {}) }] })} className="h-9 rounded-full bg-page px-4 text-[13.5px] font-semibold">Add included treatment</button>}
               </div>
             </Field>
             <Field label="Join bonus" hint="Small print under Subscribe."><Text value={edit.join_bonus} onChange={(v) => setEdit({ ...edit, join_bonus: v })} placeholder="Free skin consultation when you join" /></Field>
@@ -692,13 +782,14 @@ const giftLine = (g: GiftOffer, rewards: RewardRow[]) =>
 // CP-262: sample patients for the preview. The tag on the patient's gift carries their own name.
 const SAMPLE_NAMES = ["Sarah", "Emma", "Olivia", "Mia"];
 
-export function GiftsSection({ api, say, upload, clinicName, appIcon, primary }: { api: DeskApi; say: (t: string) => void; upload: Upload; clinicName: string; appIcon?: string | null; primary?: string }) {
+export function GiftsSection({ api, say, upload, uploadVoice, clinicName, appIcon, primary }: { api: DeskApi; say: (t: string) => void; upload: Upload; uploadVoice?: UploadVoice; clinicName: string; appIcon?: string | null; primary?: string }) {
   const [rows, setRows] = useState<GiftOffer[] | null>(null);
   const [rewards, setRewards] = useState<RewardRow[]>([]);
   const [edit, setEdit] = useState<GiftOffer | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [beat, setBeat] = useState(0); // each beat drops the push in again, for the next sample patient
+  const [perf, setPerf] = useState(false); // CP-279: the selected offer's Performance panel
   const locked = useEngineLocked(); // preview desk: the offers can be read and edited, never switched on
   const load = () => { api.giftOffers().then(setRows).catch((e) => { say((e as Error).message); setRows([]); }); };
   useEffect(() => { load(); api.rewardsList().then((r) => setRewards(r.filter((x) => x.is_active))).catch(() => {}); }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -761,7 +852,7 @@ export function GiftsSection({ api, say, upload, clinicName, appIcon, primary }:
 
       {/* Occasions */}
       <section className={`min-w-0 rounded-[16px] bg-white p-3 ${shadow}`}>
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto_28px] gap-3 px-3 pb-1.5 pt-1 text-[11.5px] text-faint"><span>Occasion</span><span>Content</span><span className="w-[74px]" /><span /></div>
+        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto_28px] gap-3 px-3 pb-1.5 pt-1 text-[11.5px] text-faint"><span>Occasion</span><span className="flex items-center justify-between gap-2"><span>Content</span>{current && <button type="button" onClick={() => setPerf(true)} className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"><IcChart className="h-3.5 w-3.5" strokeWidth={2.2} />Performance</button>}</span><span className="w-[74px]" /><span /></div>
         {!rows ? <div className="h-64 animate-pulse rounded-[12px] bg-page" /> : (
           <ul className="space-y-1">
             {rows.map((g) => {
@@ -788,6 +879,7 @@ export function GiftsSection({ api, say, upload, clinicName, appIcon, primary }:
           </ul>
         )}
       </section>
+      {perf && current && <OfferPerformance api={api} configId={current.config_id ?? null} title={current.custom_title || current.name} onClose={() => setPerf(false)} />}
       {edit && (
         <Modal wide title={edit.custom_title || edit.name} onClose={() => setEdit(null)}>
           <p className="mb-4 text-[14px] text-sub">{WHEN[edit.trigger_type]}. {edit.description}</p>
@@ -798,6 +890,7 @@ export function GiftsSection({ api, say, upload, clinicName, appIcon, primary }:
             </div>
             <Field label="Card" hint="Ready-made for this occasion. Upload your own to swap it."><Photo url={edit.custom_image_url && edit.custom_image_url !== offerArtUrl(edit.slug) ? edit.custom_image_url : null} fallback={edit.default_image_url || offerArtPath(edit.slug)} onChange={(u) => setEdit({ ...edit, custom_image_url: u })} upload={upload} folder="medspa/gifts" aspect="aspect-[5/3]" /></Field>
           </div>
+          {uploadVoice && <VoiceField url={edit.voice_message_url} onChange={(u) => setEdit({ ...edit, voice_message_url: u })} upload={uploadVoice} say={say} />}
           <div className="mt-4 space-y-4">
             <Field label="The gift">
               <Segmented value={edit.discount_type === "reward" || edit.discount_type === "points_bonus" ? edit.discount_type : "none"}
