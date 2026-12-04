@@ -38,10 +38,13 @@ async function gate(businessId: string | null) {
 export async function GET(req: Request) {
   const g = await gate(new URL(req.url).searchParams.get("business_id"));
   if ("error" in g) return g.error;
+  // CP-286: when the dispatcher last ran (it stamps this every run): tells "held" apart from "not running"
+  const { data: hb } = await createAdminClient().from("app_settings").select("value").eq("key", "email_dispatch_last_run").maybeSingle();
   return NextResponse.json({
     sending: process.env.VENUE_EMAIL_SEND === "1",
     provider: !!process.env.RESEND_API_KEY,
     to: g.user.email ?? null,
+    last_run: (hb as { value?: string } | null)?.value ?? null,
   });
 }
 
@@ -70,11 +73,12 @@ export async function POST(req: Request) {
   if (!msg) msg = VENUE_CATALOG.find((j) => j.key === body.key)?.messages.find((m) => m.node_id === body.node_id);
   if (!msg || msg.channel !== "email") return NextResponse.json({ error: "unknown email" }, { status: 404 });
 
-  const [{ data: rw }, { data: prof }, { data: mem }] = await Promise.all([
+  const [{ data: rw }, { data: prof }, { data: mem }, { data: pool }] = await Promise.all([
     admin.from("rewards").select("id, name, point_cost, image_url").eq("business_id", biz.id)
       .eq("is_active", true).eq("show_in_store", true).is("archived_at", null).order("point_cost", { ascending: true }),
     admin.from("profiles").select("full_name").eq("id", g.user.id).maybeSingle(),
     admin.from("business_memberships").select("id").eq("business_id", biz.id).eq("user_id", g.user.id).maybeSingle(),
+    admin.from("mystery_reward_pool").select("prize_name, kind").eq("business_id", biz.id).eq("is_active", true).neq("kind", "coupon"),
   ]);
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "lvh.me";
   const abs = (u: string | null | undefined) => (!u ? null : /^https?:\/\//i.test(u) ? u : u.startsWith("/") ? businessUrl(root, { slug: biz.slug, path: u }) : null);
@@ -94,6 +98,7 @@ export async function POST(req: Request) {
     pointRules: (biz.point_rules ?? {}) as Record<string, number>,
     base: (path) => businessUrl(root, { slug: biz.slug, path }),
     unsubscribeUrl,
+    wheel: ((pool ?? []) as { prize_name: string; kind: string }[]).map((w) => ({ label: w.prize_name, kind: w.kind })),
   });
 
   const res = await fetch("https://api.resend.com/emails", {

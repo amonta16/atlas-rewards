@@ -37,6 +37,9 @@ export type ArcadeEmailPrize = { id?: string | null; name: string; pointCost: nu
 
 export type ArcadeQuickLink = { label: string; url: string };
 
+/** CP-286: one slice of the prize wheel. */
+export type ArcadeWheelPrize = { label: string; kind?: string | null };
+
 export type ArcadeEmailInput = {
   brand: ArcadeEmailBrand;
   subject: string;
@@ -58,6 +61,8 @@ export type ArcadeEmailInput = {
   featuredPrizeId?: string | null;
   heroUrl?: string | null;
   quickLinks?: ArcadeQuickLink[];
+  /** CP-286: the venue's prize wheel (Spin from home email): shown in place of the photo. */
+  wheel?: ArcadeWheelPrize[] | null;
   unsubscribeUrl: string;
 };
 
@@ -159,6 +164,17 @@ export function renderArcadeEmail(x: ArcadeEmailInput): { html: string; text: st
   };
 
   const quick = (x.quickLinks ?? []).filter((q) => q.label && q.url).slice(0, 3);
+  // CP-286: the prize wheel, one chip per distinct slice (biggest prizes first, points last)
+  const wheel = [...new Map((x.wheel ?? []).filter((w) => w.label?.trim()).map((w) => [w.label.trim().toLowerCase(), w])).values()]
+    .sort((a, b) => (a.kind === "points" ? 1 : 0) - (b.kind === "points" ? 1 : 0)).slice(0, 10);
+  const CHIP = [GOLD, sec, "#ff8fb8", "#5eead4", "#ffffff", "#fdba74"];
+  const wheelBlock = wheel.length ? `<!-- prize wheel -->
+<tr><td bgcolor="${navy}" style="background:${navy};background-image:radial-gradient(circle at 50% 0%,${mix(navy, p, 0.45)} 0%,${navy} 70%);padding:30px 18px 28px;text-align:center" class="pad">
+  <div style="font-size:60px;line-height:1">&#127873;</div>
+  <div style="padding-top:12px;font-family:${DISPLAY};font-size:22px;letter-spacing:.08em;color:${GOLD}">ON THE WHEEL THIS WEEK</div>
+  <div style="padding-top:14px;font-size:0;line-height:0">${wheel.map((w, i) => `<span style="display:inline-block;margin:5px;padding:9px 15px 8px;border-radius:999px;background:${CHIP[i % CHIP.length]};font-family:${DISPLAY};font-size:16px;line-height:1.1;color:${INK};border-bottom:3px solid rgba(0,0,0,.25)">${esc(w.kind === "points" && /^\d/.test(w.label.trim()) && !/^\+/.test(w.label.trim()) ? `+${w.label.trim()}` : w.label.trim())}</span>`).join("")}</div>
+  <div style="padding-top:14px;font-family:${SANS};font-weight:700;font-size:13.5px;color:#dbe4f5">One free spin a week, right from your phone</div>
+</td></tr>` : "";
   const tel = x.brand.phone ? telHref(x.brand.phone) : null;
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(x.subject)}</title>
@@ -192,8 +208,8 @@ export function renderArcadeEmail(x: ArcadeEmailInput): { html: string; text: st
   <div style="padding-top:9px;font-family:${SANS};font-weight:800;font-size:13.5px;color:#dbe4f5">${esc(barLabel)}</div>
 </td></tr>
 
-${heroUrl ? `<!-- photo -->
-<tr><td bgcolor="#ffffff" style="background:#ffffff;line-height:0"><img src="${esc(heroUrl)}" alt="" width="600" style="width:100%;max-width:600px;height:auto;max-height:420px;object-fit:cover;display:block;border:0"></td></tr>` : ""}
+${wheelBlock || (heroUrl ? `<!-- photo -->
+<tr><td bgcolor="#ffffff" style="background:#ffffff;line-height:0"><img src="${esc(heroUrl)}" alt="" width="600" style="width:100%;max-width:600px;height:auto;max-height:420px;object-fit:cover;display:block;border:0"></td></tr>` : "")}
 
 <!-- message -->
 <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:34px 34px 34px;text-align:center;border-radius:0 0 30px 30px" class="pad">
@@ -235,6 +251,7 @@ ${quick.length || tel ? `<!-- quick links -->
     ...paras,
     x.ctaLabel && x.ctaUrl ? `${x.ctaLabel}: ${x.ctaUrl}` : null,
     x.footnote,
+    wheel.length ? `On the wheel this week: ${wheel.map((w) => w.label.trim()).join(", ")}` : null,
     counter.cards.length ? `The prize counter:\n${counter.cards.map((c) => `  - ${c.name} (${fmt(c.pointCost)} pts)${c.pointCost <= pts ? " READY" : ` ${fmt(c.pointCost - pts)} to go`}`).join("\n")}` : null,
     `Redeem in the app: ${x.rewardsUrl}`,
     ...quick.map((q) => `${q.label}: ${q.url}`),

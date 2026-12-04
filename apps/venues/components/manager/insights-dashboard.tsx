@@ -12,6 +12,11 @@
  *   • "We miss you" composer: choose how many bonus credits to drop +
  *     send to one row, or fire-and-forget to the whole list with one tap.
  *
+ * CP-286: for entertainment venues (Flippo's) win-back is fully automatic (Campaigns → Automations →
+ * We miss you: day 30 email, day 45 +1,000 points, day 90 last call), so the manual "We miss you"
+ * sender is gone there: the Inactive list is read-only and points to the automation. Other venue
+ * types have no automatic win-back email yet and keep the manual sender.
+ *
  * Top loyal members is unchanged structurally but now sits with a clearer
  * "real tracking" caption (the existing top_loyal_members RPC already
  * sums lifetime_points_earned + visit_count, so the data was always real
@@ -53,7 +58,9 @@ const INACTIVE_DAYS = 60;
 // CP-171: `trends` (embedded BusinessInsights) is no longer rendered — the
 // 12-week momentum chart in InsightsV3 covers it. Prop kept so the call site
 // in manager-dashboard.tsx doesn't need to change.
-export function InsightsDashboard({ business }: { business: Business; trends?: React.ReactNode }) {
+export function InsightsDashboard({ business, onOpenAutomations }: { business: Business; trends?: React.ReactNode; onOpenAutomations?: () => void }) {
+  // CP-286: entertainment venues win people back automatically; no manual sender
+  const autoWinback = business.layout_preset === "entertainment";
   const { toast } = useToast();
   const [top, setTop]             = useState<TopMember[]>([]);
   const [inactive, setInactive]   = useState<Inactive[]>([]);
@@ -192,7 +199,9 @@ export function InsightsDashboard({ business }: { business: Business; trends?: R
               <h3 className="font-semibold">Inactive members ({inactiveDays}d+)</h3>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 No check-in for {inactiveDays} days (including members who never
-                checked in). Send a "we miss you" with a bonus to pull them back.
+                checked in).{autoWinback
+                  ? " They get the automatic We miss you emails: day 30, a +1,000 point bonus at day 45, and a last call at day 90."
+                  : " Send a \"we miss you\" with a bonus to pull them back."}
               </p>
             </div>
           </div>
@@ -212,7 +221,12 @@ export function InsightsDashboard({ business }: { business: Business; trends?: R
                 </button>
               ))}
             </div>
-            {inactive.length > 0 && (
+            {autoWinback && onOpenAutomations && (
+              <Button size="sm" variant="outline" onClick={onOpenAutomations} className="text-xs shrink-0">
+                <MessageSquareHeart className="h-3 w-3 mr-1" /> Automatic win-back
+              </Button>
+            )}
+            {!autoWinback && inactive.length > 0 && (
               <Button
                 size="sm"
                 onClick={() => setComposer({ target: "all" })}
@@ -252,7 +266,7 @@ export function InsightsDashboard({ business }: { business: Business; trends?: R
                     {m.email && <> · {m.email}</>}
                   </div>
                 </div>
-                <Button
+                {!autoWinback && <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setComposer({ target: m })}
@@ -263,14 +277,14 @@ export function InsightsDashboard({ business }: { business: Business; trends?: R
                   ) : (
                     <><MessageSquareHeart className="h-3 w-3 mr-1" /> We miss you</>
                   )}
-                </Button>
+                </Button>}
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {composer && (
+      {composer && !autoWinback && (
         <WeMissYouComposer
           target={composer.target}
           totalIfAll={inactive.length}

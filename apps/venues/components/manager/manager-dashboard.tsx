@@ -1075,7 +1075,7 @@ function ManagerDashboardInner({ business: initialBusiness, recent: initialRecen
               ))}
             </div>
             {insightsSub === "live"
-              ? <InsightsDashboard business={business} trends={<BusinessInsights business={business} variant="embedded" />} />
+              ? <InsightsDashboard business={business} trends={<BusinessInsights business={business} variant="embedded" />} onOpenAutomations={() => setTab("campaigns")} />
               : <MonthlyReport business={business} initialMonth={reportMonth} />}
           </div>
         </Pane>)}
