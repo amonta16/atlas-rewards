@@ -23,7 +23,7 @@ export default async function Rewards({ params }: { params: { clinic: string } }
 
       {/* Loyalty card */}
       <section className="px-4 pt-1">
-        <div className="card-metal relative aspect-[1.72] overflow-hidden rounded-[16px] p-5 text-white shadow-[0_18px_34px_-22px_rgba(70,50,30,.9)]">
+        <div className="card-metal relative aspect-[1.72] overflow-hidden rounded-[16px] p-5 text-white shadow-[0_18px_34px_-22px_var(--p-deeper)]">
           <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_18%_8%,rgba(255,255,255,.28),transparent_60%)]" />
           <div className="relative flex h-full flex-col justify-between">
             <div>

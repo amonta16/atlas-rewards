@@ -156,3 +156,11 @@ Med spa rules for the listing (text, screenshots, graphic): **no toxin/filler br
 - 2026-10-30 · Vercel project `atlas-medspa` created, env vars (public ones) set, domain `med.atlas-engine.app` added, first production deploy.
 - 2026-10-30 · Admin med spa tiles now open the new App builder by default (no env switch needed).
 - 2026-10-30 · CP-228 SQL applied to Supabase: `wf_cond_run` + `c.entry_kind`, "Book after purchase" journey in the catalog (15 journeys). Verified live.
+
+## Showcase app for demo filming (CP-283)
+
+- **med.atlas-engine.app/medspa-slo** is Med Spa SLO's patient app, filled in from their own website (lib/showcase.ts): their logo, their brand color #447F72, their photos (re-hosted in Supabase storage at business-logos/showcase/medspa-slo/), their menu, IV memberships, packages, gift cards and team. The rewards are an example programme. There are no before/afters, because the ones on their site belong to the device maker.
+- Nothing is saved (id "example"), it never expires, it has no "Preview" bar and it is not indexed. "Sign in" accepts any name and phone and gives 240 points, so the first two rewards show Redeem.
+- Before it appears in a paid ad, get Med Spa SLO's OK to use their name, logo and photos.
+- Add another spa by adding an entry to SHOWCASES in lib/showcase.ts.
+- Brand shades (CP-283): the loyalty card, the membership and pay-later banners, the reward tiles and the "+N points" pills now come from the clinic's primary color (lib/brand-tone.ts) instead of fixed beige, black and grey.

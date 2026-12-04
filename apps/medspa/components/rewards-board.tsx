@@ -2,7 +2,8 @@
 /**
  * Rewards tab, the two lower halves:
  *   RewardsBoard  · two-up reward cards (points pill, Locked / Redeem), detail sheet, See more
- *   NeedMorePoints · the ways to earn, each with a black "+N points" pill
+ *   NeedMorePoints · the ways to earn, each with a "+N points" pill in the spa's dark shade
+ * Tiles, pills and rows tint from the spa's brand color (lib/brand-tone.ts), not fixed grey.
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -51,20 +52,20 @@ export function RewardsBoard({ slug, rewards, points, signedIn }: { slug: string
 function Tile({ r, points, signedIn, wide, onOpen }: { r: ClinicReward; points: number; signedIn: boolean; wide: boolean; onOpen: (tile: Element) => void }) {
   const unlocked = signedIn && points >= r.point_cost;
   return (
-    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-5px)] shrink-0" : ""} scroll-mt-24 overflow-hidden rounded-[14px] text-center transition active:scale-[0.99] ${unlocked ? "bg-white shadow-card ring-1 ring-line" : "bg-[#F1F2F3]"}`}>
-      <div data-glide="media" className="relative aspect-[5/4] overflow-hidden bg-[#DFE1E3]">
+    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-5px)] shrink-0" : ""} scroll-mt-24 overflow-hidden rounded-[14px] text-center transition active:scale-[0.99] ${unlocked ? "bg-white shadow-card ring-1 ring-line" : "bg-[var(--p-soft)]"}`}>
+      <div data-glide="media" className="relative aspect-[5/4] overflow-hidden bg-[var(--p-tint)]">
         {r.image_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedUrl(r.image_url, 340)} alt="" className={`h-full w-full object-cover ${unlocked ? "" : "opacity-70 grayscale"}`} loading="lazy" />
+          <img src={optimizedUrl(r.image_url, 340)} alt="" className={`h-full w-full object-cover ${unlocked ? "" : "opacity-80 saturate-[.55]"}`} loading="lazy" />
         )}
       </div>
       <div className="flex min-h-[76px] flex-col items-center px-2.5 pb-2 pt-2.5">
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#E4E6E8] px-2.5 py-[3px] text-[10.5px] font-bold uppercase tracking-[0.06em] text-ink">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-tint)] px-2.5 py-[3px] text-[10.5px] font-bold uppercase tracking-[0.06em] text-[color:var(--p-ink)]">
           {!unlocked && <IcLock className="h-3 w-3" strokeWidth={2} />}{r.point_cost.toLocaleString("en-US")} points
         </span>
         <p data-glide="title" className="mt-2 line-clamp-2 w-fit text-[13.5px] font-medium leading-snug">{r.name}</p>
       </div>
-      <p className={`border-t py-2 text-[12.5px] font-medium ${unlocked ? "border-line font-semibold text-ink" : "border-[#E4E6E8] text-sub"}`}>{unlocked ? "Redeem" : "Locked"}</p>
+      <p className={`border-t py-2 text-[12.5px] font-medium ${unlocked ? "border-line font-semibold text-ink" : "border-[var(--p-tint)] text-sub"}`}>{unlocked ? "Redeem" : "Locked"}</p>
     </button>
   );
 }
@@ -132,7 +133,7 @@ export function NeedMorePoints({ slug, clinicName, rate, visit, review, referral
     setErr(data?.error ?? "No connection. Please try again.");
   }
 
-  const rowCls = "flex w-full items-center gap-3 rounded-[12px] bg-[#F4F5F6] px-3.5 py-3 text-left";
+  const rowCls = "flex w-full items-center gap-3 rounded-[12px] bg-[var(--p-soft)] px-3.5 py-3 text-left";
   const body = (Icon: React.ReactNode, title: string, sub: string | null, right: React.ReactNode) => (
     <>
       <span className="grid h-7 w-7 shrink-0 place-items-center">{Icon}</span>

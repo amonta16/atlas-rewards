@@ -11,6 +11,7 @@ import { readMembership, type MembershipRow, type MembershipView } from "@atlas/
 import { readMedspaConfig, type MedspaConfig } from "./medspa";
 import { buildExampleMedspaConfig, EXAMPLE_IMG, EXAMPLE_REWARDS } from "./example";
 import { examplePlans, readPlans, type MedspaPlan } from "./plans";
+import { showcaseDef } from "./showcase";
 import { getPreviewRow, hostedUrl, monogramDataUri, PREVIEW_SLUG_RE, previewConfig, previewPlans, previewRewards, safeFont, type PreviewRow } from "./preview";
 
 export const DEMO_SLUG = "demo";
@@ -52,6 +53,8 @@ export type Clinic = {
   isExample: boolean;
   /** CP-232: set when this is an instant app preview (slug "pv-…"), not a live clinic. */
   preview?: { treatmentsAreExamples: boolean; areaOpen: boolean | null; expiresAt: string; font: string | null };
+  /** A real spa's app filled in from its own website, for filming demos (lib/showcase.ts). Never indexed. */
+  showcase?: boolean;
 };
 
 type BusinessRow = {
@@ -66,6 +69,8 @@ const COLUMNS = "id, slug, name, logo_url, hero_image_url, brand_colors, contact
 export const getClinic = cache(async (slug: string): Promise<Clinic | null> => {
   const clean = slug.toLowerCase();
   if (clean === DEMO_SLUG) return exampleClinic();
+  const show = showcaseDef(clean);
+  if (show) { const c = show(); return { ...c, primaryRgb: hexToRgb(c.primary) }; }
   // CP-232: instant app previews. A live business can't be shadowed: no preview row → normal lookup.
   if (PREVIEW_SLUG_RE.test(clean)) {
     const p = await getPreviewRow(clean).catch((e) => { console.error("[clinic] preview lookup failed", e); return null; });

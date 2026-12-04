@@ -5,6 +5,9 @@
 :root {
   --p: #1e5bd8;
   --p-rgb: 30 91 216;
+  /* Brand shades (lib/brand-tone.ts sets them per clinic; these are Atlas blue's). */
+  --p-deep: #163f93; --p-deeper: #0e295f; --p-lift: #3a5ca3; --p-card: #1e5bd8;
+  --p-soft: #f0f4fc; --p-tint: #dde7f9; --p-ink: #0f2c66;
 }
 
 html, body { background: #f5f6f5; }
@@ -25,12 +28,12 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   /* Small black "+30 points" pill. */
-  .pill-ink { @apply inline-flex h-[26px] shrink-0 items-center rounded-full bg-black px-3 text-[12px] font-semibold text-white; }
+  .pill-ink { @apply inline-flex h-[26px] shrink-0 items-center rounded-full bg-[var(--p-deep)] px-3 text-[12px] font-semibold text-white; }
   /* Soft grey pill on treatment cards ("TREATMENT", "SESSION"). */
   .pill-soft { @apply inline-block rounded-full bg-[#E9EBED] px-2.5 py-[3px] text-[10.5px] font-bold uppercase tracking-[0.08em] text-sub; }
-  /* The loyalty card and the pay-later banner. */
-  .card-metal { background: linear-gradient(118deg, #cdbcad 0%, #94806f 36%, #bba897 58%, #7d6a5a 100%); }
-  .card-sheen { background: linear-gradient(115deg, #0b0b0d 0%, #2c2d31 34%, #6d6e73 50%, #2a2b2f 64%, #09090b 100%); }
+  /* The loyalty card, and the membership / pay-later banners: the spa's own color, a little darker (Dermis), never fixed beige or black. */
+  .card-metal { background: linear-gradient(118deg, var(--p-card) 0%, var(--p-deep) 46%, var(--p-lift) 64%, var(--p-deeper) 100%); }
+  .card-sheen { background: linear-gradient(115deg, var(--p-deeper) 0%, var(--p-deep) 34%, var(--p-lift) 50%, var(--p-deep) 64%, var(--p-deeper) 100%); }
   /* Dermis-style black-and-white photography for plan cards. */
   .photo-bw { filter: grayscale(1) contrast(1.05); }
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getClinic } from "@/lib/clinic";
 import { googleFontHref } from "@/lib/preview";
 import { GlideRoot } from "@/components/glide";
+import { brandTone } from "@/lib/brand-tone";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: { params: { clinic: string } 
     appleWebApp: { capable: true, title: c.name, statusBarStyle: "default" },
     icons: { icon, apple: icon },
     // CP-232: instant app previews are never indexed.
-    ...(c.preview ? { robots: { index: false, follow: false } } : {}),
+    ...(c.preview || c.showcase ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -27,7 +28,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   // CP-233: an instant preview uses the Google font their own website loads.
   const font = clinic.preview?.font ?? null;
   return (
-    <div style={{ ["--p" as string]: clinic.primary, ["--p-rgb" as string]: clinic.primaryRgb, ...(font ? { fontFamily: `'${font}', var(--font-hanken), system-ui, sans-serif` } : {}) }}>
+    <div style={{ ["--p" as string]: clinic.primary, ["--p-rgb" as string]: clinic.primaryRgb, ...brandTone(clinic.primary), ...(font ? { fontFamily: `'${font}', var(--font-hanken), system-ui, sans-serif` } : {}) }}>
       {font && <link rel="stylesheet" href={googleFontHref(font)} />}
       {children}
       <GlideRoot />
