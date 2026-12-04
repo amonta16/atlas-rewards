@@ -59,14 +59,14 @@ export default async function Page({ params, searchParams }: { params: { slug: s
           <div aria-hidden className="pointer-events-none fixed inset-0 bg-[#0B5FD6] bg-cover bg-center" style={{ backgroundImage: "url(/landing/atlas-bg-loop-poster.jpg)" }} />
           <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#06318F]/10 via-transparent to-[#06318F]/45" />
           <header className="relative z-10">
-            <div className="s-wrap flex h-[68px] items-center justify-between">
+            <div className="s-wrap flex h-[52px] items-center justify-between sm:h-[68px]">
               <a href="/med-spas" className="s-focus rounded-md" aria-label="Atlas Engine for med spas">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/atlas-engine-logo.png" alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto" />
+                <img src="/atlas-engine-logo.png" alt="Atlas Engine" width={1315} height={494} className="h-6 w-auto sm:h-7" />
               </a>
             </div>
           </header>
-          <main className="relative z-10 pb-16 pt-2 sm:pt-6">
+          <main className="relative z-10 pb-12 pt-1 sm:pb-16 sm:pt-6">
             <div className="s-wrap">
               <PreviewBooker slug={slug} business={row.business_name} hasEmail={!!row.contact_email} lead={lead} bonusDeadline={deadline} src={src}
                 aside={<AppPhoneStill {...phone} />} />
