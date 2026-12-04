@@ -16,7 +16,7 @@ import { CallOffer, Mechanism, PostScript, ProofRow, TeamProof } from "@/compone
  * engine off" banner on top; two equal buttons always on screen on a phone
  * ([Book 15 min, turn it on live] [Just look around]); a one-tap logo/color fix;
  * a tappable test push. "Text me my app" and the QR code sit further down.
- * CP-245: a 72-hour launch bonus (book the walkthrough in time, get 3 bonuses): a countdown bar on
+ * CP-245: a launch bonus (30 days since CP-281) (book the walkthrough in time, get 3 bonuses): a countdown bar on
  * top and the bonus stack under the pitch, gone when the window ends; not on a taken area.
  * Step 3: the lead is asked for here, after the app is on screen (PreviewGate: email + zip,
  * on scroll-past or 45 s). Nothing is asked before this page.
@@ -83,7 +83,7 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
     return <Notice title="We couldn't load your preview" body="Something went wrong on our side. Please refresh in a moment." cta={{ href: `/p/${slug}`, label: "Try again" }} />;
   }
   if (state === "missing") return <Notice title="We couldn't find that preview" body="Check the link, or build a new preview in about a minute." cta={{ href: `${SITE}/medspa/app`, label: "Build my app preview" }} />;
-  if (state === "expired") return <Notice title="This preview has expired" body="Previews last 14 days. Build a fresh one in about a minute, or text us and we'll set up your live app." cta={{ href: `${SITE}/medspa/app`, label: "Build a new preview" }} />;
+  if (state === "expired") return <Notice title="This preview has expired" body="Previews last 30 days. Build a fresh one in about a minute, or text us and we'll set up your live app." cta={{ href: `${SITE}/medspa/app`, label: "Build a new preview" }} />;
   if (state === "building" || state === "failed") {
     return (
       <>

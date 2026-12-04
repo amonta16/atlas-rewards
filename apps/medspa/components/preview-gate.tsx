@@ -3,8 +3,8 @@
  * Lead-magnet audit, step 3 · the gate, AFTER the app is on screen (/p/<slug>).
  *
  * Fires on scroll-past (the phone leaves the top of the screen) or after 45 s, whichever comes
- * first. "Your app is ready. Unlock it." Email and zip, nothing else: the zip is prefilled from
- * Google (via /api/preview/status) and they can correct it. Submitting saves the lead and emails
+ * first. "Your app is ready. Unlock it." Email only (CP-281: no zip, the per-area offer is gone; the
+ * area still comes from Google behind the scenes). Submitting saves the lead and emails
  * their front desk (POST /api/preview/unlock on the venue site, CORS locked to this origin).
  *
  * Never over the app before it has been seen, never blurring it (a light dim only). Closing it
@@ -33,7 +33,6 @@ export function PreviewGate({ slug, businessName, primary, apiOrigin }: { slug: 
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("off");
   const [email, setEmail] = useState("");
-  const [zip, setZip] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [desk, setDesk] = useState<string | null>(null);
@@ -47,10 +46,9 @@ export function PreviewGate({ slug, businessName, primary, apiOrigin }: { slug: 
     (async () => {
       try {
         const r = await fetch(`${apiOrigin}/api/preview/status?slug=${encodeURIComponent(slug)}`, { mode: "cors", cache: "no-store" });
-        const j = (await r.json().catch(() => ({}))) as { zip?: string | null; unlocked?: boolean };
+        const j = (await r.json().catch(() => ({}))) as { unlocked?: boolean };
         if (stop) return;
         if (j.unlocked) { remember(key(slug), "unlocked"); return; }
-        if (typeof j.zip === "string" && /^\d{5}$/.test(j.zip)) setZip(j.zip);
       } catch { /* no prefill; the gate still works */ }
       if (!stop) setPhase("armed");
     })();
@@ -97,21 +95,19 @@ export function PreviewGate({ slug, businessName, primary, apiOrigin }: { slug: 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
-    const z = zip.replace(/\D/g, "");
     if (!EMAIL_RE.test(email.trim())) return setErr("Please enter a valid email.");
-    if (z.length !== 5) return setErr("Please enter your 5-digit zip code.");
     setBusy(true);
     try {
       const r = await fetch(`${apiOrigin}/api/preview/unlock`, {
         method: "POST", mode: "cors", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, email: email.trim(), zip: z, hp: (document.getElementById("pv-gate-hp") as HTMLInputElement | null)?.value || undefined }),
+        body: JSON.stringify({ slug, email: email.trim(), hp: (document.getElementById("pv-gate-hp") as HTMLInputElement | null)?.value || undefined }),
       });
       const j = (await r.json().catch(() => ({}))) as { error?: string; desk_url?: string };
       if (!r.ok) { setErr(j.error ?? "That didn't go through. Please try again."); return; }
       remember(key(slug), "unlocked");
       setDesk(typeof j.desk_url === "string" ? j.desk_url : null);
       setPhase("done");
-      router.refresh(); // a corrected zip can change the territory (Book ↔ waitlist)
+      router.refresh();
     } catch {
       setErr("We couldn't reach our server. Check your connection and try again.");
     } finally {
@@ -130,11 +126,8 @@ export function PreviewGate({ slug, businessName, primary, apiOrigin }: { slug: 
             <h2 id="pv-gate-title" className="pr-8 text-[26px] font-semibold leading-[1.12] tracking-[-0.02em]">Your app is ready. Unlock it.</h2>
             <input id="pv-gate-hp" type="text" name="website_url_hp" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
             <label htmlFor="pv-gate-email" className="sr-only">Email</label>
-            <input id="pv-gate-email" ref={emailRef} className={`${field} mt-5`} type="email" inputMode="email" autoComplete="email" enterKeyHint="next"
+            <input id="pv-gate-email" ref={emailRef} className={`${field} mt-5`} type="email" inputMode="email" autoComplete="email" enterKeyHint="done"
               placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <label htmlFor="pv-gate-zip" className="sr-only">Zip code</label>
-            <input id="pv-gate-zip" className={`${field} mt-2.5`} inputMode="numeric" autoComplete="postal-code" maxLength={10} enterKeyHint="done"
-              placeholder="Zip code" value={zip} onChange={(e) => setZip(e.target.value)} />
             {err && <p role="alert" className="mt-3 text-[14px] font-medium text-red-700">{err}</p>}
             <button type="submit" disabled={busy} className="mt-4 h-[54px] w-full rounded-full text-[16.5px] font-semibold text-white disabled:opacity-50" style={{ background: primary }}>
               {busy ? "Unlocking…" : "Unlock my app"}

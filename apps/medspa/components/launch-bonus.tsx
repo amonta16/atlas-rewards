@@ -98,6 +98,8 @@ export function hms(ms: number) {
   const t = `${pad(Math.floor((s % 86400) / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   return d > 0 ? `${d}d ${t}` : t;
 }
+/** CP-281: the window in words: "30 days" (whole days from 2 days up), else "72 hours". */
+const WINDOW = LAUNCH_BONUS.hours >= 48 && LAUNCH_BONUS.hours % 24 === 0 ? `${LAUNCH_BONUS.hours / 24} days` : `${LAUNCH_BONUS.hours} hours`;
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 export const BONUS_TOTAL = LAUNCH_BONUS.bonuses.reduce((a, b) => a + b.value, 0);
 
@@ -145,7 +147,7 @@ export function BonusTiles({ apiOrigin, slug, enabled, brand, owner = null }: { 
       <style>{SHINE_CSS}</style>
       <div className="flex items-center justify-between gap-2 px-1">
         <h2 id="pv-bonus-tiles-h" className="flex items-center gap-1.5 text-[15px] font-semibold">
-          <GiftIcon className="h-4 w-4" style={{ color: brand.primary }} />Book in {LAUNCH_BONUS.hours} hours, all {LAUNCH_BONUS.bonuses.length} free
+          <GiftIcon className="h-4 w-4" style={{ color: brand.primary }} />Book in {WINDOW}, all {LAUNCH_BONUS.bonuses.length} free
         </h2>
         <span className="shrink-0 rounded-full bg-[#111318] px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums text-[#FFC94D]">{hms(left)}</span>
       </div>
@@ -192,7 +194,7 @@ function BonusLine({ kind, at, brand }: { kind: "ended" | "claimed"; at?: number
           {ended ? `Your ${n} launch bonuses ended ${at ? whenLabel(at) : ""}` : <>Your {n} launch bonuses are locked in<svg viewBox="0 0 12 12" className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></>}
         </span>
         <span className="mt-0.5 block text-[12.5px] leading-snug text-sub">
-          {ended ? `They were held for ${LAUNCH_BONUS.hours} hours after you first opened your app. A call still turns your app on.` : "Launch videos, desk banner and software audit. We'll go over them on your call."}
+          {ended ? `They were held for ${WINDOW} after you first opened your app. A call still turns your app on.` : "Launch videos, desk banner and software audit. We'll go over them on your call."}
         </span>
       </span>
     </section>
@@ -219,7 +221,7 @@ export function BonusDetails({ apiOrigin, slug, walkthroughUrl, enabled, brand, 
           <GiftIcon className="h-3.5 w-3.5" />Your {LAUNCH_BONUS.bonuses.length} launch bonuses
         </p>
         <h2 id="pv-bonus-h" className="relative mt-3 text-[25px] font-semibold leading-[1.12] tracking-[-0.02em] sm:text-[28px]">
-          Book in the next {LAUNCH_BONUS.hours} hours. They&apos;re free.
+          Book in the next {WINDOW}. They&apos;re free.
         </h2>
         <p className="relative mt-1.5 text-[14.5px] leading-snug text-white/70">
           Book your {LAUNCH_CALL.minutes}-minute {LAUNCH_CALL.name} before the timer runs out{ends ? ` (${ends})` : ""}. They&apos;re gone after that.

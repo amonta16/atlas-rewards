@@ -46,7 +46,9 @@ export async function POST(req: Request) {
     let deadline: string | null = r.bonus_deadline_at ?? null;
     if (LAUNCH_BONUS.active && row.area_open !== false && !deadline && "bonus_deadline_at" in r) {
       const at = new Date(Date.now() + LAUNCH_BONUS.hours * 3_600_000).toISOString();
-      const { data } = await previewDb().from("app_previews").update({ bonus_deadline_at: at }).eq("id", row.id).is("bonus_deadline_at", null).select("bonus_deadline_at");
+      // CP-281: the preview lives at least as long as its bonus window, so the countdown never outlives the page.
+      const expires = Date.parse(row.expires_at) < Date.parse(at) ? at : row.expires_at;
+      const { data } = await previewDb().from("app_previews").update({ bonus_deadline_at: at, expires_at: expires }).eq("id", row.id).is("bonus_deadline_at", null).select("bonus_deadline_at");
       deadline = (data?.[0] as { bonus_deadline_at?: string } | undefined)?.bonus_deadline_at
         ?? ((await getPreviewBySlug(slug).catch(() => null)) as { bonus_deadline_at?: string | null } | null)?.bonus_deadline_at ?? null;
     }

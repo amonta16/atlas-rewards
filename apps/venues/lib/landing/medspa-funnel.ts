@@ -165,7 +165,7 @@ export const TERRITORY = { radiusMiles: 10 };
  * your app and these come free. KEEP IN SYNC with LAUNCH_BONUS in apps/medspa/lib/offer.ts
  * (the medspa app shows them; this side enforces the window at booking).
  */
-export const LAUNCH_BONUS = { active: true, hours: 72, total: 2250 }; // CP-245.5: was 4. CP-264: total = the medspa app's bonus values summed (sync-tested)
+export const LAUNCH_BONUS = { active: true, hours: 720, total: 2250 }; // CP-281: 30 days (the ads say a month). CP-245.5: was 4, then 72. CP-264: total = the medspa app's bonus values summed (sync-tested)
 
 /**
  * CP-246 · the call, sold as its own offer ("sell the call, not the product"). A preview owner

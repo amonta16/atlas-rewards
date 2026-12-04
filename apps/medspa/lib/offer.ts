@@ -126,7 +126,7 @@ export const TEAM_PROOF = {
  */
 export const LAUNCH_BONUS = {
   active: true,
-  hours: 72, // CP-245.5: was 4
+  hours: 720, // CP-281: 30 days, matching the ads ("bonuses for a month"). CP-245.5: was 4, then 72.
   bonuses: [
     { id: "videos", icon: "film", short: "3 launch videos", title: "Your app, in 3 launch videos",
       detail: "Short vertical videos of your own app on a phone, made for Reels, TikTok and Stories. Post them the day you launch.", value: 1500 },

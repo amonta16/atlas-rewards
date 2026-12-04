@@ -25,7 +25,7 @@ export function previewDb(): SupabaseClient {
   return cachedDb;
 }
 
-export const PREVIEW_TTL_DAYS = 14;
+export const PREVIEW_TTL_DAYS = 30; // CP-281: was 14; a preview lives as long as its launch bonus (30 days)
 /** A build still "building" after this long is finished with fallbacks by the status poll (CP-233: deep builds take 1–2 min). */
 export const STALE_BUILD_MS = 210_000;
 

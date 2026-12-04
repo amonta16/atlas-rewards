@@ -60,15 +60,17 @@ export async function POST(req: Request) {
   if (!SLUG_RE.test(slug)) return reply(404, { error: "Preview not found." });
   const email = clean(b.email, 200).toLowerCase();
   if (!EMAIL_RE.test(email)) return reply(400, { error: "Please enter a valid email." });
-  const zip = clean(b.zip, 10).replace(/\D/g, "").slice(0, 5);
-  if (!ZIP_RE.test(zip)) return reply(400, { error: "Please enter your 5-digit zip code." });
+  // CP-281: the unlock asks for email only. A zip is still accepted from older pages (cached tabs).
+  const sentZip = clean(b.zip, 10).replace(/\D/g, "").slice(0, 5);
+  if (sentZip && !ZIP_RE.test(sentZip)) return reply(400, { error: "Please enter your 5-digit zip code." });
 
   const row = await getPreviewBySlug(slug).catch(() => null);
   if (!row || isExpired(row) || (row.status !== "ready" && row.status !== "claimed")) return reply(404, { error: "This preview has expired. Please build a new one." });
 
+  const zip = sentZip || row.area_zip || "";
   // A corrected zip moves the territory check to that zip (one med spa per area).
   let areaOpen = row.area_open;
-  if (zip !== row.area_zip) {
+  if (zip && zip !== row.area_zip) {
     const z = lookupZip(zip);
     if (!z) return reply(400, { error: "We don't recognize that zip code. Please check it." });
     try {
@@ -80,7 +82,7 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
   const first = !row.contact_at;
   const { error } = await previewDb().from("app_previews")
-    .update({ contact_email: email, area_zip: zip, area_open: areaOpen, ...(first ? { contact_at: now } : {}) })
+    .update({ contact_email: email, area_zip: zip || null, area_open: areaOpen, ...(first ? { contact_at: now } : {}) })
     .eq("id", row.id);
   if (error) {
     console.error("[preview] unlock save failed", error.message);
@@ -101,13 +103,13 @@ export async function POST(req: Request) {
     postGhlLead({
       event: "app_preview_contact",
       business_name: row.business_name, business_phone: row.phone, website: row.website, address: row.address,
-      slug: row.slug, preview_url: url, contact_email: email, zip,
+      slug: row.slug, preview_url: url, contact_email: email, zip: zip || null,
       area_open: areaOpen, source: row.source,
       utm_source: row.utm_source, utm_medium: row.utm_medium, utm_campaign: row.utm_campaign, utm_content: row.utm_content, utm_term: row.utm_term,
     }),
     notifyLead(`App preview unlocked: ${row.business_name}`, [
       ["Email", email],
-      ["Zip", zip === row.area_zip ? zip : `${zip} (corrected from ${row.area_zip ?? "none"})`],
+      ["Zip", !zip ? null : zip === row.area_zip ? zip : `${zip} (corrected from ${row.area_zip ?? "none"})`],
       ["Practice", row.business_name],
       ["Website", row.website],
       ["Business phone", row.phone],
@@ -119,6 +121,6 @@ export async function POST(req: Request) {
     first ? sendWelcomeEmail(row.slug) : Promise.resolve(false),
   ]));
 
-  await recordEvent(row.id, "gate_submitted", { zip_corrected: zip !== row.area_zip });
+  await recordEvent(row.id, "gate_submitted", { zip_corrected: !!zip && zip !== row.area_zip });
   return reply(200, { ok: true, event_id: eventId, area_open: areaOpen, desk_url: deskUrl(row.slug) });
 }

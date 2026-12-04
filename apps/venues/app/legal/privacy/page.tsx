@@ -224,7 +224,7 @@ export default function PrivacyPage() {
       <ul className="list-disc pl-6 space-y-1.5">
         <li>App data: while your account is active. After you delete your account, personal data is removed within 30 days; backups roll off within 90 days.</li>
         <li>Skin scan photos: not stored by Atlas (see the <a href="/legal/ai-skin-scan" className="underline">notice</a> for our processor&apos;s schedule).</li>
-        <li>App previews and sales contacts: previews expire after 14 days; contact details are kept while we&apos;re in touch, and deleted on request.</li>
+        <li>App previews and sales contacts: previews expire after 30 days; contact details are kept while we&apos;re in touch, and deleted on request.</li>
         <li>Usage logs: up to 30 days.</li>
       </ul>
 
