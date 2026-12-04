@@ -17,12 +17,16 @@ export async function leadMagnetStages(days: number): Promise<{ stages: FunnelSt
   const since = new Date(Date.now() - days * 86_400_000).toISOString();
   const cnt = (r: { count: number | null; error: unknown }) => (r.error ? null : r.count ?? 0);
   const demo = () => db.from("landing_demo_requests").select("id", { count: "exact", head: true }).like("source", "preview_book%").gte("created_at", since).not("slot_start", "is", null);
-  const [visits, built, rendered, unlocked, bookClicked, form, booked, viewed, watched, confirmed, showed, paid, latest, tok] = await Promise.all([
+  const ev = (e: string) => db.from("preview_events").select("preview_id", { count: "exact", head: true }).eq("event", e).gte("first_at", since);
+  const [visits, built, rendered, unlocked, bookClicked, opened, answered, named, form, booked, viewed, watched, confirmed, showed, paid, latest, tok] = await Promise.all([
     db.from("funnel_visits").select("visitor_id").eq("path", "/medspa/app").gte("created_at", since).limit(50000),
     db.from("app_previews").select("id", { count: "exact", head: true }).eq("source", "auto").gte("created_at", since),
     db.from("preview_events").select("preview_id", { count: "exact", head: true }).eq("event", "app_rendered").gte("first_at", since),
     db.from("app_previews").select("id", { count: "exact", head: true }).not("contact_at", "is", null).gte("contact_at", since),
-    db.from("preview_events").select("preview_id", { count: "exact", head: true }).eq("event", "book_clicked").gte("first_at", since),
+    ev("book_clicked"),
+    ev("book_opened"),
+    ev("book_answered"),
+    ev("book_named"),
     db.from("landing_leads").select("id", { count: "exact", head: true }).like("source", "preview_book%").gte("created_at", since),
     demo(),
     demo().not("precall_viewed_at", "is", null),
@@ -40,7 +44,10 @@ export async function leadMagnetStages(days: number): Promise<{ stages: FunnelSt
     { id: "seen", label: "Saw their app", page: "med.atlas-engine.app/p/<spa>", n: cnt(rendered) },
     { id: "unlock", label: "Left their email", page: "App preview · unlock sheet", n: cnt(unlocked), hint: "The opt-in: email + zip, after the app is on screen." },
     { id: "book", label: "Clicked Book", page: "App preview · Book my free call", n: cnt(bookClicked), hint: "Any Book button: top, bonuses, call offer, P.S." },
-    { id: "form", label: "Filled the booking form", page: "/medspa/book/<spa>", n: cnt(form), hint: "Name, mobile, role, practice today." },
+    { id: "opened", label: "Opened the booking page", page: "/medspa/book/<spa>", n: cnt(opened), hint: "Counted since CP-284 (Dec 2026)." },
+    { id: "answered", label: "Answered the 2 questions", page: "/medspa/book/<spa> · quiz steps 1–2", n: cnt(answered), hint: "Role and where the practice is today." },
+    { id: "named", label: "Gave their name", page: "/medspa/book/<spa> · quiz step 3", n: cnt(named) },
+    { id: "form", label: "Gave their mobile", page: "/medspa/book/<spa> · quiz step 4", n: cnt(form), hint: "The lead is saved here; qualified owners see the calendar." },
     { id: "booked", label: "Picked a call time", page: "/medspa/book/<spa> · calendar", n: cnt(booked) },
     { id: "precall", label: "Opened the confirm page", page: "/medspa/confirm/<token>", n: cnt(viewed), hint: "“Not finished yet” page with the video." },
     { id: "video", label: "Played the video", page: "/medspa/confirm/<token>", n: cnt(watched), hint: "Counted for Vimeo videos (YouTube can't report plays)." },

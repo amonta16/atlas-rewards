@@ -13,17 +13,20 @@ import { previewDb } from "./store";
 export const PREVIEW_EVENTS = [
   "build_started", "app_rendered", "brand_overridden", "notif_previewed", "gate_submitted",
   "portal_login", "vsl_played", "csv_imported", "app_installed", "book_clicked",
+  // CP-284: the booking quiz (/medspa/book/<slug>), so a drop after "Clicked Book" shows where it happens.
+  "book_opened", "book_answered", "book_named",
 ] as const;
 export type PreviewEvent = (typeof PREVIEW_EVENTS)[number];
 
 /** Events the browser may report itself (POST /api/preview/event). The rest are recorded on the server. */
-export const CLIENT_EVENTS: readonly PreviewEvent[] = ["app_rendered", "notif_previewed", "vsl_played"];
+export const CLIENT_EVENTS: readonly PreviewEvent[] = ["app_rendered", "notif_previewed", "vsl_played", "book_answered", "book_named"];
 
 export const EVENT_LABEL: Record<PreviewEvent, string> = {
   build_started: "Build started", app_rendered: "App on screen", brand_overridden: "Fixed logo or color",
   notif_previewed: "Tried the test push", gate_submitted: "Unlocked (email + zip)", portal_login: "Opened the front desk",
   vsl_played: "Played the desk video", csv_imported: "Imported patients", app_installed: "Installed the app",
   book_clicked: "Clicked Book",
+  book_opened: "Opened the booking page", book_answered: "Answered the 2 booking questions", book_named: "Gave their name",
 };
 
 export const RENDER_TO_BOOK_RED = 0.03;

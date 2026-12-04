@@ -53,6 +53,10 @@ test("CP-264: the bonus total on the booking page is the sum of the bonuses the 
   assert.equal(V_BONUS.total, M_BONUS.bonuses.reduce((a, b) => a + b.value, 0));
 });
 
+test("CP-284: the prize icons on the booking page are the bonuses the preview shows", () => {
+  assert.deepEqual(V_BONUS.items.map((b) => [b.id, b.icon, b.short, b.value]), M_BONUS.bonuses.map((b) => [b.id, b.icon, b.short, b.value]));
+});
+
 test("CP-264: the guarantee lines match across apps, and the 100-patient one leads with its conditions in the fine print", () => {
   assert.deepEqual(OFFER.guarantees, GUARANTEES.map((g) => g.short));
   const g = GUARANTEES[0];

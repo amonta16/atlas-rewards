@@ -164,3 +164,10 @@ Med spa rules for the listing (text, screenshots, graphic): **no toxin/filler br
 - Before it appears in a paid ad, get Med Spa SLO's OK to use their name, logo and photos.
 - Add another spa by adding an entry to SHOWCASES in lib/showcase.ts.
 - Brand shades (CP-283): the loyalty card, the membership and pay-later banners, the reward tiles and the "+N points" pills now come from the clinic's primary color (lib/brand-tone.ts) instead of fixed beige, black and grey.
+
+## Booking quiz (CP-284)
+
+- /medspa/book/<slug> is a 4-step quiz, one question per screen: role → practice today → name (email only if the preview has none) → mobile + optional SMS boxes. Then the calendar opens on the same page.
+- Above every step, the 3 launch bonuses show as small prize icons with their value and the deadline. They come from LAUNCH_BONUS.items, which is sync-tested against apps/medspa/lib/offer.ts.
+- The background is a still image (atlas-bg-loop-poster.jpg), not the video. On a computer, a still phone of the owner's own app (their logo, photo, color and treatments) sits beside the quiz.
+- New funnel stages in Admin → Funnels: Opened the booking page, Answered the 2 questions, Gave their name, Gave their mobile. They are preview_events book_opened, book_answered and book_named, applied in prod (db/history/checkpoint-284-booking-quiz, rollback included). Counting starts with CP-284.

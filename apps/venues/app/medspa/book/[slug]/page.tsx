@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { MetaPixel } from "@/components/venues/meta-pixel";
-import { OceanBackground } from "@/components/site/ocean-background";
 import { PreviewBooker } from "@/components/medspa/preview-booker";
+import { AppPhoneStill } from "@/components/medspa/app-phone-still";
+import { recordEvent } from "@/lib/preview/events";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { siteBodyFontClass as siteFontClass } from "@/lib/landing/site-font-body"; // CP-251: no display serif on funnel pages
 import { getPreviewBySlug, isExpired, SLUG_RE } from "@/lib/preview/store";
@@ -13,6 +14,8 @@ import "../../../site.css";
  * Every "Book" link on a preview goes through /medspa/walkthrough/<slug> (which counts the click)
  * and lands here. No preview or an expired one → /medspa/app to build a new one.
  * The owner's email is never put on this page; the lead API reads it from the preview.
+ * CP-284: a still page (the poster image, not the video background), the booking quiz, and on a computer a
+ * still phone of their own app beside it. Opening the page is counted (book_opened) for Admin → Funnels.
  */
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -39,14 +42,22 @@ export default async function Page({ params, searchParams }: { params: { slug: s
   }
   const deadline = row.bonus_deadline_at && Date.parse(row.bonus_deadline_at) > Date.now() && !row.bonus_claimed_at ? row.bonus_deadline_at : null;
   const src = (searchParams?.src ?? "page").replace(/[^a-z_]/g, "").slice(0, 20) || "page";
+  await recordEvent(row.id, "book_opened", { [`src_${src}`]: true });
+  const hosted = (u: unknown): string | null => (typeof u === "string" && /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)\//.test(u) ? u : null);
+  const primary = /^#[0-9a-f]{6}$/i.test((row.colors as { primary?: string })?.primary ?? "") ? (row.colors as { primary: string }).primary : "#4A3F38";
+  const phone = {
+    business: row.business_name, logoUrl: row.logo_is_monogram ? null : hosted(row.logo_url), heroUrl: hosted(row.hero_url), primary,
+    treatments: (row.treatments ?? []).map((t) => ({ name: t.name, image: hosted(t.image_url) })),
+  };
 
   return (
     <>
       <MetaPixel />
       <div className={siteFontClass}>
         <div className="site s-ocean relative min-h-screen overflow-x-clip">
-          <OceanBackground eager style={{ position: "fixed" }} />
-          <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-transparent via-transparent to-[#06318F]/40" />
+          {/* CP-284: still, not the video loop: one ~100 KB image, so the page is up at once. */}
+          <div aria-hidden className="pointer-events-none fixed inset-0 bg-[#0B5FD6] bg-cover bg-center" style={{ backgroundImage: "url(/landing/atlas-bg-loop-poster.jpg)" }} />
+          <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#06318F]/10 via-transparent to-[#06318F]/45" />
           <header className="relative z-10">
             <div className="s-wrap flex h-[68px] items-center justify-between">
               <a href="/med-spas" className="s-focus rounded-md" aria-label="Atlas Engine for med spas">
@@ -57,7 +68,8 @@ export default async function Page({ params, searchParams }: { params: { slug: s
           </header>
           <main className="relative z-10 pb-16 pt-2 sm:pt-6">
             <div className="s-wrap">
-              <PreviewBooker slug={slug} business={row.business_name} hasEmail={!!row.contact_email} lead={lead} bonusDeadline={deadline} src={src} />
+              <PreviewBooker slug={slug} business={row.business_name} hasEmail={!!row.contact_email} lead={lead} bonusDeadline={deadline} src={src}
+                aside={<AppPhoneStill {...phone} />} />
             </div>
           </main>
           <footer className="relative z-10 pb-8 text-center text-[12.5px] text-white/70">© {new Date().getFullYear()} Atlas Engine · <a className="hover:text-white" href="/legal/privacy">Privacy</a> · <a className="hover:text-white" href="/legal/terms">Terms</a></footer>

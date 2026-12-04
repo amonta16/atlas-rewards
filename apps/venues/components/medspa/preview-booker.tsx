@@ -1,22 +1,21 @@
 "use client";
 /**
- * components/medspa/preview-booker.tsx — CP-246 · /medspa/book/<slug>, booking for a preview owner.
+ * components/medspa/preview-booker.tsx — /medspa/book/<slug>, booking for a preview owner.
  *
- * Before this, "Book 15 min" on a preview sent the owner through the whole /medspa/start quiz
- * (zip, 3 number questions, the results, a contact form, 2 more questions) before a calendar.
- * They already have their app; this page asks only what the calendar needs (CP-264: no selling here,
- * the ad and the preview already did that):
- *
- *   one headline (the bonus total and deadline while the window runs)
- *   → name, mobile, role, practice today (+ email only if the preview has none), two optional SMS boxes
- *   → POST /api/landing/lead with preview_slug (practice, email and zip are filled on the server
- *     from the preview; qualifies as before; links the lead to the preview so booking ends the
- *     follow-up sequence and claims the launch bonus)
- *   → POST /api/preview/sms-optin when a box is ticked
- *   → the same calendar as /medspa/start (TimePicker), on this page.
+ * CP-284: a quiz, one question per screen. The easy taps come first and the contact details last, and
+ * the calendar opens on the same page:
+ *   1 · role at the practice (tap, moves on by itself)
+ *   2 · where the practice is today (tap, moves on)        → book_answered
+ *   3 · name (+ email only if the preview has none)         → book_named
+ *   4 · mobile + the two optional SMS boxes → POST /api/landing/lead with preview_slug
+ *       (practice, email and zip are filled on the server from the preview; qualifies as before;
+ *        links the lead to the preview so booking ends the follow-up and claims the launch bonus)
+ *   5 · the calendar (TimePicker)
+ * Above every step: the 3 launch bonuses as small prize icons, so they always see what's waiting.
+ * The page is still (no video background); on a computer, a still phone of their own app sits beside it.
  */
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarDays, Check, Gift, Loader2, Lock, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Clapperboard, Gift, Loader2, Lock, Mail, Receipt, RectangleVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LAUNCH_BONUS, LAUNCH_CALL, ROLES, STAGES } from "@/lib/landing/medspa-funnel";
 import { CALL_MINUTES } from "@/lib/landing/availability";
@@ -25,10 +24,13 @@ import { track } from "@/lib/landing/analytics";
 import { TimePicker } from "./medspa-funnel";
 
 type Lead = { id: string; first: string; qualified: boolean; booked: boolean } | null;
-type Phase = "form" | "time" | "booked" | "notfit";
+type Phase = "quiz" | "time" | "booked" | "notfit";
+type Step = 0 | 1 | 2 | 3;
+const STEPS = 4;
 
-const FIELD = "s-focus h-12 w-full rounded-xl border border-[var(--s-line)] bg-white px-3.5 text-[16px] text-[var(--s-ink)] placeholder:text-[var(--s-ink-3)]/70 focus:border-[var(--s-ocean)]/60";
+const FIELD = "s-focus h-[52px] w-full rounded-xl border border-[var(--s-line)] bg-white px-4 text-[16px] text-[var(--s-ink)] placeholder:text-[var(--s-ink-3)]/70 focus:border-[var(--s-ocean)]/60";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PRIZE_ICON = { film: Clapperboard, banner: RectangleVertical, receipt: Receipt } as const;
 
 function metaIds() {
   const c = (k: string) => document.cookie.split("; ").find((x) => x.startsWith(`${k}=`))?.split("=")[1] ?? "";
@@ -38,17 +40,28 @@ function metaIds() {
   return { fbp: c("_fbp"), fbc };
 }
 
+/** Funnel step counts (Admin → Funnels). Same origin, fire and forget. */
+function step(slug: string, event: "book_answered" | "book_named") {
+  fetch("/api/preview/event", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, event }), keepalive: true }).catch(() => null);
+}
+
 // CP-282: with a 30-day window the weekday alone is ambiguous, so the date is in it ("Monday, Dec 14").
 const fmtWhen = (iso: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric" }).format(new Date(iso));
 
-export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, src }: {
+export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, src, aside }: {
   slug: string; business: string; hasEmail: boolean; lead: Lead; bonusDeadline: string | null; src: string;
+  /** Shown beside the quiz on a computer (a still phone of their app); gone once the calendar opens. */
+  aside?: React.ReactNode;
 }) {
-  const [phase, setPhase] = useState<Phase>(lead?.booked ? "booked" : lead?.qualified ? "time" : "form");
+  const [phase, setPhase] = useState<Phase>(lead?.booked ? "booked" : lead?.qualified ? "time" : "quiz");
+  const [at, setAt] = useState<Step>(0);
   const [leadId, setLeadId] = useState<string | null>(lead?.qualified ? lead.id : null);
   const [first, setFirst] = useState(lead?.first ?? "");
   const [role, setRole] = useState<string | null>(null);
   const [stage, setStage] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [info, setInfo] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,22 +69,38 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
   const [notFit, setNotFit] = useState<"area_taken" | "not_a_fit">("not_a_fit");
   const [bonusEnds, setBonusEnds] = useState<string | null>(null);
   const headRef = useRef<HTMLHeadingElement>(null);
+  const started = useRef(false);
   const source = `preview_book:${src}`;
 
   // The bonus deadline in the visitor's own time zone (client only, so server and browser agree).
   useEffect(() => { if (bonusDeadline && Date.parse(bonusDeadline) > Date.now()) setBonusEnds(fmtWhen(bonusDeadline)); }, [bonusDeadline]);
-  useEffect(() => { if (phase !== "form") headRef.current?.focus({ preventScroll: true }); }, [phase]);
+  // Each new step or phase: focus its question (screen readers hear it; the page doesn't jump). Not on first load.
+  useEffect(() => { if (started.current) headRef.current?.focus({ preventScroll: true }); started.current = true; }, [phase, at]);
+
+  const go = (n: Step) => { setErr(null); setAt(n); track("quiz_step", { source, step: n + 1 }); };
+
+  function pickRole(id: string) {
+    setRole(id);
+    window.setTimeout(() => go(1), 160);
+  }
+  function pickStage(id: string) {
+    setStage(id);
+    step(slug, "book_answered");
+    window.setTimeout(() => go(2), 160);
+  }
+  function submitName(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return setErr("Please add your name.");
+    if (!hasEmail && !EMAIL_RE.test(email.trim())) return setErr("Please enter a valid email, so we can send the invite.");
+    step(slug, "book_named");
+    go(3);
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
-    const name = (fd.name ?? "").trim();
-    const phone = (fd.phone ?? "").trim();
-    const email = (fd.email ?? "").trim();
-    if (!name) return setErr("Please add your name.");
+    const hp = (new FormData(e.currentTarget).get("website_url_hp") as string | null) || undefined;
     if (phone.replace(/\D/g, "").length < 10) return setErr("Please enter a mobile number with area code.");
-    if (!hasEmail && !EMAIL_RE.test(email)) return setErr("Please enter a valid email, so we can send the invite.");
-    if (!role || !stage) return setErr("Tap your role and where your practice is today.");
+    if (!role || !stage) { go(role ? 1 : 0); return setErr("Tap an answer to keep going."); }
     setBusy(true); setErr(null);
     track("lead_submitted", { source });
     try {
@@ -79,8 +108,8 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
       const r = await fetch("/api/landing/lead", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name, phone, ...(hasEmail ? {} : { email }), role, stage, practice_type: "Med spa",
-          preview_slug: slug, source, path: window.location.pathname, website_url_hp: fd.website_url_hp || undefined,
+          name: name.trim(), phone: phone.trim(), ...(hasEmail ? {} : { email: email.trim() }), role, stage, practice_type: "Med spa",
+          preview_slug: slug, source, path: window.location.pathname, website_url_hp: hp,
           utm_source: p.get("utm_source") ?? "", utm_campaign: p.get("utm_campaign") ?? "", utm_content: p.get("utm_content") ?? "", ...metaIds(),
         }),
       });
@@ -89,9 +118,9 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
       if ((info || marketing) && j.qualified !== undefined) {
         // Optional texts. A failure here never blocks booking.
         await fetch("/api/preview/sms-optin", { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug, phone, sms_consent: info, sms_marketing_consent: marketing }) }).catch(() => null);
+          body: JSON.stringify({ slug, phone: phone.trim(), sms_consent: info, sms_marketing_consent: marketing }) }).catch(() => null);
       }
-      setFirst(name.split(/\s+/)[0] ?? "");
+      setFirst(name.trim().split(/\s+/)[0] ?? "");
       if (j.qualified && j.lead_id) {
         track("lead_qualified", { source, event_id: j.event_id });
         setLeadId(j.lead_id); setPhase("time");
@@ -104,53 +133,98 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
     } finally { setBusy(false); }
   }
 
+  // The bonus row is drawn from the server's answer (no jump when the page wakes up); only the date waits for the browser.
+  const bonusOn = !!bonusDeadline;
   const callTitle = `${business}'s ${LAUNCH_CALL.name}`;
   const bonusTotal = `$${LAUNCH_BONUS.total.toLocaleString("en-US")}`;
+  const firstName = name.trim().split(/\s+/)[0] ?? "";
+  const Q = "text-[clamp(1.4rem,1.15rem+1vw,1.75rem)] font-bold leading-[1.15] tracking-[-0.025em] outline-none";
 
+  const side = phase === "quiz" && aside;
   return (
-    <div className={cn("mx-auto", phase === "time" ? "max-w-[1060px]" : "max-w-[560px]")}>
-      {/* CP-264: straight to booking. The ad and the preview already sold the call, so no takeaways list,
-          guarantee box or how-it-works here: one line on what's at stake, the short form, then the calendar. */}
-      {phase === "form" && (
-        <div className="mb-5 text-center sm:mb-6">
-          <p className="s-load-1 text-[12.5px] font-bold uppercase tracking-[0.12em] text-white/80">{CALL_MINUTES} min · video · with Andrew</p>
-          <h1 className="s-load-1 mx-auto mt-2 max-w-[20ch] text-[clamp(1.85rem,1.3rem+2.4vw,2.7rem)] font-bold leading-[1.06] tracking-[-0.035em] text-white">
-            {bonusEnds ? <>Pick a time. Lock in your {bonusTotal} in bonuses.</> : <>Book {callTitle}.</>}
-          </h1>
-          {bonusEnds && (
-            <p className="s-load-2 mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-[#FFF6DD] px-3.5 py-1.5 text-[13.5px] font-bold text-[#5A4200]">
-              <Gift className="h-4 w-4 shrink-0" aria-hidden />Book before {bonusEnds}
-            </p>
+    <div className={cn(side && "mx-auto lg:grid lg:max-w-[960px] lg:grid-cols-[minmax(0,540px)_320px] lg:items-center lg:justify-center lg:gap-16")}>
+    <div className={cn("mx-auto w-full", phase === "time" ? "max-w-[1060px]" : "max-w-[540px]")}>
+      {(phase === "quiz" || phase === "time") && (
+        <div className="mb-4 text-center sm:mb-5">
+          {phase === "quiz" && (
+            <>
+              <p className="s-load-1 text-[12.5px] font-bold uppercase tracking-[0.12em] text-white/80">{CALL_MINUTES} min · video · with Andrew</p>
+              <h1 className="s-load-1 mx-auto mt-2 max-w-[20ch] text-[clamp(1.7rem,1.25rem+2vw,2.4rem)] font-bold leading-[1.06] tracking-[-0.035em] text-white">
+                {bonusOn ? <>Book your call. Lock in {bonusTotal} in bonuses.</> : <>Book {callTitle}.</>}
+              </h1>
+            </>
           )}
+          {bonusOn && <Prizes ends={bonusEnds} />}
         </div>
       )}
 
-      <div className={cn("s-load-2 rounded-[30px] bg-white text-[var(--s-ink)] shadow-[0_40px_90px_-40px_rgba(2,20,70,.7)] ring-1 ring-white/60", phase === "time" ? "p-3 sm:p-5" : "p-5 sm:p-8")}>
-        {phase === "form" && (
-          <form onSubmit={submit} noValidate aria-label="Your details">
-            <p className="text-[14px] text-[var(--s-ink-3)]">We have {business} on file. Just this, then pick a time:</p>
-            <div className="mt-4 grid gap-3">
-              <label className="grid gap-1.5"><span className="text-[13.5px] font-semibold">Your name</span><input name="name" autoComplete="name" className={FIELD} placeholder="Maria Lopez" /></label>
-              <label className="grid gap-1.5"><span className="text-[13.5px] font-semibold">Mobile</span><input name="phone" type="tel" inputMode="tel" autoComplete="tel" className={FIELD} placeholder="(805) 555-0123" /></label>
-              {!hasEmail && <label className="grid gap-1.5"><span className="text-[13.5px] font-semibold">Email (for the invite)</span><input name="email" type="email" inputMode="email" autoComplete="email" className={FIELD} placeholder="you@practice.com" /></label>}
+      <div className={cn("s-load-2 rounded-[28px] bg-white text-[var(--s-ink)] shadow-[0_40px_90px_-40px_rgba(2,20,70,.7)] ring-1 ring-white/60", phase === "time" ? "p-3 sm:p-5" : "p-5 sm:p-7")}>
+        {phase === "quiz" && (
+          <>
+            <div className="mb-5 flex items-center gap-3">
+              {at > 0
+                ? <button type="button" onClick={() => go((at - 1) as Step)} className="s-focus -ml-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--s-ink-2)] hover:bg-[var(--s-paper)]" aria-label="Back"><ArrowLeft className="h-[18px] w-[18px]" aria-hidden /></button>
+                : null}
+              <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={at + 1} aria-label={`Step ${at + 1} of ${STEPS}`}>
+                {Array.from({ length: STEPS }, (_, i) => (
+                  <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= at ? "bg-[var(--s-ocean)]" : "bg-[var(--s-line)]")} />
+                ))}
+              </div>
+              <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-[var(--s-ink-3)]">{at + 1} of {STEPS}</span>
             </div>
-            <Chips legend="Your role" items={ROLES} value={role} onPick={setRole} />
-            <Chips legend="Your practice today" items={STAGES} value={stage} onPick={setStage} />
 
-            <fieldset className="mt-5 space-y-2.5 rounded-2xl bg-[var(--s-paper)] p-3.5 text-[12.5px] leading-snug text-[var(--s-ink-3)] ring-1 ring-[var(--s-line)]">
-              <legend className="sr-only">Text messages (optional)</legend>
-              <label className="flex gap-2.5"><input type="checkbox" checked={info} onChange={(e) => setInfo(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" /><span>{SMS_INFO_CONSENT_TEXT}</span></label>
-              <label className="flex gap-2.5"><input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" /><span>{SMS_MARKETING_CONSENT_TEXT}</span></label>
-              <p>Both optional. <a className="underline" href={SMS_TERMS_URL}>Terms</a> · <a className="underline" href={SMS_PRIVACY_URL}>Privacy</a></p>
-            </fieldset>
-            <input name="website_url_hp" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+            <div key={at} className="animate-[s-up_.28s_cubic-bezier(.2,.8,.2,1)_both] motion-reduce:animate-none">
+              {at === 0 && (
+                <div role="group" aria-labelledby="q-role">
+                  <h2 id="q-role" ref={headRef} tabIndex={-1} className={Q}>What&apos;s your role at {business}?</h2>
+                  <Options items={ROLES} value={role} onPick={pickRole} label="q-role" />
+                </div>
+              )}
 
-            {err && <p role="alert" className="mt-3 text-sm font-medium text-rose-600">{err}</p>}
-            <button type="submit" disabled={busy} className="s-btn s-btn-primary s-focus mt-4 w-full disabled:opacity-60">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}See open times <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[12px] text-[var(--s-ink-3)]"><Lock className="h-3.5 w-3.5" aria-hidden />Only used to set up your call.</p>
-          </form>
+              {at === 1 && (
+                <div role="group" aria-labelledby="q-stage">
+                  <h2 id="q-stage" ref={headRef} tabIndex={-1} className={Q}>Where is {business} today?</h2>
+                  <Options items={STAGES} value={stage} onPick={pickStage} label="q-stage" />
+                </div>
+              )}
+
+              {at === 2 && (
+                <form onSubmit={submitName} noValidate aria-labelledby="q-name">
+                  <h2 id="q-name" ref={headRef} tabIndex={-1} className={Q}>Who should Andrew expect on the call?</h2>
+                  <div className="mt-5 grid gap-3">
+                    <label className="grid gap-1.5"><span className="text-[13.5px] font-semibold">Your name</span>
+                      <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={FIELD} placeholder="Maria Lopez" /></label>
+                    {!hasEmail && <label className="grid gap-1.5"><span className="text-[13.5px] font-semibold">Email (for the invite)</span>
+                      <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" className={FIELD} placeholder="you@practice.com" /></label>}
+                  </div>
+                  {err && <p role="alert" className="mt-3 text-sm font-medium text-rose-600">{err}</p>}
+                  <button type="submit" className="s-btn s-btn-primary s-focus mt-5 w-full">Next <ArrowRight className="h-4 w-4" aria-hidden /></button>
+                </form>
+              )}
+
+              {at === 3 && (
+                <form onSubmit={submit} noValidate aria-labelledby="q-phone">
+                  <h2 id="q-phone" ref={headRef} tabIndex={-1} className={Q}>Last one{firstName ? `, ${firstName}` : ""}. Where should we text your confirmation?</h2>
+                  <label className="mt-5 grid gap-1.5"><span className="text-[13.5px] font-semibold">Mobile</span>
+                    <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" className={FIELD} placeholder="(805) 555-0123" /></label>
+
+                  <fieldset className="mt-4 space-y-2.5 rounded-2xl bg-[var(--s-paper)] p-3.5 text-[12.5px] leading-snug text-[var(--s-ink-3)] ring-1 ring-[var(--s-line)]">
+                    <legend className="sr-only">Text messages (optional)</legend>
+                    <label className="flex gap-2.5"><input type="checkbox" checked={info} onChange={(e) => setInfo(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" /><span>{SMS_INFO_CONSENT_TEXT}</span></label>
+                    <label className="flex gap-2.5"><input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" /><span>{SMS_MARKETING_CONSENT_TEXT}</span></label>
+                    <p>Both optional. <a className="underline" href={SMS_TERMS_URL}>Terms</a> · <a className="underline" href={SMS_PRIVACY_URL}>Privacy</a></p>
+                  </fieldset>
+                  <input name="website_url_hp" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+
+                  {err && <p role="alert" className="mt-3 text-sm font-medium text-rose-600">{err}</p>}
+                  <button type="submit" disabled={busy} className="s-btn s-btn-primary s-focus mt-4 w-full disabled:opacity-60">
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}See open times <ArrowRight className="h-4 w-4" aria-hidden />
+                  </button>
+                  <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[12px] text-[var(--s-ink-3)]"><Lock className="h-3.5 w-3.5" aria-hidden />Only used to set up your call.</p>
+                </form>
+              )}
+            </div>
+          </>
         )}
 
         {phase === "time" && leadId && (
@@ -182,31 +256,58 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
         )}
       </div>
 
-      {phase === "form" && (
-        <ul className="mx-auto mt-7 flex max-w-[860px] flex-wrap justify-center gap-x-6 gap-y-2 text-[13.5px] font-semibold text-white/90">
+      {phase === "quiz" && (
+        <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] font-semibold text-white/90">
           {["No card", "Month to month if you go live", "Your app is already built"].map((t) => <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4" strokeWidth={3} aria-hidden />{t}</li>)}
         </ul>
       )}
     </div>
+    {side && <div className="hidden lg:block">{aside}</div>}
+    </div>
   );
 }
 
-function Chips({ legend, items, value, onPick }: { legend: string; items: ReadonlyArray<{ id: string; label: string }>; value: string | null; onPick: (id: string) => void }) {
+/** The 3 launch bonuses as small prizes: always in view, so they know what's waiting once they book. */
+function Prizes({ ends }: { ends: string | null }) {
   return (
-    <fieldset className="mt-5">
-      <legend className="text-[13.5px] font-semibold">{legend}</legend>
-      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup">
-        {items.map((it) => {
-          const on = it.id === value;
+    <div className="s-load-2 mx-auto mt-3.5 max-w-[540px]">
+      <ul className="grid grid-cols-3 gap-2" aria-label="Your launch bonuses">
+        {LAUNCH_BONUS.items.map((b) => {
+          const Icon = PRIZE_ICON[b.icon];
           return (
-            <button key={it.id} type="button" role="radio" aria-checked={on} onClick={() => onPick(it.id)}
-              className={cn("s-focus inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-left text-[14px] font-semibold transition-colors",
-                on ? "border-[var(--s-ocean)] bg-[var(--s-ocean)] text-white" : "border-[var(--s-line)] bg-white text-[var(--s-ink-2)] hover:border-[var(--s-ocean)]/40")}>
-              {on && <Check className="h-3.5 w-3.5" aria-hidden />}{it.label}
-            </button>
+            <li key={b.id} className="flex flex-col items-center gap-1 rounded-2xl bg-white/[.12] px-1.5 pb-2 pt-2.5 text-white ring-1 ring-white/25">
+              <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-[#FFF6DD] text-[#7A5400] shadow-[0_6px_14px_-8px_rgba(0,0,0,.6)]">
+                <Icon className="h-[18px] w-[18px]" aria-hidden />
+                <Gift className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full bg-[#F5B400] p-[2px] text-white" aria-hidden />
+              </span>
+              <span className="text-[12px] font-semibold leading-tight">{b.short}</span>
+              <span className="text-[11px] font-medium leading-none text-white/75">${b.value.toLocaleString("en-US")} value</span>
+            </li>
           );
         })}
-      </div>
-    </fieldset>
+      </ul>
+      <p className="mt-2 min-h-[1.2em] text-[12.5px] font-semibold text-[#FFE7A6]">Waiting for you when you book{ends ? ` before ${ends}` : ""}</p>
+    </div>
+  );
+}
+
+/** One answer per row, big tap targets. Tapping picks it and moves on. */
+function Options({ items, value, onPick, label }: { items: ReadonlyArray<{ id: string; label: string }>; value: string | null; onPick: (id: string) => void; label: string }) {
+  return (
+    <div className="mt-5 grid gap-2.5" role="radiogroup" aria-labelledby={label}>
+      {items.map((it) => {
+        const on = it.id === value;
+        return (
+          <button key={it.id} type="button" role="radio" aria-checked={on} onClick={() => onPick(it.id)}
+            className={cn("s-focus flex min-h-[54px] w-full items-center justify-between gap-3 rounded-2xl border px-4 text-left text-[15.5px] font-semibold transition-colors",
+              on ? "border-[var(--s-ocean)] bg-[var(--s-ice)] text-[var(--s-ink)]" : "border-[var(--s-line)] bg-white text-[var(--s-ink-2)] hover:border-[var(--s-ocean)]/50 hover:bg-[var(--s-paper)]")}>
+            {it.label}
+            <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", on ? "border-[var(--s-ocean)] bg-[var(--s-ocean)] text-white" : "border-[var(--s-line)]")}>
+              {on && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
