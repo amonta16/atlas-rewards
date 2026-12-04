@@ -31,6 +31,18 @@ async function timed(url: string, init: RequestInit, ms = 6000): Promise<Respons
   }
 }
 
+/**
+ * CP-280: Google's own reason for a refusal (e.g. "PERMISSION_DENIED: … billing", "API_KEY_SERVICE_BLOCKED"),
+ * so the server log says what to fix in Google Cloud. Never includes the key.
+ */
+async function googleReason(r: Response): Promise<string> {
+  try {
+    const j = (await r.json()) as { error?: { status?: string; message?: string; details?: Array<{ reason?: string }> } };
+    const reason = j.error?.details?.find((d) => d.reason)?.reason;
+    return ` ${[j.error?.status, reason, j.error?.message].filter(Boolean).join(" · ").slice(0, 300)}`;
+  } catch { return ""; }
+}
+
 export function placesConfigured(): boolean {
   return !!key();
 }
@@ -47,7 +59,7 @@ export async function autocomplete(input: string, sessionToken: string): Promise
     },
     body: JSON.stringify({ input, sessionToken, includedRegionCodes: ["us"], languageCode: "en" }),
   });
-  if (!r.ok) throw new Error(`places_autocomplete_${r.status}`);
+  if (!r.ok) throw new Error(`places_autocomplete_${r.status}${await googleReason(r)}`);
   const j = (await r.json()) as {
     suggestions?: Array<{ placePrediction?: { placeId?: string; structuredFormat?: { mainText?: { text?: string }; secondaryText?: { text?: string } } } }>;
   };
@@ -70,7 +82,7 @@ export async function placeDetails(placeId: string, sessionToken?: string | null
     },
   });
   if (r.status === 404 || r.status === 400) return null;
-  if (!r.ok) throw new Error(`places_details_${r.status}`);
+  if (!r.ok) throw new Error(`places_details_${r.status}${await googleReason(r)}`);
   const p = (await r.json()) as {
     id?: string; displayName?: { text?: string }; formattedAddress?: string; location?: { latitude?: number; longitude?: number };
     nationalPhoneNumber?: string; websiteUri?: string; types?: string[];

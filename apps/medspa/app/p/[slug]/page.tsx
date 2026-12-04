@@ -34,13 +34,28 @@ export const metadata: Metadata = {
 const SITE = (process.env.VENUE_APP_ORIGIN || "https://www.atlas-engine.app").replace(/\/$/, "");
 const SELF = (process.env.NEXT_PUBLIC_MEDSPA_ORIGIN ?? "https://med.atlas-engine.app").replace(/\/$/, "");
 
-function Shell({ children }: { children: React.ReactNode }) {
+/** CP-280: the funnel's brand blue (the lead magnet's button color). Page chrome uses it; the spa's own color stays inside their app. */
+const ATLAS = "#0B5FD6";
+
+/**
+ * CP-280: the same look as the lead magnet (www.atlas-engine.app/medspa/app): an ocean-blue band with a faint
+ * white grid and the white logo, white type in it, the content below on a pale ice page.
+ */
+function Shell({ children, hero }: { children: React.ReactNode; hero?: React.ReactNode }) {
   return (
-    <div className="min-h-[100dvh] bg-[#F5F6F5]">
-      <header className="mx-auto flex h-16 max-w-6xl items-center px-5">
-        <a href={`${SITE}/med-spas`} className="text-[15px] font-bold tracking-[0.18em] text-ink">ATLAS ENGINE</a>
-      </header>
-      {children}
+    <div className="min-h-[100dvh] bg-[#F4F8FD]">
+      <div className="relative overflow-hidden bg-[linear-gradient(160deg,#1E78F0_0%,#0B5FD6_45%,#06318F_100%)] text-white">
+        <div aria-hidden className="pointer-events-none absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,.07)_1px,transparent_0),linear-gradient(90deg,rgba(255,255,255,.07)_1px,transparent_0)] [background-size:80px_80px] [mask-image:linear-gradient(#000_40%,transparent_95%)]" />
+        <div aria-hidden className="pointer-events-none absolute -right-[12%] -top-[40%] h-[620px] w-[620px] rounded-full bg-[radial-gradient(closest-side,rgba(143,200,255,.35),transparent)]" />
+        <header className="relative mx-auto flex h-16 max-w-6xl items-center px-5">
+          <a href={`${SITE}/medspa/app`} aria-label="Atlas Engine">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${SITE}/landing/atlas-engine-logo-navy.png`} alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto brightness-0 invert" />
+          </a>
+        </header>
+        {hero ? <div className="relative mx-auto max-w-6xl px-5 pb-36 pt-2 sm:pb-40">{hero}</div> : <div className="h-28" />}
+      </div>
+      <div className="relative -mt-28 sm:-mt-32">{children}</div>
     </div>
   );
 }
@@ -48,11 +63,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Notice({ title, body, cta }: { title: string; body: string; cta?: { href: string; label: string } }) {
   return (
     <Shell>
-      <main className="mx-auto grid max-w-md place-items-center px-6 pb-24 pt-16 text-center">
-        <div className="w-full rounded-[28px] bg-white p-8 shadow-card">
+      <main className="mx-auto grid max-w-md place-items-center px-6 pb-24 text-center">
+        <div className="w-full rounded-[28px] bg-white p-8 shadow-[0_40px_90px_-40px_rgba(2,20,70,.55)]">
           <h1 className="text-[24px] font-semibold tracking-[-0.015em]">{title}</h1>
           <p className="mt-2 text-[15.5px] leading-relaxed text-sub">{body}</p>
-          {cta && <a href={cta.href} className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-ink px-6 text-[15px] font-semibold text-white">{cta.label}</a>}
+          {cta && <a href={cta.href} className="mt-6 inline-flex h-12 items-center justify-center rounded-full px-6 text-[15px] font-semibold text-white" style={{ background: ATLAS }}>{cta.label}</a>}
         </div>
       </main>
     </Shell>
@@ -95,32 +110,44 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
   const b = searchParams?.bonus;
   const owner: OwnerMode = ownerKey ? (b === "ended" || b === "claimed" ? b : "live") : null;
 
+  const hero = (
+    <div className="max-w-[40rem]">
+      <p className="inline-flex items-center gap-2 rounded-full bg-white/12 py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold ring-1 ring-white/30">
+        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#0B5FD6]">Built</span>
+        Your app preview
+      </p>
+      <h1 className="mt-4 text-[34px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[46px]">
+        {row.business_name}, this is your app.
+      </h1>
+      <p className="mt-3 max-w-[34rem] text-[16.5px] leading-snug text-white/85">Tap through it below, then book your free call to turn it on.</p>
+    </div>
+  );
+
   return (
-    <Shell>
+    <>
       {/* CP-245: "3 launch bonuses end in 2d 23:59:12" while the window runs; after it, one ended line. */}
       <PreviewTopBar apiOrigin={SITE} slug={slug} enabled={!taken} owner={owner} />
       {ownerKey && <OwnerBar slug={slug} k={ownerKey} mode={owner} taken={taken} />}
-      <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-32 pt-4 lg:grid-cols-[418px_1fr] lg:items-start lg:gap-16 lg:pb-20 lg:pt-6">
+    <Shell hero={hero}>
+      <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-32 lg:grid-cols-[418px_1fr] lg:items-start lg:gap-16 lg:pb-20">
         {/* The real app, in a phone frame, with the logo fix; the bonus tiles right under it */}
         <div>
           <PreviewStage slug={slug} businessName={row.business_name} logoUrl={logoUrl} primary={primary} apiOrigin={SITE} owner={!!ownerKey} />
-          {!ownerKey && <PreviewGate slug={slug} businessName={row.business_name} primary={primary} apiOrigin={SITE} />}
+          {!ownerKey && <PreviewGate slug={slug} businessName={row.business_name} primary={ATLAS} apiOrigin={SITE} />}
           <BonusTiles apiOrigin={SITE} slug={slug} enabled={!taken} brand={brand} owner={owner} />
         </div>
 
         {/* The pitch */}
-        <section className="lg:pt-8">
-          <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.02em] sm:text-[44px]">
-            {row.business_name}, this is your app.
-          </h1>
-          <CtaBar walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=page`} primary={primary} taken={taken} bonus={{ apiOrigin: SITE, slug, owner }} />
+        <section className="rounded-[28px] bg-white p-5 shadow-[0_40px_90px_-40px_rgba(2,20,70,.45)] sm:p-7 lg:mt-0">
+          <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">Turn it on for real</h2>
+          <CtaBar walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=page`} primary={ATLAS} taken={taken} bonus={{ apiOrigin: SITE, slug, owner }} />
           <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-sub">
             Your name, your colors and your treatments. {pitch.line}
           </p>
           <ul className="mt-5 max-w-[34rem] space-y-2.5">
             {pitch.bullets.map((b) => (
               <li key={b} className="flex items-start gap-3 text-[15.5px] text-ink">
-                <span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full text-white" style={{ background: primary }} aria-hidden>
+                <span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full text-white" style={{ background: ATLAS }} aria-hidden>
                   <svg viewBox="0 0 12 12" className="h-3 w-3"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
                 {b}
@@ -129,9 +156,9 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
           </ul>
 
           {/* CP-246: problem → mechanism → proof → the call offer, before the quieter options */}
-          <Mechanism primary={primary} />
+          <Mechanism primary={ATLAS} />
           <ProofRow builtThisWeek={builtThisWeek} reviews={reviews} />
-          {!taken && <CallOffer walkthroughUrl={book("offer")} primary={primary} businessName={row.business_name} />}
+          {!taken && <CallOffer walkthroughUrl={book("offer")} primary={ATLAS} businessName={row.business_name} />}
 
           {row.treatments_are_examples && (
             <p className="mt-4 max-w-[34rem] rounded-2xl bg-white p-4 text-[14.5px] text-sub shadow-soft">
@@ -142,7 +169,7 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
           <PreviewActions
             slug={slug}
             businessName={row.business_name}
-            primary={primary}
+            primary={ATLAS}
             smsNumber={process.env.PREVIEW_SMS_NUMBER ?? process.env.GHL_SMS_NUMBER ?? null}
             apiOrigin={SITE}
           />
@@ -163,13 +190,14 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
       <div className="mx-auto max-w-6xl px-5 pb-36 lg:pb-20">
         <BonusDetails apiOrigin={SITE} slug={slug} walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=bonus`} enabled={!taken} brand={brand} owner={owner} />
         {/* CP-251: the team (hackathon), then the reviews */}
-        <TeamProof primary={primary} />
+        <TeamProof primary={ATLAS} />
         <Reviews images={reviews} />
         {/* CP-265: the guarantee's full terms (the seal in the call offer links here) */}
         {!taken && <GuaranteeTerms />}
-        {!taken && <PostScript businessName={row.business_name} walkthroughUrl={book("ps")} primary={primary} expires={expires} />}
+        {!taken && <PostScript businessName={row.business_name} walkthroughUrl={book("ps")} primary={ATLAS} expires={expires} />}
       </div>
     </Shell>
+    </>
   );
 }
 

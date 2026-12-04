@@ -67,6 +67,8 @@ function attribution(): Record<string, string> {
   if (fbc) out.fbc = fbc;
   return out;
 }
+/** CP-280: the placeId of a spa entered by hand (name + website) instead of picked from Google. */
+const MANUAL = "manual";
 const digits = (s: string) => s.replace(/\D/g, "");
 const prettyPhone = (s: string) => { const d = digits(s).slice(-10); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : s; };
 const offline = () => typeof navigator !== "undefined" && !navigator.onLine;
@@ -99,13 +101,13 @@ function BuiltThisWeek({ light = false }: { light?: boolean } = {}) {
   );
 }
 
-function Progress({ step }: { step: Step }) {
+function Progress({ step, light = false }: { step: Step; light?: boolean }) {
   const [seg, frac] = PROGRESS[step];
   return (
     <div className="mt-5 grid grid-cols-3 gap-2" aria-hidden>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-1.5 overflow-hidden rounded-full bg-[#0B1B2B]/8">
-          <div className="h-full rounded-full bg-gradient-to-r from-[#39A0FF] via-[#0B5FD6] to-[#06318F] transition-[width] duration-500"
+        <div key={i} className={`h-1.5 overflow-hidden rounded-full ${light ? "bg-white/20" : "bg-[#0B1B2B]/8"}`}>
+          <div className={`h-full rounded-full transition-[width] duration-500 ${light ? "bg-white" : "bg-gradient-to-r from-[#39A0FF] via-[#0B5FD6] to-[#06318F]"}`}
             style={{ width: `${i < seg ? 100 : i === seg ? Math.round(frac * 100) : 0}%` }} />
         </div>
       ))}
@@ -116,23 +118,27 @@ function Progress({ step }: { step: Step }) {
 function StepShell({ step, title, sub, onBack, children, footer }: {
   step: Step; title: string; sub?: React.ReactNode; onBack?: () => void; children: React.ReactNode; footer?: React.ReactNode;
 }) {
+  // CP-280: the same brand-blue look as the search page (ocean, faint grid, white logo), content on a white card.
   return (
-    <div className="site min-h-[100dvh] bg-white">
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-5 pb-8 pt-6">
+    <div className="site s-ocean relative min-h-[100dvh] overflow-x-clip">
+      <div aria-hidden className="s-gridbg-dark" />
+      <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-5 pb-8 pt-6">
         <header className="flex h-10 items-center justify-between">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-6 w-auto" />
+          <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-6 w-auto brightness-0 invert" />
           {onBack && (
-            <button type="button" onClick={onBack} className="s-focus inline-flex items-center gap-1 rounded-full px-2 py-1 text-[14px] text-[#3A4A5C] hover:bg-[#0B1B2B]/5">
+            <button type="button" onClick={onBack} className="s-focus inline-flex items-center gap-1 rounded-full px-2 py-1 text-[14px] text-white/85 hover:bg-white/10">
               <ArrowLeft className="h-4 w-4" aria-hidden /> Back
             </button>
           )}
         </header>
-        <h1 className="mt-8 text-[30px] font-bold leading-[1.1] tracking-[-0.025em] text-[#0B1B2B]">{title}</h1>
-        <Progress step={step} />
-        {sub && <p className="mt-5 text-[16px] text-[#3A4A5C]">{sub}</p>}
-        <div className="mt-5 flex-1">{children}</div>
-        {footer && <div className="sticky bottom-0 -mx-5 mt-6 bg-gradient-to-t from-white via-white to-white/0 px-5 pb-2 pt-4">{footer}</div>}
+        <h1 className="mt-8 text-[30px] font-bold leading-[1.1] tracking-[-0.025em] text-white">{title}</h1>
+        <Progress step={step} light />
+        <div className="mt-5 flex flex-1 flex-col rounded-[26px] bg-white p-5 text-[#0B1B2B] shadow-[0_40px_90px_-40px_rgba(2,20,70,.7)] sm:p-6">
+          {sub && <div className="mb-4 text-[16px] text-[#3A4A5C]">{sub}</div>}
+          <div className="flex-1">{children}</div>
+          {footer && <div className="sticky bottom-0 -mx-5 mt-6 rounded-b-[26px] bg-gradient-to-t from-white via-white to-white/0 px-5 pb-1 pt-4 sm:-mx-6 sm:px-6">{footer}</div>}
+        </div>
       </div>
     </div>
   );
@@ -152,6 +158,10 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
   const [active, setActive] = useState(-1);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  // CP-280: the backup when search fails or the spa isn't on Google
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualSite, setManualSite] = useState("");
+  const [manualErr, setManualErr] = useState<string | null>(null);
   // the build
   const [spa, setSpa] = useState<Suggestion | null>(null);
   const [preview, setPreview] = useState<{ slug: string; url: string } | null>(null);
@@ -211,13 +221,14 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
           body: JSON.stringify({ input: q, session: session.current }),
         });
         const j = (await r.json().catch(() => ({}))) as { suggestions?: Suggestion[]; error?: string };
-        if (!r.ok) { setSearchError(j.error ?? "Search is having trouble. Please try again."); setSuggestions([]); return; }
+        if (!r.ok) { setSearchError(j.error ?? "Search is having trouble."); setManualOpen(true); setSuggestions([]); track("preview_search_failed", { status: r.status }); return; }
         setSearchError(null);
         setSuggestions(j.suggestions ?? []);
         setActive(-1);
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
-        setSearchError(offline() ? "You seem to be offline. Check your connection." : "Search is having trouble. Please try again.");
+        setSearchError(offline() ? "You seem to be offline. Check your connection." : "Search is having trouble.");
+        if (!offline()) setManualOpen(true);
       } finally {
         if (!ac.signal.aborted) setSearching(false);
       }
@@ -287,11 +298,14 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
     setError(null);
     setPct(0);
     setStep("finishing"); // audit step 3: no form before the app
-    track("preview_search", { selected: true });
+    track("preview_search", { selected: true, manual: s.placeId === MANUAL });
     try {
       const r = await fetch("/api/preview/start", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ place_id: s.placeId, session: session.current, hp: hp.current?.value || undefined, ...attr.current }),
+        // CP-280: placeId "manual" = the backup form (name + website), no Google lookup.
+        body: JSON.stringify(s.placeId === MANUAL
+          ? { manual: { name: s.main, website: s.secondary }, session: session.current, hp: hp.current?.value || undefined, ...attr.current }
+          : { place_id: s.placeId, session: session.current, hp: hp.current?.value || undefined, ...attr.current }),
       });
       const j = (await r.json().catch(() => ({}))) as { slug?: string; status?: string; url?: string; error?: string; area_open?: boolean | null };
       if (!r.ok || !j.slug || !j.url) {
@@ -376,6 +390,16 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
     setStep("finishing");
   }
 
+  /** CP-280: build from name + website (no Google search). */
+  function submitManual() {
+    const name = query.trim();
+    const site = manualSite.trim();
+    if (name.length < 2) { setManualErr("Type your spa's name in the box above first."); document.getElementById("pv-search")?.focus(); return; }
+    if (!/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(site)) { setManualErr("Enter your website, like yourspa.com."); document.getElementById("pv-site")?.focus(); return; }
+    setManualErr(null);
+    start({ placeId: MANUAL, main: name, secondary: site });
+  }
+
   const toggle = (list: string[], set: (v: string[]) => void, id: string, max?: number) => {
     if (list.includes(id)) set(list.filter((x) => x !== id));
     else if (!max || list.length < max) set([...list, id]);
@@ -457,7 +481,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                   />
                   {searching && <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#0B5FD6]" aria-label="Searching" />}
                   <button type="button"
-                    onClick={() => { const s = suggestions[active >= 0 ? active : 0]; if (s) start(s); else document.getElementById("pv-search")?.focus(); }}
+                    onClick={() => { const s = suggestions[active >= 0 ? active : 0]; if (s) start(s); else if (manualOpen) submitManual(); else document.getElementById("pv-search")?.focus(); }}
                     className="s-btn s-btn-primary s-focus !h-[46px] shrink-0 !px-4 !text-[15px]">
                     <span className="hidden sm:inline">Build my app</span><span className="sm:hidden">Build</span><ArrowRight className="h-4 w-4" aria-hidden />
                   </button>
@@ -479,7 +503,28 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                   <li className="px-4 pb-1 pt-1.5 text-right text-[11px] text-[#8A97A8]">Search by Google</li>
                 </ul>
               )}
-              {searchError && <p role="alert" className="mx-auto mt-3 w-fit rounded-full bg-white px-3 py-1 text-center text-[14px] font-medium text-red-700">{searchError}</p>}
+              {/* CP-280: never a dead end. When Google search fails (or they can't find their spa), build from their website instead. */}
+              {manualOpen ? (
+                <form onSubmit={(e) => { e.preventDefault(); submitManual(); }} className="mt-3 rounded-2xl bg-white p-3 text-left shadow-[0_24px_50px_-24px_rgba(2,20,70,.6)] sm:p-4">
+                  <p className="text-[14.5px] font-semibold text-[#0B1B2B]">
+                    {searchError ? "Search is slow right now. Use your website instead:" : "Build it from your website instead:"}
+                  </p>
+                  <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                    <label className="sr-only" htmlFor="pv-site">Your website</label>
+                    <input id="pv-site" type="text" inputMode="url" autoComplete="url" placeholder="yourspa.com" value={manualSite} onChange={(e) => setManualSite(e.target.value)}
+                      className="h-12 min-w-0 flex-1 rounded-xl border border-[#0B1B2B]/12 px-3.5 text-[16px] text-[#0B1B2B] placeholder:text-[#8A97A8] focus:border-[#0B5FD6] focus:outline-none focus:ring-4 focus:ring-[#0B5FD6]/15" />
+                    <button type="submit" className="s-btn s-btn-primary s-focus !h-12 shrink-0 !px-4 !text-[15px]">Build my app<ArrowRight className="h-4 w-4" aria-hidden /></button>
+                  </div>
+                  <p className="mt-2 text-[12.5px] text-[#6B7A8C]">We use the spa name you typed above{query.trim() ? <> (<b className="text-[#0B1B2B]">{query.trim()}</b>)</> : null}.</p>
+                  {manualErr && <p role="alert" className="mt-2 text-[13.5px] font-medium text-red-700">{manualErr}</p>}
+                </form>
+              ) : (
+                <p className="mt-3 text-center">
+                  <button type="button" onClick={() => { setManualOpen(true); window.setTimeout(() => document.getElementById("pv-site")?.focus(), 50); }} className="s-focus rounded text-[13.5px] font-semibold text-white/85 underline-offset-2 hover:text-white hover:underline">
+                    Can&apos;t find your spa? Use your website
+                  </button>
+                </p>
+              )}
             </div>
             <ul className="s-rise mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14.5px] text-white/90" style={{ ["--d" as string]: ".32s" }}>
               {/* CP-246: one timing claim across the page (the title says "about a minute" too). */}
@@ -737,7 +782,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
             <span aria-hidden className="absolute -right-1.5 top-4 h-3 w-3 rotate-45 bg-white" />
           </div>
         )}
-        <div className={`relative h-[220px] w-[110px] overflow-hidden rounded-[24px] border-[5px] border-[#0B1B2B] bg-white shadow-[0_30px_60px_-30px_rgba(11,27,43,.6)] transition-transform duration-500 ${sad ? "-rotate-6" : ""}`}>
+        <div className={`relative h-[220px] w-[110px] overflow-hidden rounded-[24px] border-[5px] border-[#0B1B2B] bg-white shadow-[0_30px_60px_-20px_rgba(2,20,70,.8)] transition-transform duration-500 ${sad ? "-rotate-6" : ""}`}>
           <div className="mx-auto mt-1 h-2.5 w-9 rounded-full bg-[#0B1B2B]" />
           <div className="flex h-6 items-center px-2">
             {showLogo && f?.logo
@@ -755,41 +800,44 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
       </div>
     );
     return (
-      <div className="site min-h-[100dvh] bg-white">
+      <div className="site s-ocean relative min-h-[100dvh] overflow-x-clip">
+        <div aria-hidden className="s-gridbg-dark" />
         <style>{`@keyframes pvscan{0%{transform:translateY(-10%)}100%{transform:translateY(520%)}}@keyframes pvpulse{0%,100%{opacity:.55}50%{opacity:1}}`}</style>
-        <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col items-center justify-center px-5 py-10 text-center" role="status" aria-live="polite">
+        <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col items-center justify-center px-5 py-10 text-center" role="status" aria-live="polite">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="absolute left-5 top-6 h-6 w-auto brightness-0 invert" />
           {optimizing ? (
             <>
               {phone}
-              <p className="mt-6 text-[17px] text-[#6B7A8C]">Optimizing&hellip; <span className="tabular-nums">{pct}%</span></p>
+              <p className="mt-6 text-[17px] text-white/80">Optimizing&hellip; <span className="tabular-nums">{pct}%</span></p>
             </>
           ) : (
             <>
-              <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-[#0B1B2B]">
+              <h1 className="text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-white">
                 {pct >= 100 ? (name ? `${name}, it's ready!` : "It's ready!") : name ? `Building ${name}'s app…` : "We're almost done…"}
               </h1>
               <div className="mt-8">{phone}</div>
               <div className="mt-8 w-full">
-                <div className="h-2.5 overflow-hidden rounded-full bg-[#0B1B2B]/8">
-                  <div className="h-full rounded-full bg-gradient-to-r from-[#39A0FF] via-[#0B5FD6] to-[#06318F] transition-[width] duration-200" style={{ width: `${pct}%` }} />
+                <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
+                  <div className="h-full rounded-full bg-gradient-to-r from-[#BFE0FF] to-white transition-[width] duration-200" style={{ width: `${pct}%` }} />
                 </div>
-                <p className="mt-3 text-[15px] text-[#6B7A8C]">
+                <p className="mt-3 text-[15px] text-white/85">
                   {pct >= 100 ? "Done" : pct >= 96 ? "Finishing touches…" : `Est. time remaining: ${secsLeft} sec`}
                 </p>
-                <p className="mt-1 min-h-[20px] truncate text-[13.5px] text-[#8A97A8]">{pct < 96 ? `${isDone(stage) ? items[stage].done : items[stage].doing}…` : ""}</p>
+                <p className="mt-1 min-h-[20px] truncate text-[13.5px] text-white/65">{pct < 96 ? `${isDone(stage) ? items[stage].done : items[stage].doing}…` : ""}</p>
               </div>
               {smsNumber && preview && pct < 100 && (
                 <>
-                  <div className="my-6 flex w-full items-center gap-4 text-[13px] font-semibold text-[#8A97A8]"><span className="h-px flex-1 bg-[#0B1B2B]/10" />OR<span className="h-px flex-1 bg-[#0B1B2B]/10" /></div>
+                  <div className="my-6 flex w-full items-center gap-4 text-[13px] font-semibold text-white/70"><span className="h-px flex-1 bg-white/25" />OR<span className="h-px flex-1 bg-white/25" /></div>
                   {sms ? (
-                    <a href={sms} onClick={() => track("preview_on_the_go", { platform })} className="s-focus grid h-14 w-full place-items-center rounded-2xl bg-[#0B1B2B] text-[17px] font-semibold text-white">Take your app on the go</a>
+                    <a href={sms} onClick={() => track("preview_on_the_go", { platform })} className="s-focus grid h-14 w-full place-items-center rounded-2xl bg-white text-[17px] font-semibold text-[#0B5FD6]">Take your app on the go</a>
                   ) : (
-                    <div className="flex w-full items-center gap-4 rounded-2xl border border-[#0B1B2B]/10 p-4 text-left">
+                    <div className="flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-[0_24px_50px_-24px_rgba(2,20,70,.6)]">
                       <div className="shrink-0 rounded-lg bg-white p-1.5 ring-1 ring-black/5"><QRCode value={`SMSTO:${smsNumber}:${smsBody}`} size={92} level="M" /></div>
                       <p className="text-[14px] leading-snug text-[#3A4A5C]"><b className="text-[#0B1B2B]">Take your app on the go.</b> Scan with your phone&apos;s camera: it opens a text to us with your app&apos;s code filled in. Hit send and we&apos;ll text your app back.</p>
                     </div>
                   )}
-                  <p className="mt-3 text-[12px] leading-snug text-[#8A97A8]">Opens a text to Atlas Engine at {prettyPhone(smsNumber)}. We reply with your app link. Msg &amp; data rates may apply. Reply STOP to opt out.</p>
+                  <p className="mt-3 text-[12px] leading-snug text-white/65">Opens a text to Atlas Engine at {prettyPhone(smsNumber)}. We reply with your app link. Msg &amp; data rates may apply. Reply STOP to opt out.</p>
                 </>
               )}
             </>

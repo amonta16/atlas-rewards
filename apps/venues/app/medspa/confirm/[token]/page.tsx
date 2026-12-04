@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { siteBodyFontClass as siteFontClass } from "@/lib/landing/site-font-body"; // CP-251: no display serif on funnel pages
 import { MetaPixel } from "@/components/venues/meta-pixel";
 import { PrecallPage } from "@/components/medspa/precall-page";
-import { PRECALL_PREP, PRECALL_VIDEO, PRICE_BEFORE_CALL } from "@/lib/landing/medspa-funnel";
+import { PRECALL_PREP, PRICE_BEFORE_CALL, precallVideo } from "@/lib/landing/medspa-funnel";
 import "../../../site.css";
 
 /**
@@ -16,7 +16,7 @@ import "../../../site.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { absolute: "Your Atlas walkthrough: one step left" },
+  title: { absolute: "Not finished yet: confirm your Atlas call" },
   robots: { index: false, follow: false },
 };
 export const viewport = { themeColor: "#FFFFFF" };
@@ -40,7 +40,7 @@ export default async function Page({ params }: { params: { token: string } }) {
           meetUrl={r.meet_url}
           confirmed={!!r.confirmed_at}
           past={!!r.outcome || Date.parse(r.slot_start) + 60 * 60_000 < Date.now()}
-          video={PRECALL_VIDEO}
+          video={precallVideo()}
           prep={PRECALL_PREP}
           priceLine={PRICE_BEFORE_CALL}
         />

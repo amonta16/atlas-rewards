@@ -78,6 +78,21 @@ export const TREATMENT_OPTIONS = ["Neurotoxin", "Filler", "Facials / HydraFacial
 export const PRECALL_VIDEO: { embed: string | null; minutes: number } = { embed: null, minutes: 3 };
 
 /**
+ * CP-280: the "you're not finished yet" video on /medspa/confirm/<token>, set without a code change:
+ * PRECALL_VIDEO_URL = a YouTube link (watch, youtu.be or shorts; unlisted is fine) or a Vimeo link.
+ * Falls back to PRECALL_VIDEO.embed (and the placeholder animation when both are empty). Server only.
+ */
+export function precallVideo(): { embed: string | null; minutes: number } {
+  const raw = (process.env.PRECALL_VIDEO_URL ?? "").trim();
+  const minutes = Number(process.env.PRECALL_VIDEO_MINUTES) > 0 ? Math.round(Number(process.env.PRECALL_VIDEO_MINUTES)) : PRECALL_VIDEO.minutes;
+  const yt = raw.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (yt) return { embed: `https://www.youtube-nocookie.com/embed/${yt[1]}`, minutes };
+  const vm = raw.match(/vimeo\.com\/(?:video\/)?(\d{6,12})(?:\/([0-9a-f]{6,20}))?/);
+  if (vm) return { embed: `https://player.vimeo.com/video/${vm[1]}${vm[2] ? `?h=${vm[2]}` : ""}`, minutes };
+  return { ...PRECALL_VIDEO, minutes };
+}
+
+/**
  * Optional: say the price before the call. The ScaleClients-style funnel does
  * this so only people who can afford it show up. Leave null to keep
  * "quoted on your walkthrough" (current offer of record). Example:

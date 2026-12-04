@@ -116,7 +116,7 @@ export function PreviewTopBar({ apiOrigin, slug, enabled, owner = null }: { apiO
   if (left === null) return null;
   const n = LAUNCH_BONUS.bonuses.length;
   return (
-    <a href="#pv-bonus" className="pv-bar sticky top-0 z-40 block overflow-hidden bg-[#111318] text-white">
+    <a href="#pv-bonus" className="pv-bar sticky top-0 z-40 block overflow-hidden bg-[#06286F] text-white">
       <style>{SHINE_CSS}</style>
       <span className="mx-auto flex max-w-6xl items-center justify-center gap-2 px-3 py-2.5 text-[13.5px] font-semibold sm:gap-2.5 sm:text-[14.5px]">
         <GiftIcon className="h-[18px] w-[18px] shrink-0 text-[#FFC94D]" />

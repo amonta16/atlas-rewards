@@ -62,12 +62,24 @@ export function PrecallPage(p: Props) {
         {!p.past && (
           <div className="s-wrap relative pt-8 text-center sm:pt-12">
             <p className={cn("s-load-1 mx-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-bold", confirmed ? "bg-emerald-50 text-emerald-700" : "bg-[#FFF3DC] text-[#8A5A0B]")}>
-              {confirmed ? <><CheckCircle2 className="h-4 w-4" aria-hidden /> Confirmed. See you then.</> : <><Clock className="h-4 w-4" aria-hidden /> One step left</>}
+              {confirmed ? <><CheckCircle2 className="h-4 w-4" aria-hidden /> Confirmed. See you then.</> : <><Clock className="h-4 w-4" aria-hidden /> Not finished yet · 1 step left</>}
             </p>
-            <h1 className="s-display s-load-2 mx-auto mt-5 max-w-[16ch] !text-[clamp(2.1rem,1.4rem+3vw,3.6rem)] text-white">
-              {confirmed ? `You're locked in${p.firstName ? `, ${p.firstName}` : ""}.` : <>Watch this, then confirm your spot{p.firstName ? `, ${p.firstName}` : ""}.</>}
+            <h1 className="s-display s-load-2 mx-auto mt-5 max-w-[17ch] !text-[clamp(2.1rem,1.4rem+3vw,3.6rem)] text-white">
+              {confirmed ? `You're locked in${p.firstName ? `, ${p.firstName}` : ""}.` : <>Wait{p.firstName ? `, ${p.firstName}` : ""}. Your call isn&apos;t confirmed yet.</>}
             </h1>
-            <p className="s-lead s-load-3 mx-auto mt-4 max-w-[34rem]">{day} at {time} · {CALL_MINUTES} min on video with Andrew</p>
+            <p className="s-lead s-load-3 mx-auto mt-4 max-w-[34rem]">
+              {confirmed ? <>{day} at {time} · {CALL_MINUTES} min on video with Andrew</> : <>Watch this {p.video.minutes}-minute video, then tap <b className="text-white">Yes, I&apos;ll be there</b>. Calls that aren&apos;t confirmed go back on the calendar.</>}
+            </p>
+            {/* CP-280: where they are in the funnel: app built ✓, time picked ✓, video + confirm ← here */}
+            {!confirmed && (
+              <ol className="s-load-3 mx-auto mt-6 flex max-w-[34rem] flex-wrap justify-center gap-2 text-[13px] font-semibold">
+                {[["Your app built", true], ["Time picked", true], ["Watch + confirm", false]].map(([t, done], i) => (
+                  <li key={String(t)} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5", done ? "bg-white/15 text-white" : "bg-white text-[var(--s-ocean)]")}>
+                    {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : <span className="grid h-4 w-4 place-items-center rounded-full bg-[var(--s-ocean)] text-[10px] text-white">{i + 1}</span>}{String(t)}
+                  </li>
+                ))}
+              </ol>
+            )}
           </div>
         )}
       </div>
@@ -140,7 +152,7 @@ function PrecallVideo({ token, embed }: { token: string; embed: string | null })
     // CP-205: the Atlas logo animation + an end card until PRECALL_VIDEO.embed is set (the written version shows underneath).
     return <IntroVideo where="medspa_precall" tall={false} rounded="rounded-2xl" eyebrow="Video coming soon" title="Watch this before your call." body="A short video from Andrew: what happens on the call and what you walk away with." />;
   }
-  const src = `${embed}${embed.includes("?") ? "&" : "?"}autoplay=1&playsinline=1&api=1`;
+  const src = `${embed}${embed.includes("?") ? "&" : "?"}autoplay=1&playsinline=1&rel=0&api=1`;
   return (
     <div className="relative aspect-video overflow-hidden rounded-2xl bg-[var(--s-ocean-deep)]">
       {playing ? (

@@ -52,6 +52,7 @@ export type LandingEvent =
   | "intro_video"
   // CP-232: instant app preview (/medspa/app)
   | "preview_search"
+  | "preview_search_failed"
   | "preview_started"
   | "preview_contact" // CP-233: owner gave name/mobile/email → Meta standard Lead (content_name "app_preview"), deduped with CAPI
   | "preview_quiz_done" // CP-234

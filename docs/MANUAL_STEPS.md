@@ -138,6 +138,13 @@ Med spa rules for the listing (text, screenshots, graphic): **no toxin/filler br
 - [ ] Apple Developer Program, enrolled as the business (Atlas Engine LLC). Needs a free D-U-N-S number first (can take 1–2 weeks). $99/yr.
 - [ ] A way to build iOS: Xcode only runs on a Mac. Either borrow/buy a Mac, or use a cloud Mac build service (e.g. Codemagic; Claude can set up the config).
 
+## Lead magnet funnel (CP-280, 2026-12-03)
+
+- **Fix Google search (the "Search is having trouble" error).** Since about Nov 24, Google Places refuses every search with a 403. Open Google Cloud Console for the project that owns `GOOGLE_PLACES_API_KEY` (Vercel → atlas-rewards → Environment Variables) and check, in order: Billing (is a payment method active?), APIs & Services → "Places API (New)" is Enabled, Credentials → the key's restrictions (an HTTP-referrer restriction blocks server calls; use "None" or IP restrictions for this server key, and allow Places API (New)). After this deploys, Vercel logs show Google's exact reason on the line `[preview] autocomplete failed places_autocomplete_403 …`.
+- Until then the lead magnet still works: a failed search opens "Use your website instead", and the app builds from the spa's website.
+- **The "not finished yet" video.** Record a 2–3 min video (what happens on the call, what they leave with, "tap Yes, I'll be there or the time goes back on the calendar"). Upload it to YouTube (unlisted) or Vimeo. Vimeo reports how much people watched; YouTube doesn't. Then set `PRECALL_VIDEO_URL` (and optionally `PRECALL_VIDEO_MINUTES`) on Vercel → atlas-rewards and redeploy.
+- Admin → Funnels → **Lead magnet for ads**: every step, plus the funnel chart (7 / 30 / 90 days).
+
 ## Done by Claude (no action needed)
 - 2026-11-08 · CP-237 committed (not deployed): 3D phones video on /medspa/app, "built" only after the scan animation, front-desk welcome email after the last step, preview front desk at `med.atlas-engine.app/<slug>/desk` (no sign-in, nothing saved), Twilio texting from +1 775 252 4211 (off until `PREVIEW_SMS_SEND=1`). See db/history/checkpoint-237-preview-desk-sms/README.md.
 - 2026-11-08 · CP-235 live: cleaner /medspa/app landing, booking-software logos, no pre-ticked treatments, ~22 s scanning screen that shows what was found (logo, color, treatments, photos), branded "your app is ready" email (their logo, photo and color), Admin → Funnels tab, SMS sections in Terms and Privacy (for A2P review).
