@@ -44,14 +44,14 @@ export function MedspaStartPage() {
         <div className="s-wrap">
           <div className="mx-auto max-w-[1060px]">
             <div className="mb-6 text-center sm:mb-8">
-              <h1 className="s-load-1 mx-auto max-w-[20ch] text-[clamp(1.9rem,1.3rem+2.4vw,3rem)] font-bold leading-[1.05] tracking-[-0.035em] text-white">One med spa per area.</h1>
-              <p className="s-load-2 mx-auto mt-3 max-w-[34rem] text-[1.02rem] text-white/85">We never help the practice down the street compete with you. Check if yours is still open and hold it free for 48 hours, then see what patient recall could win back.</p>
+              <h1 className="s-load-1 mx-auto max-w-[20ch] text-[clamp(1.9rem,1.3rem+2.4vw,3rem)] font-bold leading-[1.05] tracking-[-0.035em] text-white">Pick your walkthrough time.</h1>
+              <p className="s-load-2 mx-auto mt-3 max-w-[34rem] text-[1.02rem] text-white/85">20 minutes on video with Andrew. You&apos;ll see your own app and leave with your launch plan.</p>
             </div>
             <div className="s-load-2 rounded-[30px] bg-white p-5 text-[var(--s-ink)] shadow-[0_40px_90px_-40px_rgba(2,20,70,.7)] ring-1 ring-white/60 sm:p-9">
               {ctx ? <MedspaFunnel source={ctx.source} variant={ctx.variant} /> : <div className="h-[460px]" aria-hidden />}
             </div>
             <ul className="mx-auto mt-7 flex max-w-[860px] flex-wrap justify-center gap-x-6 gap-y-2 text-[13.5px] font-semibold text-white/90">
-              {["One med spa per area", "Pays for itself or you stop paying", "Live in 7 days", "Leave any month"].map((t) => (
+              {["Pays for itself or you stop paying", "Live in 7 days", "Leave any month"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4" strokeWidth={3} aria-hidden />{t}</li>
               ))}
             </ul>

@@ -7,7 +7,7 @@ import { CALL_MINUTES, HOST_TZ, candidateSlots, dayKey, overlapsBusy } from "@/l
 // CP-201: the /medspa funnel gate, pre-call page token and Meta Schedule (server side).
 import { newEventId, newToken } from "@/lib/landing/funnel-sign";
 import { sendCapiEvent, requestIp, splitName , shareBlocked } from "@/lib/landing/meta-capi";
-import { HOLD, PRECALL_PREP, SITE_ORIGIN } from "@/lib/landing/medspa-funnel";
+import { HOLD, ONE_PER_AREA, PRECALL_PREP, SITE_ORIGIN } from "@/lib/landing/medspa-funnel";
 import { cancelSequence } from "@/lib/landing/lead-sequence-run";
 
 /**
@@ -137,7 +137,7 @@ export async function POST(req: Request) {
   const confirmUrl = row.confirm_token ? `${SITE_ORIGIN}/medspa/confirm/${row.confirm_token}` : null;
   if (row.lead_id) {
     // CP-205: booking keeps the area held through the call plus HOLD.afterCallHours.
-    const holdUntil = slotStart ? new Date(slotStart.getTime() + HOLD.afterCallHours * 3600_000).toISOString() : null;
+    const holdUntil = ONE_PER_AREA && slotStart ? new Date(slotStart.getTime() + HOLD.afterCallHours * 3600_000).toISOString() : null;
     await supabase.from("landing_leads").update({ status: "booked", demo_request_id: data.id, ...(holdUntil ? { hold_expires_at: holdUntil } : {}) }).eq("id", row.lead_id);
     // Audit step 6: a lead-magnet owner who books gets no more follow-up (texts, emails, call tasks).
     const { data: pv } = await supabase.from("app_previews").select("id").eq("landing_lead_id", row.lead_id).limit(1);

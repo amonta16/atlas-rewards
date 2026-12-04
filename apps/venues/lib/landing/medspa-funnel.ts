@@ -155,6 +155,13 @@ export const LANDING_VSL: { embed: string | null; minutes: number; label: string
 export const TERRITORY = { radiusMiles: 10 };
 
 /**
+ * CP-282 (2026-12-03): the one-med-spa-per-area offer is retired (Andrew: "we're not doing that").
+ * false = every area is open: no "area taken" waitlist, no 48-hour holds, every preview gets Book and
+ * the launch bonuses. The territory code stays so this can be switched back on.
+ */
+export const ONE_PER_AREA = false;
+
+/**
  * Founding practices. The setup fee is real: non-founding practices pay setupFull.
  * Founding practices pay setupFounding in exchange for a filmed testimonial and a
  * case study after 90 days. Spots left = spots minus active founding territories.
@@ -181,7 +188,7 @@ export const LAUNCH_CALL = {
   takeaways: [
     { t: "Your overdue-patient number", d: "How many of your patients are past due for toxin, filler and facials, and what bringing back 10 a month is worth to you." },
     { t: "Your first 3 automations, picked", d: "The recall, membership and slow-day offers to switch on first, chosen from your own menu." },
-    { t: "Your launch plan, in writing", d: "Go-live date, what goes at your checkout and the price for your area, emailed after the call. Yours to keep." },
+    { t: "Your launch plan, in writing", d: "Go-live date, what goes at your checkout and your price, emailed after the call. Yours to keep." },
   ],
 };
 

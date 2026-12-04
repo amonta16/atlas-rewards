@@ -17,7 +17,7 @@ import { CallOffer, Mechanism, PostScript, ProofRow, TeamProof } from "@/compone
  * ([Book 15 min, turn it on live] [Just look around]); a one-tap logo/color fix;
  * a tappable test push. "Text me my app" and the QR code sit further down.
  * CP-245: a launch bonus (30 days since CP-281) (book the walkthrough in time, get 3 bonuses): a countdown bar on
- * top and the bonus stack under the pitch, gone when the window ends; not on a taken area.
+ * top and the bonus stack under the pitch, gone when the window ends.
  * Step 3: the lead is asked for here, after the app is on screen (PreviewGate: email + zip,
  * on scroll-past or 45 s). Nothing is asked before this page.
  * noindex/nofollow. Expired, missing, still-building and lookup-failure states
@@ -102,7 +102,7 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
   const pitch = pitchFor(row.priorities);
 
   const logoUrl = !row.logo_is_monogram && row.logo_url ? row.logo_url : null;
-  const taken = row.area_open === false;
+  // CP-282: no "area taken" state any more (the one-med-spa-per-area offer is retired): every owner gets Book + bonuses.
 
   const brand = { primary, logoUrl, businessName: row.business_name, appUrl: `${SELF}/${slug}` };
   const [reviews, ownerKey, builtThisWeek] = await Promise.all([getReviewImages(), ownerViewKey(slug, searchParams?.owner), getBuiltThisWeek()]);
@@ -126,21 +126,21 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
   return (
     <>
       {/* CP-245: "3 launch bonuses end in 2d 23:59:12" while the window runs; after it, one ended line. */}
-      <PreviewTopBar apiOrigin={SITE} slug={slug} enabled={!taken} owner={owner} />
-      {ownerKey && <OwnerBar slug={slug} k={ownerKey} mode={owner} taken={taken} />}
+      <PreviewTopBar apiOrigin={SITE} slug={slug} enabled owner={owner} />
+      {ownerKey && <OwnerBar slug={slug} k={ownerKey} mode={owner} />}
     <Shell hero={hero}>
       <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-32 lg:grid-cols-[418px_1fr] lg:items-start lg:gap-16 lg:pb-20">
         {/* The real app, in a phone frame, with the logo fix; the bonus tiles right under it */}
         <div>
           <PreviewStage slug={slug} businessName={row.business_name} logoUrl={logoUrl} primary={primary} apiOrigin={SITE} owner={!!ownerKey} />
           {!ownerKey && <PreviewGate slug={slug} businessName={row.business_name} primary={ATLAS} apiOrigin={SITE} />}
-          <BonusTiles apiOrigin={SITE} slug={slug} enabled={!taken} brand={brand} owner={owner} />
+          <BonusTiles apiOrigin={SITE} slug={slug} enabled brand={brand} owner={owner} />
         </div>
 
         {/* The pitch */}
         <section className="rounded-[28px] bg-white p-5 shadow-[0_40px_90px_-40px_rgba(2,20,70,.45)] sm:p-7 lg:mt-0">
           <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">Turn it on for real</h2>
-          <CtaBar walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=page`} primary={ATLAS} taken={taken} bonus={{ apiOrigin: SITE, slug, owner }} />
+          <CtaBar walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=page`} primary={ATLAS} taken={false} bonus={{ apiOrigin: SITE, slug, owner }} />
           <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-sub">
             Your name, your colors and your treatments. {pitch.line}
           </p>
@@ -158,7 +158,7 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
           {/* CP-246: problem → mechanism → proof → the call offer, before the quieter options */}
           <Mechanism primary={ATLAS} />
           <ProofRow builtThisWeek={builtThisWeek} reviews={reviews} />
-          {!taken && <CallOffer walkthroughUrl={book("offer")} primary={ATLAS} businessName={row.business_name} />}
+          <CallOffer walkthroughUrl={book("offer")} primary={ATLAS} businessName={row.business_name} />
 
           {row.treatments_are_examples && (
             <p className="mt-4 max-w-[34rem] rounded-2xl bg-white p-4 text-[14.5px] text-sub shadow-soft">
@@ -188,13 +188,13 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
 
       {/* The bottom of the page: the bonuses in full, then real reviews */}
       <div className="mx-auto max-w-6xl px-5 pb-36 lg:pb-20">
-        <BonusDetails apiOrigin={SITE} slug={slug} walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=bonus`} enabled={!taken} brand={brand} owner={owner} />
+        <BonusDetails apiOrigin={SITE} slug={slug} walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=bonus`} enabled brand={brand} owner={owner} />
         {/* CP-251: the team (hackathon), then the reviews */}
         <TeamProof primary={ATLAS} />
         <Reviews images={reviews} />
         {/* CP-265: the guarantee's full terms (the seal in the call offer links here) */}
-        {!taken && <GuaranteeTerms />}
-        {!taken && <PostScript businessName={row.business_name} walkthroughUrl={book("ps")} primary={ATLAS} expires={expires} />}
+        <GuaranteeTerms />
+        <PostScript businessName={row.business_name} walkthroughUrl={book("ps")} primary={ATLAS} expires={expires} />
       </div>
     </Shell>
     </>
@@ -255,13 +255,13 @@ async function ownerViewKey(slug: string, k: string | string[] | undefined): Pro
 }
 
 /** A thin strip only in the owner view: what this is, and the three bonus states to look at. */
-function OwnerBar({ slug, k, mode, taken }: { slug: string; k: string; mode: OwnerMode; taken: boolean }) {
+function OwnerBar({ slug, k, mode }: { slug: string; k: string; mode: OwnerMode }) {
   const states: { id: NonNullable<OwnerMode>; label: string }[] = [{ id: "live", label: "Live" }, { id: "ended", label: "Ended" }, { id: "claimed", label: "Booked" }];
   return (
     <div className="border-b border-amber-200 bg-amber-50 text-amber-950">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-2 text-[12.5px]">
-        <span><b>Owner view.</b> {taken ? "Area taken, so no bonus here." : "Demo clock, only you see this. Nothing is recorded."}</span>
-        {!taken && (
+        <span><b>Owner view.</b> Demo clock, only you see this. Nothing is recorded.</span>
+        {(
           <span className="flex gap-1">
             {states.map((s) => (
               <a key={s.id} href={`/p/${slug}?owner=${encodeURIComponent(k)}${s.id === "live" ? "" : `&bonus=${s.id}`}`}

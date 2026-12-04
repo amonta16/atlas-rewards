@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit, clientKey, tooMany } from "@/lib/rate-limit";
 import { notifyLead, emailProspect, hashIp, EMAIL_RE, clean } from "@/lib/landing/notify";
-import { HOLD, SITE_ORIGIN } from "@/lib/landing/medspa-funnel";
+import { HOLD, ONE_PER_AREA, SITE_ORIGIN } from "@/lib/landing/medspa-funnel";
 import { checkArea } from "@/lib/landing/territory";
 
 /**
@@ -25,6 +25,8 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export async function POST(req: Request) {
+  // CP-282: no area holds while the per-area offer is off (nothing on the site asks for one).
+  if (!ONE_PER_AREA) return NextResponse.json({ error: "Area holds have ended. Build your app at atlas-engine.app/medspa/app." }, { status: 410 });
   const rl = await rateLimit(clientKey(req, "hold"), 6, 600);
   if (!rl.ok) return tooMany(rl.retryAfter);
 

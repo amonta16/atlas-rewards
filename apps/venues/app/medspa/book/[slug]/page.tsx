@@ -11,7 +11,7 @@ import "../../../site.css";
 /**
  * /medspa/book/<slug> — CP-246 · the Launch Plan call, booked straight from a preview.
  * Every "Book" link on a preview goes through /medspa/walkthrough/<slug> (which counts the click)
- * and lands here. No preview, an expired one, or a taken area → the regular /medspa/start page.
+ * and lands here. No preview or an expired one → /medspa/app to build a new one.
  * The owner's email is never put on this page; the lead API reads it from the preview.
  */
 export const dynamic = "force-dynamic";
@@ -26,10 +26,10 @@ export const viewport = { themeColor: "#0B5FD6" };
 
 export default async function Page({ params, searchParams }: { params: { slug: string }; searchParams?: { src?: string } }) {
   const slug = (params.slug ?? "").toLowerCase();
-  if (!SLUG_RE.test(slug)) redirect("/medspa/start?from=preview");
+  // CP-282: no preview or an expired one → build a fresh one (the per-area waitlist is gone).
+  if (!SLUG_RE.test(slug)) redirect("/medspa/app");
   const row = await getPreviewBySlug(slug).catch(() => null);
-  if (!row || isExpired(row)) redirect("/medspa/start?from=preview");
-  if (row.area_open === false) redirect(`/medspa/start?from=preview&pv=${slug}`);
+  if (!row || isExpired(row)) redirect("/medspa/app");
 
   // Came back after answering already? Open on the calendar (or "already booked").
   let lead: { id: string; first: string; qualified: boolean; booked: boolean } | null = null;

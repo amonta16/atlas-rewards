@@ -11,7 +11,7 @@
  */
 import ZIPS from "@/lib/data/us-zips.json";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { FOUNDING, TERRITORY } from "./medspa-funnel";
+import { FOUNDING, ONE_PER_AREA, TERRITORY } from "./medspa-funnel";
 
 type ZipRow = [number, number, string, string];
 const Z = ZIPS as unknown as Record<string, ZipRow>;
@@ -57,12 +57,13 @@ export async function checkAreaAt(
   const { data, error } = await db.from("medspa_territories").select("lat, lng, radius_miles, founding").eq("active", true).limit(5000);
   if (error) throw error;
   const rows = data ?? [];
-  const claimed = rows.some((t) => milesBetween(at, { lat: Number(t.lat), lng: Number(t.lng) }) <= Number(t.radius_miles ?? TERRITORY.radiusMiles));
+  // CP-282: with the per-area offer off, nothing is ever claimed or held.
+  const claimed = ONE_PER_AREA && rows.some((t) => milesBetween(at, { lat: Number(t.lat), lng: Number(t.lng) }) <= Number(t.radius_miles ?? TERRITORY.radiusMiles));
   const used = rows.filter((t) => t.founding).length;
 
   // Active holds by other leads (CP-205)
   let heldUntil: string | null = null;
-  if (!claimed) {
+  if (!claimed && ONE_PER_AREA) {
     let q = db.from("landing_leads").select("id, zip, hold_expires_at").gt("hold_expires_at", new Date().toISOString()).not("zip", "is", null).limit(2000);
     if (opts.leadId && /^[0-9a-f-]{36}$/i.test(opts.leadId)) q = q.neq("id", opts.leadId);
     const { data: holds, error: hErr } = await q;

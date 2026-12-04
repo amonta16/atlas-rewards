@@ -55,7 +55,7 @@ export const LAUNCH_CALL = {
   takeaways: [
     { t: "Your overdue-patient number", d: "How many of your patients are past due for toxin, filler and facials, and what bringing back 10 a month is worth to you." },
     { t: "Your first 3 automations, picked", d: "The recall, membership and slow-day offers to switch on first, chosen from your own menu." },
-    { t: "Your launch plan, in writing", d: "Go-live date, what goes at your checkout and the price for your area, emailed after the call. Yours to keep." },
+    { t: "Your launch plan, in writing", d: "Go-live date, what goes at your checkout and your price, emailed after the call. Yours to keep." },
   ],
 };
 

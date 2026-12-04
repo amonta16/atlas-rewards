@@ -6,7 +6,7 @@
  * `ad` = the link to paste into Meta (add your utm_content per ad).
  * `stat` = which lead count to show on the card (see app/(agency)/agency/funnels).
  * CP-252: the founding-offer (/medspa, now redirects to /medspa/app) and quiz-first (/medspa/start) cards are
- * gone: we lead with the instant app preview. /medspa/start still runs for the taken-area waitlist and old email links.
+ * gone: we lead with the instant app preview. /medspa/start only serves ?lead= calendar links from old emails (CP-282).
  */
 
 export type Funnel = {

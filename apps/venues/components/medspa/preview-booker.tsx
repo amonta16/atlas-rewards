@@ -38,7 +38,8 @@ function metaIds() {
   return { fbp: c("_fbp"), fbc };
 }
 
-const fmtWhen = (iso: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(iso)).replace(" AM", "am").replace(" PM", "pm");
+// CP-282: with a 30-day window the weekday alone is ambiguous, so the date is in it ("Monday, Dec 14").
+const fmtWhen = (iso: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric" }).format(new Date(iso));
 
 export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, src }: {
   slug: string; business: string; hasEmail: boolean; lead: Lead; bonusDeadline: string | null; src: string;
@@ -183,7 +184,7 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
 
       {phase === "form" && (
         <ul className="mx-auto mt-7 flex max-w-[860px] flex-wrap justify-center gap-x-6 gap-y-2 text-[13.5px] font-semibold text-white/90">
-          {["No card", "Month to month if you go live", "One med spa per area"].map((t) => <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4" strokeWidth={3} aria-hidden />{t}</li>)}
+          {["No card", "Month to month if you go live", "Your app is already built"].map((t) => <li key={t} className="flex items-center gap-1.5"><Check className="h-4 w-4" strokeWidth={3} aria-hidden />{t}</li>)}
         </ul>
       )}
     </div>
