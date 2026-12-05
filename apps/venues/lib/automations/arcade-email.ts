@@ -38,7 +38,7 @@ export type ArcadeEmailPrize = { id?: string | null; name: string; pointCost: nu
 export type ArcadeQuickLink = { label: string; url: string };
 
 /** CP-286: one slice of the prize wheel. */
-export type ArcadeWheelPrize = { label: string; kind?: string | null };
+export type ArcadeWheelPrize = { label: string; kind?: string | null; imageUrl?: string | null };
 
 export type ArcadeEmailInput = {
   brand: ArcadeEmailBrand;

@@ -78,7 +78,7 @@ export async function POST(req: Request) {
       .eq("is_active", true).eq("show_in_store", true).is("archived_at", null).order("point_cost", { ascending: true }),
     admin.from("profiles").select("full_name").eq("id", g.user.id).maybeSingle(),
     admin.from("business_memberships").select("id").eq("business_id", biz.id).eq("user_id", g.user.id).maybeSingle(),
-    admin.from("mystery_reward_pool").select("prize_name, kind").eq("business_id", biz.id).eq("is_active", true).neq("kind", "coupon"),
+    admin.rpc("mystery_wheel_segments", { p_business_id: biz.id }),
   ]);
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "lvh.me";
   const abs = (u: string | null | undefined) => (!u ? null : /^https?:\/\//i.test(u) ? u : u.startsWith("/") ? businessUrl(root, { slug: biz.slug, path: u }) : null);
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     pointRules: (biz.point_rules ?? {}) as Record<string, number>,
     base: (path) => businessUrl(root, { slug: biz.slug, path }),
     unsubscribeUrl,
-    wheel: ((pool ?? []) as { prize_name: string; kind: string }[]).map((w) => ({ label: w.prize_name, kind: w.kind })),
+    wheel: ((pool ?? []) as { label: string; kind: string; image_url: string | null }[]).map((w) => ({ label: w.label, kind: w.kind, imageUrl: abs(w.image_url) })),
   });
 
   const res = await fetch("https://api.resend.com/emails", {

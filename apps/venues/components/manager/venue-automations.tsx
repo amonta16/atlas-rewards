@@ -75,7 +75,7 @@ export function VenueAutomations({ business }: { business: Business }) {
   }, [live, business.id, rows]);
   useEffect(() => {
     createClient().rpc("mystery_wheel_segments", { p_business_id: business.id })
-      .then(({ data }) => setWheel(((data ?? []) as { label: string; kind: string }[]).map((w) => ({ label: w.label, kind: w.kind }))));
+      .then(({ data }) => setWheel(((data ?? []) as { label: string; kind: string; image_url: string | null }[]).map((w) => ({ label: w.label, kind: w.kind, imageUrl: w.image_url }))));
     createClient().from("businesses").select("weekly_spin_enabled").eq("id", business.id).maybeSingle()
       .then(({ data }) => { if (data) setSpinOn(!!(data as { weekly_spin_enabled?: boolean }).weekly_spin_enabled); });
   }, [business.id]);
