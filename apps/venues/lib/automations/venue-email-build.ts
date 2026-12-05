@@ -63,6 +63,8 @@ export function buildVenueEmail(o: {
   test?: boolean;
   /** CP-286: the venue's prize wheel slices, used when the message has wheel: true. */
   wheel?: ArcadeWheelPrize[] | null;
+  /** CP-289: absolute URL of the wheel picture. */
+  wheelImageUrl?: string | null;
 }) {
   const s = venueScenario(o.journeyKey, o.prizes);
   const rules = o.pointRules ?? {};
@@ -99,6 +101,7 @@ export function buildVenueEmail(o: {
     footnote: f(o.msg.footnote) || null, rewardsUrl: links.rewardsUrl, redeemUrl: links.redeemUrl,
     prizes: o.prizes, featuredPrizeId: o.journeyKey === "fe.spin_won" ? null : s.featured?.id ?? null, quickLinks: links.quickLinks, unsubscribeUrl: o.unsubscribeUrl,
     wheel: o.msg.wheel ? o.wheel ?? null : null,
+    wheelImageUrl: o.msg.wheel && o.wheel?.length ? o.wheelImageUrl ?? null : null,
     heroUrl: wonPhoto,
   });
   return { subject, preheader, html, text, points: s.points };
