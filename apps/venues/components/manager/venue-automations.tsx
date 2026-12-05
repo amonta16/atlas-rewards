@@ -9,24 +9,32 @@
  *
  * Reads wf_suite() / writes wf_suite_toggle() (managers + Atlas admins). Before the CP-261 SQL is applied
  * the list comes from the bundled catalog, read-only, so the desk never shows an empty screen.
+ *
+ * CP-286: every journey shows its last-30-day numbers (sent · opened · came back) and a Performance button
+ * (components/manager/venue-email-performance.tsx, like the med spa offer Performance panel). "Spin & win"
+ * group: turning on Spin from home also turns on the venue's free weekly spin, after a confirm.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Mail, Send, Eye, X, Monitor, Smartphone, Sparkles, Gift, Users, PartyPopper, RotateCcw, Check, Loader2, Info } from "lucide-react";
+import { Mail, Send, Eye, X, Monitor, Smartphone, Sparkles, Gift, Users, PartyPopper, RotateCcw, Check, Loader2, Info, BarChart3, Dices } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Business } from "@/lib/types/database";
-import type { ArcadeEmailPrize } from "@/lib/automations/arcade-email";
+import type { ArcadeEmailPrize, ArcadeWheelPrize } from "@/lib/automations/arcade-email";
+import { VenueEmailPerformance, type EmailSummary } from "@/components/manager/venue-email-performance";
 import { buildVenueEmail, venueScenario, VENUE_CATALOG, type VenueJourney, type VenueMessage } from "@/lib/automations/venue-email-build";
 
 const GROUPS: { id: string; label: string; blurb: string; icon: React.ReactNode }[] = [
   { id: "get_in",      label: "New players",          blurb: "Turn sign-ups into first visits",          icon: <Sparkles className="h-4 w-4" /> },
   { id: "rewards",     label: "Prizes & points",      blurb: "Keep the prize counter top of mind",       icon: <Gift className="h-4 w-4" /> },
   { id: "after_visit", label: "After the visit",      blurb: "Reviews and referrals while it's fresh",   icon: <Users className="h-4 w-4" /> },
-  { id: "come_back",   label: "Bring them back",      blurb: "Catch regulars before they drift",         icon: <RotateCcw className="h-4 w-4" /> },
+  { id: "come_back",   label: "Bring them back",      blurb: "Automatic win-back: nothing to send by hand", icon: <RotateCcw className="h-4 w-4" /> },
+  { id: "spin",        label: "Spin & win",           blurb: "A free spin from home, a prize they come in to claim", icon: <Dices className="h-4 w-4" /> },
   { id: "celebrate",   label: "Parties & birthdays",  blurb: "Your biggest tickets",                     icon: <PartyPopper className="h-4 w-4" /> },
 ];
 
-type Status = { sending: boolean; provider: boolean; to: string | null } | null;
+type Status = { sending: boolean; provider: boolean; to: string | null; last_run?: string | null } | null;
+/** The dispatcher runs every minute; quiet for 15+ minutes means it isn't running. */
+const senderStale = (s: Status) => !!s && (!s.last_run || Date.now() - new Date(s.last_run).getTime() > 15 * 60 * 1000);
 
 export function VenueAutomations({ business }: { business: Business }) {
   const primary = business.brand_colors.primary;
@@ -37,6 +45,11 @@ export function VenueAutomations({ business }: { business: Business }) {
   const [prizes, setPrizes] = useState<ArcadeEmailPrize[]>([]);
   const [status, setStatus] = useState<Status>(null);
   const [open, setOpen] = useState<VenueJourney | null>(null);
+  const [perf, setPerf] = useState<VenueJourney | null>(null);
+  const [summary, setSummary] = useState<Record<string, EmailSummary>>({});
+  const [wheel, setWheel] = useState<ArcadeWheelPrize[]>([]);
+  // CP-286: Spin from home needs the venue's free weekly spin on
+  const [spinOn, setSpinOn] = useState<boolean>(!!(business as Business & { weekly_spin_enabled?: boolean }).weekly_spin_enabled);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const say = (t: string) => { setToast(t); window.setTimeout(() => setToast((c) => (c === t ? null : c)), 3200); };
@@ -56,6 +69,17 @@ export function VenueAutomations({ business }: { business: Business }) {
   }, [business.id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
+    if (!live) return;
+    createClient().rpc("venue_email_summary", { p_business_id: business.id })
+      .then(({ data, error }) => { if (!error && data) setSummary(data as Record<string, EmailSummary>); });
+  }, [live, business.id, rows]);
+  useEffect(() => {
+    createClient().rpc("mystery_wheel_segments", { p_business_id: business.id })
+      .then(({ data }) => setWheel(((data ?? []) as { label: string; kind: string }[]).map((w) => ({ label: w.label, kind: w.kind }))));
+    createClient().from("businesses").select("weekly_spin_enabled").eq("id", business.id).maybeSingle()
+      .then(({ data }) => { if (data) setSpinOn(!!(data as { weekly_spin_enabled?: boolean }).weekly_spin_enabled); });
+  }, [business.id]);
+  useEffect(() => {
     createClient().from("rewards").select("id, name, point_cost, image_url").eq("business_id", business.id)
       .eq("is_active", true).eq("show_in_store", true).is("archived_at", null).order("point_cost", { ascending: true })
       .then(({ data }) => setPrizes(((data ?? []) as { id: string; name: string; point_cost: number; image_url: string | null }[])
@@ -66,6 +90,14 @@ export function VenueAutomations({ business }: { business: Business }) {
 
   async function toggle(j: VenueJourney) {
     if (!live) { say("Setup isn't finished yet, nothing to switch on."); return; }
+    // CP-286: the spin email needs the free weekly spin from home
+    if (j.key === "fe.weekly_spin" && !j.enabled && !spinOn) {
+      if (!window.confirm("This also turns on the free weekly spin from home for every member, including the weekly \"your spin is ready\" push. Turn it on?")) return;
+      setBusy(j.key);
+      const { error: e1 } = await createClient().rpc("set_weekly_spin_enabled", { p_business_id: business.id, p_enabled: true });
+      if (e1) { setBusy(null); say(e1.message); return; }
+      setSpinOn(true);
+    }
     setBusy(j.key);
     const { error } = await createClient().rpc("wf_suite_toggle", { p_business_id: business.id, p_key: j.key, p_enabled: !j.enabled });
     setBusy(null);
@@ -76,9 +108,10 @@ export function VenueAutomations({ business }: { business: Business }) {
 
   const on = rows?.filter((r) => r.enabled).length ?? 0;
   const emails = rows?.reduce((n, r) => n + r.messages.filter((m) => m.channel === "email").length, 0) ?? 0;
-  const sent = rows?.reduce((n, r) => n + (r.sent_30d ?? 0), 0) ?? 0;
+  const sent = Object.values(summary).reduce((n, r) => n + (r.sent ?? 0), 0);
   const statusPill = !status ? null
     : !status.provider ? { tone: "bg-rose-100 text-rose-800", dot: "bg-rose-500", text: "Email isn't connected yet" }
+    : senderStale(status) ? { tone: "bg-amber-100 text-amber-900", dot: "bg-amber-500", text: "Emails are waiting to go out (the sender isn't running yet)" }
     : status.sending ? { tone: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500", text: "Sending is live" }
     : { tone: "bg-amber-100 text-amber-900", dot: "bg-amber-500", text: "Test mode: emails are held until Atlas turns sending on" };
 
@@ -139,11 +172,22 @@ export function VenueAutomations({ business }: { business: Business }) {
                       </div>
                       <div className="mt-0.5 text-[13px] text-zinc-600"><b className="font-semibold text-zinc-800">When:</b> {j.trigger_text}</div>
                       <div className="text-[12px] text-zinc-400">{j.timing_text}{j.reward_text ? ` · ${j.reward_text}` : ""}</div>
+                      {j.key === "fe.weekly_spin" && (
+                        <div className={cn("mt-1 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold", spinOn ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-500")}>
+                          <span className={cn("h-1.5 w-1.5 rounded-full", spinOn ? "bg-emerald-500" : "bg-zinc-400")} />
+                          Free weekly spin from home: {spinOn ? "on" : "off (turns on with this journey)"}
+                        </div>
+                      )}
                     </div>
-                    {live && <div className="hidden md:block text-right text-[12px] text-zinc-500 w-20"><b className="text-zinc-900 text-[14px]">{j.sent_30d ?? 0}</b> sent<br /><span className="text-zinc-400">30 days</span></div>}
-                    <button type="button" onClick={() => setOpen(j)} className="inline-flex items-center gap-1.5 rounded-full border px-3.5 h-9 text-[13px] font-bold text-zinc-800 hover:bg-zinc-50">
-                      <Eye className="h-4 w-4" /> Preview
-                    </button>
+                    {live && <RowStats s={summary[j.key]} />}
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => setPerf(j)} className="inline-flex items-center gap-1.5 rounded-full border px-3.5 h-9 text-[13px] font-bold hover:bg-zinc-50" style={{ color: primary }}>
+                        <BarChart3 className="h-4 w-4" /> Performance
+                      </button>
+                      <button type="button" onClick={() => setOpen(j)} className="inline-flex items-center gap-1.5 rounded-full border px-3.5 h-9 text-[13px] font-bold text-zinc-800 hover:bg-zinc-50">
+                        <Eye className="h-4 w-4" /> Preview
+                      </button>
+                    </div>
                     <div className="flex items-center gap-2">
                       <span className={cn("w-14 text-right text-[12.5px] font-bold", j.enabled ? "text-emerald-600" : "text-zinc-400")}>{j.enabled ? "On" : "Paused"}</span>
                       <button type="button" role="switch" aria-checked={!!j.enabled} aria-label={`${j.name}: ${j.enabled ? "on" : "paused"}`} disabled={busy === j.key || !live}
@@ -165,10 +209,12 @@ export function VenueAutomations({ business }: { business: Business }) {
 
       <p className="text-[12px] text-zinc-400 px-1">
         Never more than 3 messages a player a week (push included), only between 10 am and 8 pm your time, and every email has a one-tap unsubscribe.
-        Your existing push reminders (we miss you, birthday gift, expiring gifts) keep running as before.
+        Your existing push reminders (we miss you, birthday gift, expiring gifts, weekly spin) keep running as before.
+        &ldquo;Came back&rdquo; means they checked in or bought something 2 hours to 7 days after the email.
       </p>
 
-      {open && <PreviewModal business={business} journey={open} prizes={prizes} status={status} onClose={() => setOpen(null)} say={say} />}
+      {open && <PreviewModal business={business} journey={open} prizes={prizes} wheel={wheel} status={status} onClose={() => setOpen(null)} say={say} />}
+      {perf && <VenueEmailPerformance business={business} journey={perf} live={live} onClose={() => setPerf(null)} />}
       {toast && <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] rounded-full bg-zinc-900 text-white px-4 py-2.5 text-sm font-semibold shadow-xl">{toast}</div>}
     </div>
   );
@@ -180,8 +226,8 @@ function absolute(u: string | null) {
   return typeof window === "undefined" ? u : new URL(u, window.location.origin).toString();
 }
 
-function PreviewModal({ business, journey, prizes, status, onClose, say }: {
-  business: Business; journey: VenueJourney; prizes: ArcadeEmailPrize[]; status: Status; onClose: () => void; say: (t: string) => void;
+function PreviewModal({ business, journey, prizes, wheel, status, onClose, say }: {
+  business: Business; journey: VenueJourney; prizes: ArcadeEmailPrize[]; wheel: ArcadeWheelPrize[]; status: Status; onClose: () => void; say: (t: string) => void;
 }) {
   const mails = journey.messages.filter((m) => m.channel === "email");
   const [i, setI] = useState(0);
@@ -197,7 +243,8 @@ function PreviewModal({ business, journey, prizes, status, onClose, say }: {
     // links in the preview open the real app screens in a new tab
     base: (path) => (typeof window === "undefined" ? path : new URL(path, window.location.origin).toString()),
     unsubscribeUrl: "#",
-  }), [m, journey.key, list, business]);
+    wheel,
+  }), [m, journey.key, list, business, wheel]);
   const scenario = useMemo(() => venueScenario(journey.key, list), [journey.key, list]);
 
   useEffect(() => {
@@ -289,4 +336,17 @@ function EmailFrame({ title, html, width }: { title: string; html: string; width
     return () => { f.removeEventListener("load", fit); window.clearTimeout(t); };
   }, [html, width]);
   return <iframe ref={ref} title={title} srcDoc={html} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" scrolling="no" className="mx-auto block border-0 bg-white" style={{ width, height: 1400 }} />;
+}
+
+/** CP-286: last 30 days at a glance, next to each journey. */
+function RowStats({ s }: { s?: EmailSummary }) {
+  const sent = s?.sent ?? 0;
+  const pct = (n: number) => (sent ? `${Math.round((n / sent) * 100)}%` : "–");
+  return (
+    <div className="hidden md:grid grid-cols-3 gap-3 text-right text-[11.5px] text-zinc-500 w-[188px]">
+      <span><b className="block text-[14px] text-zinc-900 tabular-nums">{sent}</b>sent</span>
+      <span><b className="block text-[14px] text-zinc-900 tabular-nums">{pct(s?.opened ?? 0)}</b>opened</span>
+      <span><b className="block text-[14px] text-zinc-900 tabular-nums">{s?.came_back ?? 0}</b>came back</span>
+    </div>
+  );
 }

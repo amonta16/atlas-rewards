@@ -5,7 +5,7 @@
  *
  * Client-safe: no server imports.
  */
-import { renderArcadeEmail, venueLinks, type ArcadeEmailBrand, type ArcadeEmailPrize } from "./arcade-email";
+import { renderArcadeEmail, venueLinks, type ArcadeEmailBrand, type ArcadeEmailPrize, type ArcadeWheelPrize } from "./arcade-email";
 import { fillEmailVars } from "./rewards-email";
 import catalog from "./venue-suite-catalog.json";
 
@@ -13,6 +13,8 @@ export type VenueMessage = {
   node_id: string; channel: string; label?: string; when_text?: string | null;
   subject?: string | null; preheader?: string | null; heading?: string | null; body?: string | null;
   cta_label?: string | null; cta_path?: string | null; cta_redeem?: boolean | null; footnote?: string | null;
+  /** CP-286: show the venue's prize wheel (Spin from home). */
+  wheel?: boolean | null;
   template?: string | null; points?: number | null; points_rule?: string | null;
 };
 export type VenueJourney = {
@@ -39,7 +41,9 @@ export function venueScenario(key: string, prizes: ArcadeEmailPrize[]) {
     featured = list.find((p) => p.pointCost > points) ?? second;
   } else if (key === "fe.reward_expiring" && first) {
     points = Math.round(first.pointCost * 0.4); featured = first;
-  } else if ((key === "fe.points_earned" || key === "fe.winback" || key === "fe.birthday") && second) {
+  } else if (key === "fe.spin_won" && first) {
+    points = Math.round(first.pointCost * 0.7); featured = first;
+  } else if ((key === "fe.points_earned" || key === "fe.winback" || key === "fe.birthday" || key === "fe.weekly_spin") && second) {
     points = Math.round(second.pointCost * 1.1);
   }
   const next = list.find((p) => p.pointCost > points) ?? null;
@@ -57,6 +61,8 @@ export function buildVenueEmail(o: {
   base: (path: string) => string;
   unsubscribeUrl: string;
   test?: boolean;
+  /** CP-286: the venue's prize wheel slices, used when the message has wheel: true. */
+  wheel?: ArcadeWheelPrize[] | null;
 }) {
   const s = venueScenario(o.journeyKey, o.prizes);
   const rules = o.pointRules ?? {};
@@ -68,6 +74,12 @@ export function buildVenueEmail(o: {
     due_date: due, days_since_last_visit: "45", bonus: bonus.toLocaleString("en-US"),
     friend_bonus: (rules.referral_referee ?? 0).toLocaleString("en-US"),
   };
+  // CP-286: "You won!" previews a real slice of the wheel (a prize for the prize email, points for the points one)
+  if (o.journeyKey === "fe.spin_won") {
+    const prizeWin = o.msg.node_id !== "n8";
+    const slice = (o.wheel ?? []).find((w) => (w.kind === "points") !== prizeWin);
+    vars.offer_name = slice?.label ?? (prizeWin ? "$5 Credits" : "200 points");
+  }
   const f = (t: string | null | undefined) => fillEmailVars(t, vars);
   const links = venueLinks(o.base);
   const subject = (o.test ? "[Test] " : "") + f(o.msg.subject);
@@ -78,7 +90,8 @@ export function buildVenueEmail(o: {
     ctaLabel: f(o.msg.cta_label) || null,
     ctaUrl: o.msg.cta_label ? (o.msg.cta_redeem && s.featured?.id ? links.redeemUrl(s.featured.id) : o.base(o.msg.cta_path || "/app")) : null,
     footnote: f(o.msg.footnote) || null, rewardsUrl: links.rewardsUrl, redeemUrl: links.redeemUrl,
-    prizes: o.prizes, featuredPrizeId: s.featured?.id ?? null, quickLinks: links.quickLinks, unsubscribeUrl: o.unsubscribeUrl,
+    prizes: o.prizes, featuredPrizeId: o.journeyKey === "fe.spin_won" ? null : s.featured?.id ?? null, quickLinks: links.quickLinks, unsubscribeUrl: o.unsubscribeUrl,
+    wheel: o.msg.wheel ? o.wheel ?? null : null,
   });
   return { subject, preheader, html, text, points: s.points };
 }

@@ -46,6 +46,11 @@ const TEMPLATES: Template[] = [
 ];
 
 export function CampaignsStudio({ business }: { business: Business }) {
+  // CP-286: entertainment venues win lapsed players back automatically (Automations → We miss you),
+  // so there's no manual win-back audience or template here.
+  const autoWinback = business.layout_preset === "entertainment";
+  const audiences = AUDIENCES.filter(a => !(autoWinback && a.id === "lapsed"));
+  const templates = TEMPLATES.filter(t => !(autoWinback && t.id === "winback"));
   const primary = business.brand_colors.primary;
   const secondary = business.brand_colors.secondary;
   const [channel, setChannel] = useState<Channel>("email");
@@ -56,7 +61,7 @@ export function CampaignsStudio({ business }: { business: Business }) {
   const [cta, setCta] = useState("Open the app");
   const [sheet, setSheet] = useState<null | "send" | "test" | "schedule">(null);
 
-  const aud = useMemo(() => AUDIENCES.find(a => a.id === audience)!, [audience]);
+  const aud = useMemo(() => (audiences.find(a => a.id === audience) ?? audiences[0]), [audience]);
   const fill = (t: string) => t
     .replace(/\{\{business\}\}/g, business.name)
     .replace(/\{\{first_name\}\}/g, "Alex")
@@ -116,7 +121,7 @@ export function CampaignsStudio({ business }: { business: Business }) {
           {/* 2 · Audience */}
           <Section n={2} title="Who gets it" sub="Segments come straight from your Insights data — no lists to upload.">
             <div className="grid sm:grid-cols-2 gap-2">
-              {AUDIENCES.map(a => {
+              {audiences.map(a => {
                 const on = audience === a.id;
                 return (
                   <button key={a.id} type="button" onClick={() => setAudience(a.id)}
@@ -137,7 +142,7 @@ export function CampaignsStudio({ business }: { business: Business }) {
           {/* 3 · Template */}
           <Section n={3} title="Start from a template" sub="Pick one, then make it yours. {{first_name}}, {{points}} and {{business}} fill in per member.">
             <div className="grid sm:grid-cols-2 gap-2">
-              {TEMPLATES.map(t => {
+              {templates.map(t => {
                 const on = template?.id === t.id;
                 return (
                   <button key={t.id} type="button" onClick={() => pick(t)}

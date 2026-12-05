@@ -27,13 +27,20 @@
  * and photos, ready prizes linking straight to Redeem. Rows with data.gate = 'venue'
  * are held as skipped:'venue_email_off' until VENUE_EMAIL_SEND=1 (their own switch,
  * so turning on med spa reward emails never turns on venue emails, or the reverse).
+ *
+ * CP-286: venue emails older than 48 h are never sent (skipped:'stale'): a late "Welcome" or a
+ * prize that's already been spent is worse than nothing. Spin emails (data.wheel) show the venue's
+ * prize wheel. Every arcade email gets open/click tracking (lib/automations/track-token.ts) for the
+ * desk's Performance panel. Each run stamps app_settings.email_dispatch_last_run so the desk can
+ * show whether the sender is actually running.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireMachineSecret } from "@/lib/api-auth";
 import { renderEmail, emailFrom } from "@/lib/automations/email-template";
 import { renderRewardsEmail, type RewardsEmailReward } from "@/lib/automations/rewards-email";
-import { renderArcadeEmail, venueLinks, commafy } from "@/lib/automations/arcade-email";
+import { renderArcadeEmail, venueLinks, commafy, type ArcadeWheelPrize } from "@/lib/automations/arcade-email";
+import { addTracking } from "@/lib/automations/track-token";
 import { signUnsubscribeToken } from "@/lib/automations/unsubscribe-token";
 import { businessUrl } from "@/lib/utils";
 
@@ -45,13 +52,17 @@ const STALE_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
 // Addresses that can never be a real inbox (seed/test data) are skipped, not sent.
 const TEST_ADDRESS = /@(example\.(com|org|net)|[^@]+\.(test|invalid|example|localhost))$/i;
+// CP-286: a venue email this old is out of date (welcome weeks late, prize already spent): never send it.
+const VENUE_STALE_MS = 48 * 60 * 60 * 1000;
+/** "Flippo's Arcade and Batting Cage  rewards" (a trailing space in the business name) → one space. */
+const tidy = (t: string | null | undefined) => (t == null ? t ?? null : t.replace(/[ 	]{2,}/g, " ").replace(/ +([,.!?])/g, "$1"));
 
 type OutboxRow = {
   id: string; business_id: string; membership_id: string | null; to_email: string;
   subject: string; preheader: string | null; heading: string | null; body: string;
   cta_label: string | null; cta_url: string | null; footnote: string | null; hero_url: string | null;
-  idempotency_key: string; attempts: number;
-  template: string | null; data: { reward_id?: string; offer_name?: string; gated?: boolean; gate?: string; redeem?: boolean } | null;
+  idempotency_key: string; attempts: number; created_at: string;
+  template: string | null; data: { reward_id?: string; offer_name?: string; gated?: boolean; gate?: string; redeem?: boolean; wheel?: boolean } | null;
 };
 type RewardRow = { id: string; business_id: string; name: string; point_cost: number; image_url: string | null };
 type MemberRow = { id: string; points_balance: number | null; profiles: { full_name: string | null } | { full_name: string | null }[] | null };
@@ -68,6 +79,9 @@ export async function GET(req: NextRequest) {
   }
   const admin = createAdminClient();
   const now = new Date();
+  // CP-286: heartbeat, so the desk can tell "sending is held" from "the sender isn't running"
+  await admin.from("app_settings").upsert({ key: "email_dispatch_last_run", value: now.toISOString(), updated_at: now.toISOString() }, { onConflict: "key" })
+    .then(({ error }) => { if (error) console.warn("[email-dispatch] heartbeat:", error.message); });
 
   // 1. stale claims back to the queue
   await admin.from("email_outbox").update({ status: "queued", claimed_at: null })
@@ -86,7 +100,7 @@ export async function GET(req: NextRequest) {
   const { data: claimedRows, error: claimErr } = await admin.from("email_outbox")
     .update({ status: "sending", claimed_at: now.toISOString() })
     .in("id", ids).eq("status", "queued")
-    .select("id, business_id, membership_id, to_email, subject, preheader, heading, body, cta_label, cta_url, footnote, hero_url, idempotency_key, attempts, template, data");
+    .select("id, business_id, membership_id, to_email, subject, preheader, heading, body, cta_label, cta_url, footnote, hero_url, idempotency_key, attempts, created_at, template, data");
   if (claimErr) {
     console.error("[email-dispatch] claim failed:", claimErr.message);
     return NextResponse.json({ error: claimErr.message }, { status: 500 });
@@ -137,6 +151,18 @@ export async function GET(req: NextRequest) {
       memberById.set(m.id, { points: m.points_balance ?? 0, firstName: (p?.full_name ?? "").trim().split(/\s+/)[0] || null });
     }
   }
+  // CP-286: the prize wheel, for spin emails
+  const wheelByBiz = new Map<string, ArcadeWheelPrize[]>();
+  const wheelBiz = [...new Set(rows.filter((r) => r.data?.wheel).map((r) => r.business_id))];
+  if (wheelBiz.length) {
+    const { data: pool } = await admin.from("mystery_reward_pool").select("business_id, prize_name, kind, weight")
+      .in("business_id", wheelBiz).eq("is_active", true).neq("kind", "coupon").order("weight", { ascending: true });
+    for (const w of (pool ?? []) as { business_id: string; prize_name: string; kind: string }[]) {
+      const list = wheelByBiz.get(w.business_id) ?? [];
+      list.push({ label: w.prize_name, kind: w.kind });
+      wheelByBiz.set(w.business_id, list);
+    }
+  }
   const optedOut = new Set(((prefs ?? []) as { membership_id: string; email_opt_out_at: string | null }[])
     .filter((p) => !!p.email_opt_out_at).map((p) => p.membership_id));
 
@@ -157,6 +183,9 @@ export async function GET(req: NextRequest) {
       if (!r.membership_id) { await finish(r.id, { status: "skipped", error: "no_member" }); skipped++; continue; }
       if (TEST_ADDRESS.test(r.to_email)) { await finish(r.id, { status: "skipped", error: "test_address" }); skipped++; continue; }
       // CP-261: venue emails have their own switch; checked first so REWARDS_EMAIL_SEND never releases them
+      if (r.data?.gate === "venue" && now.getTime() - new Date(r.created_at).getTime() > VENUE_STALE_MS) {
+        await finish(r.id, { status: "skipped", error: "stale" }); skipped++; continue;
+      }
       if (r.data?.gate === "venue") {
         if (process.env.VENUE_EMAIL_SEND !== "1") { await finish(r.id, { status: "skipped", error: "venue_email_off" }); skipped++; continue; }
       } else if (r.data?.gated && process.env.REWARDS_EMAIL_SEND !== "1") { await finish(r.id, { status: "skipped", error: "rewards_email_off" }); skipped++; continue; }
@@ -177,16 +206,17 @@ export async function GET(req: NextRequest) {
           secondary: biz.brand_colors?.secondary ?? null, heroUrl: abs(biz.hero_image_url),
           address: biz.contact_info?.address ?? null, phone: biz.contact_info?.phone ?? null,
         },
-        subject: commafy(r.subject),
-        preheader: commafy(r.preheader),
+        subject: tidy(commafy(r.subject)) as string,
+        preheader: tidy(commafy(r.preheader)),
         firstName: member.firstName,
         points: member.points,
-        headline: commafy(r.heading || r.subject),
-        body: commafy(r.body),
+        headline: tidy(commafy(r.heading || r.subject)) as string,
+        body: tidy(commafy(r.body)),
         ctaLabel: r.cta_label,
         // the email about one prize: its button opens Redeem on that prize
         ctaUrl: r.data?.redeem && r.data?.reward_id ? venue.redeemUrl(r.data.reward_id) : abs(r.cta_url, biz.slug),
-        footnote: commafy(r.footnote),
+        footnote: tidy(commafy(r.footnote)),
+        wheel: r.data?.wheel ? wheelByBiz.get(r.business_id) ?? null : null,
         rewardsUrl: venue.rewardsUrl,
         redeemUrl: venue.redeemUrl,
         prizes: (rewardsByBiz.get(r.business_id) ?? []).map((x) => ({ ...x, imageUrl: abs(x.imageUrl) })),
@@ -229,6 +259,8 @@ export async function GET(req: NextRequest) {
           unsubscribeUrl,
         },
       );
+      // CP-286: opens + clicks for the desk's Performance panel (arcade emails)
+      const sendHtml = r.template === "arcade" ? addTracking(html, r.id, root) : html;
       const replyTo = (biz.contact_info?.email ?? "").trim();
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -236,8 +268,8 @@ export async function GET(req: NextRequest) {
         body: JSON.stringify({
           from: emailFrom(biz.name).header,
           to: [r.to_email],
-          subject: r.template === "arcade" ? commafy(r.subject) : r.subject,
-          html,
+          subject: r.template === "arcade" ? tidy(commafy(r.subject)) : r.subject,
+          html: sendHtml,
           text,
           ...(replyTo.includes("@") ? { reply_to: replyTo } : {}),
           headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
