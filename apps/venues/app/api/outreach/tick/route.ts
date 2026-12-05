@@ -9,6 +9,8 @@ import { runTick } from "@/lib/outreach/engine";
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// CP-287: read live rows every run (see lib/supabase/admin.ts).
+export const fetchCache = "force-no-store";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {

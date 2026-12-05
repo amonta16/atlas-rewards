@@ -45,6 +45,8 @@ import { signUnsubscribeToken } from "@/lib/automations/unsubscribe-token";
 import { businessUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+// CP-287: belt and braces with the no-store admin client: this route must read the live outbox every run.
+export const fetchCache = "force-no-store";
 export const runtime = "nodejs";
 
 const BATCH = 50;
