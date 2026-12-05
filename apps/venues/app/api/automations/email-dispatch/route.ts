@@ -41,6 +41,7 @@ import { renderEmail, emailFrom } from "@/lib/automations/email-template";
 import { renderRewardsEmail, type RewardsEmailReward } from "@/lib/automations/rewards-email";
 import { renderArcadeEmail, venueLinks, commafy, type ArcadeWheelPrize } from "@/lib/automations/arcade-email";
 import { addTracking } from "@/lib/automations/track-token";
+import { wheelImagePath } from "@/lib/automations/wheel-url";
 import { signUnsubscribeToken } from "@/lib/automations/unsubscribe-token";
 import { businessUrl } from "@/lib/utils";
 
@@ -158,7 +159,7 @@ export async function GET(req: NextRequest) {
   const wheelBiz = [...new Set(rows.filter((r) => r.data?.wheel).map((r) => r.business_id))];
   await Promise.all(wheelBiz.map(async (b) => {
     const { data: seg } = await admin.rpc("mystery_wheel_segments", { p_business_id: b });
-    wheelByBiz.set(b, ((seg ?? []) as { label: string; kind: string }[]).map((w) => ({ label: w.label, kind: w.kind })));
+    wheelByBiz.set(b, ((seg ?? []) as { label: string; kind: string; image_url: string | null }[]).map((w) => ({ label: w.label, kind: w.kind, imageUrl: w.image_url })));
   }));
   const optedOut = new Set(((prefs ?? []) as { membership_id: string; email_opt_out_at: string | null }[])
     .filter((p) => !!p.email_opt_out_at).map((p) => p.membership_id));
@@ -214,6 +215,9 @@ export async function GET(req: NextRequest) {
         ctaUrl: r.data?.redeem && r.data?.reward_id ? venue.redeemUrl(r.data.reward_id) : abs(r.cta_url, biz.slug),
         footnote: tidy(commafy(r.footnote)),
         wheel: r.data?.wheel ? wheelByBiz.get(r.business_id) ?? null : null,
+        // CP-289: a picture of the wheel above the prize chips
+        wheelImageUrl: r.data?.wheel && wheelByBiz.get(r.business_id)?.length
+          ? businessUrl(root, { path: wheelImagePath(r.business_id, wheelByBiz.get(r.business_id)!, biz.brand_colors?.primary) }) : null,
         rewardsUrl: venue.rewardsUrl,
         redeemUrl: venue.redeemUrl,
         prizes: (rewardsByBiz.get(r.business_id) ?? []).map((x) => ({ ...x, imageUrl: abs(x.imageUrl) })),

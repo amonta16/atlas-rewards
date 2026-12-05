@@ -18,6 +18,7 @@ import { emailFrom } from "@/lib/automations/email-template";
 import { buildVenueEmail, VENUE_CATALOG, type VenueMessage } from "@/lib/automations/venue-email-build";
 import { signUnsubscribeToken } from "@/lib/automations/unsubscribe-token";
 import { businessUrl } from "@/lib/utils";
+import { wheelImagePath } from "@/lib/automations/wheel-url";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -89,6 +90,7 @@ export async function POST(req: Request) {
   const contact = (biz.contact_info ?? {}) as { email?: string; address?: string; phone?: string };
   const colors = (biz.brand_colors ?? {}) as { primary?: string; secondary?: string };
 
+  const wheel = ((pool ?? []) as { label: string; kind: string; image_url: string | null }[]).map((w) => ({ label: w.label, kind: w.kind, imageUrl: abs(w.image_url) }));
   const { subject, html, text } = buildVenueEmail({
     journeyKey: body.key!, msg, firstName, test: true,
     brand: { businessName: biz.name, logoUrl: abs(biz.logo_url), primary: colors.primary ?? "#0284c7", secondary: colors.secondary ?? null,
@@ -98,7 +100,8 @@ export async function POST(req: Request) {
     pointRules: (biz.point_rules ?? {}) as Record<string, number>,
     base: (path) => businessUrl(root, { slug: biz.slug, path }),
     unsubscribeUrl,
-    wheel: ((pool ?? []) as { label: string; kind: string; image_url: string | null }[]).map((w) => ({ label: w.label, kind: w.kind, imageUrl: abs(w.image_url) })),
+    wheel,
+    wheelImageUrl: businessUrl(root, { path: wheelImagePath(biz.id, wheel, colors.primary) }),
   });
 
   const res = await fetch("https://api.resend.com/emails", {

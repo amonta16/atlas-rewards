@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import type { Business } from "@/lib/types/database";
 import type { ArcadeEmailPrize, ArcadeWheelPrize } from "@/lib/automations/arcade-email";
 import { VenueEmailPerformance, type EmailSummary } from "@/components/manager/venue-email-performance";
+import { wheelImagePath } from "@/lib/automations/wheel-url";
 import { buildVenueEmail, venueScenario, VENUE_CATALOG, type VenueJourney, type VenueMessage } from "@/lib/automations/venue-email-build";
 
 const GROUPS: { id: string; label: string; blurb: string; icon: React.ReactNode }[] = [
@@ -244,6 +245,8 @@ function PreviewModal({ business, journey, prizes, wheel, status, onClose, say }
     base: (path) => (typeof window === "undefined" ? path : new URL(path, window.location.origin).toString()),
     unsubscribeUrl: "#",
     wheel,
+    // CP-289: the same wheel picture the real email shows
+    wheelImageUrl: typeof window === "undefined" ? null : new URL(wheelImagePath(business.id, wheel, business.brand_colors.primary), window.location.origin).toString(),
   }), [m, journey.key, list, business, wheel]);
   const scenario = useMemo(() => venueScenario(journey.key, list), [journey.key, list]);
 

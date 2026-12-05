@@ -63,6 +63,8 @@ export type ArcadeEmailInput = {
   quickLinks?: ArcadeQuickLink[];
   /** CP-286: the venue's prize wheel (Spin from home email): shown in place of the photo. */
   wheel?: ArcadeWheelPrize[] | null;
+  /** CP-289: a picture of the wheel (/api/email/wheel/<id>); shown above the prize chips. */
+  wheelImageUrl?: string | null;
   unsubscribeUrl: string;
 };
 
@@ -170,8 +172,11 @@ export function renderArcadeEmail(x: ArcadeEmailInput): { html: string; text: st
   const CHIP = [GOLD, sec, "#ff8fb8", "#5eead4", "#ffffff", "#fdba74"];
   const wheelBlock = wheel.length ? `<!-- prize wheel -->
 <tr><td bgcolor="${navy}" style="background:${navy};background-image:radial-gradient(circle at 50% 0%,${mix(navy, p, 0.45)} 0%,${navy} 70%);padding:30px 18px 28px;text-align:center" class="pad">
-  <div style="font-size:60px;line-height:1">&#127873;</div>
-  <div style="padding-top:12px;font-family:${DISPLAY};font-size:22px;letter-spacing:.08em;color:${GOLD}">ON THE WHEEL THIS WEEK</div>
+${x.wheelImageUrl
+    ? `<div style="font-family:${DISPLAY};font-size:22px;letter-spacing:.08em;color:${GOLD}">ON THE WHEEL THIS WEEK</div>
+  <div style="padding-top:16px;line-height:0"><img src="${esc(x.wheelImageUrl)}" alt="The prize wheel: ${esc(wheel.map((w) => w.label.trim()).join(", "))}" width="340" height="340" style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto;border:0"></div>`
+    : `<div style="font-size:60px;line-height:1">&#127873;</div>
+  <div style="padding-top:12px;font-family:${DISPLAY};font-size:22px;letter-spacing:.08em;color:${GOLD}">ON THE WHEEL THIS WEEK</div>`}
   <div style="padding-top:14px;font-size:0;line-height:0">${wheel.map((w, i) => `<span style="display:inline-block;margin:5px;padding:9px 15px 8px;border-radius:999px;background:${CHIP[i % CHIP.length]};font-family:${DISPLAY};font-size:16px;line-height:1.1;color:${INK};border-bottom:3px solid rgba(0,0,0,.25)">${esc(w.kind === "points" && /^\d/.test(w.label.trim()) && !/^\+/.test(w.label.trim()) ? `+${w.label.trim()}` : w.label.trim())}</span>`).join("")}</div>
   <div style="padding-top:14px;font-family:${SANS};font-weight:700;font-size:13.5px;color:#dbe4f5">One free spin a week, right from your phone</div>
 </td></tr>` : "";
