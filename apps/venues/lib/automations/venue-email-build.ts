@@ -71,19 +71,26 @@ export function buildVenueEmail(o: {
   const vars = {
     first_name: o.firstName, business: o.brand.businessName, points: s.points.toLocaleString("en-US"),
     points_remaining: s.remaining.toLocaleString("en-US"), offer_name: s.featured?.name ?? s.next?.name ?? o.prizes[0]?.name ?? "a prize",
-    due_date: due, days_since_last_visit: "45", bonus: bonus.toLocaleString("en-US"),
+    // CP-288: We miss you goes out at 30 / 45 / 90 days away
+    due_date: due, days_since_last_visit: o.journeyKey === "fe.winback" ? ({ n6: "45", n11: "90" } as Record<string, string>)[o.msg.node_id] ?? "30" : "45",
+    bonus: bonus.toLocaleString("en-US"),
     friend_bonus: (rules.referral_referee ?? 0).toLocaleString("en-US"),
   };
-  // CP-286: "You won!" previews a real slice of the wheel (a prize for the prize email, points for the points one)
+  // CP-286: "You won!" previews a real slice of the wheel (a prize for the prize email, points for the points one).
+  // CP-288: a prize win leads with that prize's photo, as the real email does.
+  let wonPhoto: string | null = null;
   if (o.journeyKey === "fe.spin_won") {
     const prizeWin = o.msg.node_id !== "n8";
     const slice = (o.wheel ?? []).find((w) => (w.kind === "points") !== prizeWin);
     vars.offer_name = slice?.label ?? (prizeWin ? "$5 Credits" : "200 points");
+    if (prizeWin) wonPhoto = slice?.imageUrl ?? null;
   }
   const f = (t: string | null | undefined) => fillEmailVars(t, vars);
   const links = venueLinks(o.base);
-  const subject = (o.test ? "[Test] " : "") + f(o.msg.subject);
-  const preheader = f(o.msg.preheader) || null;
+  // CP-288: one space where a business name ends in a space ("Cage  rewards"), as the real send does
+  const tidy = (t: string) => t.replace(/[ 	]{2,}/g, " ").replace(/ +([,.!?])/g, "$1");
+  const subject = tidy((o.test ? "[Test] " : "") + f(o.msg.subject));
+  const preheader = tidy(f(o.msg.preheader)) || null;
   const { html, text } = renderArcadeEmail({
     brand: o.brand, subject, preheader, firstName: o.firstName, points: s.points,
     headline: f(o.msg.heading) || f(o.msg.subject), body: f(o.msg.body),
@@ -92,6 +99,7 @@ export function buildVenueEmail(o: {
     footnote: f(o.msg.footnote) || null, rewardsUrl: links.rewardsUrl, redeemUrl: links.redeemUrl,
     prizes: o.prizes, featuredPrizeId: o.journeyKey === "fe.spin_won" ? null : s.featured?.id ?? null, quickLinks: links.quickLinks, unsubscribeUrl: o.unsubscribeUrl,
     wheel: o.msg.wheel ? o.wheel ?? null : null,
+    heroUrl: wonPhoto,
   });
   return { subject, preheader, html, text, points: s.points };
 }

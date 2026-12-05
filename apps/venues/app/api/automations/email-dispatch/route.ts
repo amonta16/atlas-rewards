@@ -153,18 +153,13 @@ export async function GET(req: NextRequest) {
       memberById.set(m.id, { points: m.points_balance ?? 0, firstName: (p?.full_name ?? "").trim().split(/\s+/)[0] || null });
     }
   }
-  // CP-286: the prize wheel, for spin emails
+  // CP-286: the prize wheel, for spin emails. CP-288: the same list (and labels) the app's wheel shows.
   const wheelByBiz = new Map<string, ArcadeWheelPrize[]>();
   const wheelBiz = [...new Set(rows.filter((r) => r.data?.wheel).map((r) => r.business_id))];
-  if (wheelBiz.length) {
-    const { data: pool } = await admin.from("mystery_reward_pool").select("business_id, prize_name, kind, weight")
-      .in("business_id", wheelBiz).eq("is_active", true).neq("kind", "coupon").order("weight", { ascending: true });
-    for (const w of (pool ?? []) as { business_id: string; prize_name: string; kind: string }[]) {
-      const list = wheelByBiz.get(w.business_id) ?? [];
-      list.push({ label: w.prize_name, kind: w.kind });
-      wheelByBiz.set(w.business_id, list);
-    }
-  }
+  await Promise.all(wheelBiz.map(async (b) => {
+    const { data: seg } = await admin.rpc("mystery_wheel_segments", { p_business_id: b });
+    wheelByBiz.set(b, ((seg ?? []) as { label: string; kind: string }[]).map((w) => ({ label: w.label, kind: w.kind })));
+  }));
   const optedOut = new Set(((prefs ?? []) as { membership_id: string; email_opt_out_at: string | null }[])
     .filter((p) => !!p.email_opt_out_at).map((p) => p.membership_id));
 
