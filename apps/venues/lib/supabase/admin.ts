@@ -29,6 +29,11 @@ export function createAdminClient(): SupabaseClient {
   }
   cached = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    // CP-287: never let Next.js cache a service-role read. Route handlers otherwise get the
+    // supabase-js GETs served from Next's fetch cache (same bug as CP-233's previewDb, see
+    // lib/preview/store.ts): the email dispatcher kept reading "no queued emails" from its
+    // first run while 29 sat in the outbox. Cron jobs and webhooks must always see live rows.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
   });
   return cached;
 }
