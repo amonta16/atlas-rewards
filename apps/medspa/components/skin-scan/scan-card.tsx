@@ -13,8 +13,9 @@ const OVAL = S.pts.slice(0, 36).map(([x, y]) => `${x * W},${y * H}`).join(" ");
 const LOOP = 9; // seconds
 const FRAME = S.frame;
 
-export function ScanCard({ href, clinicName }: { href: string; clinicName: string }) {
-  const hasAfter = !!S.after;
+export function ScanCard({ href, clinicName, scanOnly = false }: { href: string; clinicName: string; scanOnly?: boolean }) {
+  // scanOnly: no before/after wipe (the store-review demo clinic, see lib/store-safe.ts).
+  const hasAfter = !!S.after && !scanOnly;
   const chips = S.chips.filter((c) => c.before > 0);
   return (
     <Link href={href} className={`ss-card group block overflow-hidden rounded-[20px] text-white shadow-[0_18px_40px_-22px_rgb(var(--p-rgb)/.75)] transition active:scale-[0.99] ${hasAfter ? "ss-ba" : ""}`}
