@@ -12,6 +12,7 @@ import { readMedspaConfig, type MedspaConfig } from "./medspa";
 import { buildExampleMedspaConfig, EXAMPLE_IMG, EXAMPLE_REWARDS } from "./example";
 import { examplePlans, readPlans, type MedspaPlan } from "./plans";
 import { showcaseDef } from "./showcase";
+import { storeSafeDeep } from "./store-safe";
 import { getPreviewRow, hostedUrl, monogramDataUri, PREVIEW_SLUG_RE, previewConfig, previewPlans, previewRewards, safeFont, type PreviewRow } from "./preview";
 
 export const DEMO_SLUG = "demo";
@@ -108,12 +109,16 @@ function exampleClinic(): Clinic {
   // Stable ids so links survive a reload (buildExample makes fresh random ones).
   cfg.treatments = cfg.treatments.map((t, i) => ({ ...t, id: `tr_${i}` }));
   cfg.shop.items = cfg.shop.items.map((s, i) => ({ ...s, id: `sh_${i}`, treatment_id: null }));
+  // App Review opens this clinic: no brand names, FDA/efficacy claims or before/after photos
+  // (store-safe.ts). Plans are built first because they look treatments up by brand name.
+  const plans = storeSafeDeep(examplePlans(cfg.treatments));
+  const safeCfg = storeSafeDeep({ ...cfg, gallery: [] });
   const primary = "#1E5BD8";
   return {
     id: "example", slug: DEMO_SLUG, name: "Glow Aesthetics", logoUrl: null, appIconUrl: null, offersOn: true, pointsPerDollar: 1, visitPoints: 50, reviewPoints: 20, referralPoints: 30, googleReviewUrl: "https://www.google.com/maps", about: "Glow Aesthetics is a physician-led med spa in San Luis Obispo. Natural results, honest advice, and a plan built around your skin.", heroUrl: EXAMPLE_IMG.hero,
     primary, primaryRgb: hexToRgb(primary), phone: "(805) 555-0142", address: "1200 Marsh St, San Luis Obispo, CA",
-    joinCode: "GLOW", cfg, plans: examplePlans(cfg.treatments),
-    rewards: EXAMPLE_REWARDS.map((r, i) => ({ ...r, id: `rw_${i}`, terms: null })),
+    joinCode: "GLOW", cfg: safeCfg, plans,
+    rewards: storeSafeDeep(EXAMPLE_REWARDS.map((r, i) => ({ ...r, id: `rw_${i}`, terms: null }))),
     membership: null, isExample: true,
   };
 }

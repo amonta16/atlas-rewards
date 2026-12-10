@@ -7,7 +7,7 @@ import { ScratchGift } from "@/components/scratch-gift";
 import { getScratchGift } from "@/lib/gifts";
 import "@fontsource/caveat/600.css";
 import { optimizedUrl } from "@atlas/core/img";
-import { activeTreatments, getClinic, skinScanOn } from "@/lib/clinic";
+import { activeTreatments, DEMO_SLUG, getClinic, skinScanOn } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
 import { bookingOptions, FINANCING_LIMITS, type FinancingMethod } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
@@ -173,7 +173,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
             <h3 className="text-[19px] font-semibold tracking-[-0.015em]">Educate yourself</h3>
             <p className="mt-0.5 text-[13px] text-sub">Know what your skin needs, then how each treatment works.</p>
           </div>
-          {scanOn && <div className="mx-4 mt-3"><ScanCard href={`${base}/skin-scan`} clinicName={clinic.name} /></div>}
+          {scanOn && <div className="mx-4 mt-3"><ScanCard href={`${base}/skin-scan`} clinicName={clinic.name} scanOnly={clinic.slug === DEMO_SLUG} /></div>}
           {guides.length > 0 && (
             <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-4 pb-2">
               {guides.map((t) => (
