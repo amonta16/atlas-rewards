@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
+import { sendToLogin } from "@/lib/app-auth";
 import { getBusinessBySlug, getFeaturedOffer, getMyMembership } from "@/lib/data/customer-app";
 import { RewardsClient } from "@/components/customer/rewards-client";
 // CP-193: med spa Rewards screen.
@@ -25,8 +26,9 @@ export default async function RewardsTab({ params }: { params: { business: strin
   const featured = await getFeaturedOffer(business.id);   // CP-89: memoized (layout already fetched it)
 
   const user = await getCachedUser();                     // CP-89: memoized (layout already fetched it)
-  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user!.id).single();
-  const fullName = profile?.full_name ?? user!.email ?? "Member";
+  if (!user) sendToLogin(params.business);
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
+  const fullName = profile?.full_name ?? user.email ?? "Member";
 
   return (
     <>

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
+import { sendToLogin } from "@/lib/app-auth";
 import { getBusinessBySlug, getMyMembership } from "@/lib/data/customer-app";
 import { EditableProfile } from "@/components/customer/editable-profile";
 import { DeleteAccountSection } from "@/components/customer/delete-account-section";
@@ -21,11 +22,12 @@ export default async function ProfileTab({ params }: { params: { business: strin
   const supabase = createClient();
 
   const user = await getCachedUser();
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user!.id).single();
+  if (!user) sendToLogin(params.business);
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   const mem = await getMyMembership(business.id);
   // CP-179: staff for THIS business (or agency staff) get a way to the desk.
   const { data: roles } = await supabase
-    .from("business_users").select("role, business_id").eq("user_id", user!.id);
+    .from("business_users").select("role, business_id").eq("user_id", user.id);
   const isStaff = (roles ?? []).some((r: { role: string; business_id: string | null }) =>
     r.role === "agency_admin" || r.role === "agency_va" ||
     (r.business_id === business.id && (r.role === "business_manager" || r.role === "business_staff")));
@@ -40,7 +42,7 @@ export default async function ProfileTab({ params }: { params: { business: strin
       <EditableProfile
         business={business}
         initial={{
-          email: profile?.email ?? user!.email ?? null,
+          email: profile?.email ?? user.email ?? null,
           full_name: profile?.full_name ?? null,
           phone: profile?.phone ?? null,
           birthday: profile?.birthday ?? null,
