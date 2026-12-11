@@ -35,10 +35,11 @@ export async function POST(req: NextRequest, { params }: { params: { clinic: str
 
   // Example clinic: no Stripe. Mark the demo patient as a member and act as if checkout succeeded.
   if (clinic.isExample && clinic.id === "example") {
-    const raw = cookies().get(DEMO_COOKIE)?.value;
-    if (!raw) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
-    let d: Record<string, unknown> = {};
-    try { d = JSON.parse(decodeURIComponent(raw)); } catch { /* start fresh */ }
+    const patient = await getPatient(clinic);
+    if (!patient.signedIn) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+    // Keep the name, phone and email (also for a real account signed in here, CP-292).
+    let d: Record<string, unknown> = { name: patient.fullName ?? undefined, phone: patient.phone ?? undefined, email: patient.email ?? undefined };
+    try { d = { ...d, ...JSON.parse(decodeURIComponent(cookies().get(DEMO_COOKIE)?.value ?? "")) }; } catch { /* none yet */ }
     const res = NextResponse.json({ url: `${base}/profile?membership=success&demo=1` });
     res.cookies.set(DEMO_COOKIE, encodeURIComponent(JSON.stringify({ ...d, plan: plan.name })), { path: "/", maxAge: 60 * 60 * 24 * 30, sameSite: "lax", httpOnly: true });
     return res;
