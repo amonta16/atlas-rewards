@@ -32,7 +32,7 @@ import { useSearchParams } from "next/navigation";
 import { glidePanel, glidePush, tabDir } from "../glide";
 import { demoDeskApi, liveDeskApi, type ActivityRow, type DeskApi, type DeskGift, type DeskMember, type DeskVoucher, type DueRow, type LookupResult, type OrderRow, type PatientDetail, type Provider, type Treatment } from "@/lib/desk-api";
 import { formatPhone } from "@/lib/format";
-import { IcBag, IcBank, IcBell, IcCard, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
+import { IcBag, IcBank, IcBell, IcCard, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcFilm, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
 import type { Staff } from "@/lib/staff";
 import { Card, Empty, Modal } from "./ui";
 import { RewardsView, TeamView } from "./manager-views";
@@ -44,6 +44,7 @@ import { MonthlyReportView } from "./insights-views";
 import { SetupHome, type GoLive, type SetupTarget } from "./get-started";
 import { BillingView } from "./billing-view";
 import { SkinScansView } from "./skin-scans-view";
+import { ContentView } from "./content-view";
 import { EngineLockProvider } from "./engine-lock";
 import { previewEvent } from "@/lib/preview-event";
 import { FirstLoginVideo, ImportCard, InstallNudge, loadImported, PatientImport, TurnOnBar, usePreviewProgress, type Imported, type PortalConfig } from "./preview-portal";
@@ -59,6 +60,8 @@ type DeskClinic = {
   recall: { enabled: boolean; lead_days: number; followup_days: number };
   /** CP-241: the AI skin scan is on in the patient app. */
   skinScan: boolean;
+  /** CP-293: the Content tab (creative engine, under construction): Atlas admins + CONTENT_POOL_SLUGS only. */
+  contentPool: boolean;
   treatments: Treatment[]; providers: Provider[];
   rewards: { id: string; name: string; point_cost: number; image_url: string | null; description: string | null }[];
   /** CP-237: set on an instant app preview's desk (pv-…): no sign-in, nothing is saved. */
@@ -68,8 +71,8 @@ type DeskClinic = {
   /** CP-238: what access this desk has and how the owner goes live (Home → Your access). */
   goLive: GoLive;
 };
-type View = "checkin" | "patients" | "due" | "orders" | "skinscans" | "activity" | "overview" | "memberships" | "payouts" | "rewards" | "team" | "builder" | "reports" | "offers" | "marketing" | "automations" | "billing";
-const VIEW_IDS: View[] = ["checkin", "patients", "due", "orders", "skinscans", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "reports", "offers", "marketing", "automations", "billing"];
+type View = "checkin" | "patients" | "due" | "orders" | "skinscans" | "content" | "activity" | "overview" | "memberships" | "payouts" | "rewards" | "team" | "builder" | "reports" | "offers" | "marketing" | "automations" | "billing";
+const VIEW_IDS: View[] = ["checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "reports", "offers", "marketing", "automations", "billing"];
 const MANAGER_ONLY: View[] = ["overview", "memberships", "rewards", "team", "builder", "payouts", "reports", "offers", "marketing", "automations", "billing"];
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0 })}`;
@@ -108,7 +111,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   const scansInBuilder = staff.isManager && !!builder;
   const wanted = rawView === "insights" ? "overview"
     : rawView === "offers" || rawView === "marketing" || rawView === "automations" || (rawView === "skinscans" && scansInBuilder) ? "builder" : rawView;
-  const view: View = wanted && VIEW_IDS.includes(wanted) && (staff.isManager || !MANAGER_ONLY.includes(wanted)) ? wanted : staff.isManager ? "overview" : "checkin";
+  const view: View = wanted && VIEW_IDS.includes(wanted) && (staff.isManager || !MANAGER_ONLY.includes(wanted)) && (wanted !== "content" || clinic.contentPool) ? wanted : staff.isManager ? "overview" : "checkin";
   // Patients opened this session, so Back / Forward can show their panel again.
   const people = useRef(new Map<string, DeskMember>());
   const patientId = params?.get("patient") ?? null;
@@ -169,7 +172,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   const open = (m: DeskMember, from?: Element | null) => go({ view: "checkin", patient: m }, from);
   const scanNow = () => { setView("checkin"); setScanTick((n) => n + 1); };
   const goSetup = (t: SetupTarget) => (t === "payouts" ? setView("payouts") : openBuilder(t));
-  type NavItem = { id: View; label: string; Icon: typeof IcUser; badge?: number };
+  type NavItem = { id: View; label: string; Icon: typeof IcUser; badge?: number; tag?: string };
   // CP-238: a short main list (Dermis-style) and a quieter account group under it.
   const NAV: NavItem[] = [
     ...(staff.isManager ? [{ id: "overview" as View, label: "Home", Icon: IcHome }] : []),
@@ -177,6 +180,8 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
     { id: "due", label: "Patients due", Icon: IcClock, badge: counts.due },
     { id: "orders", label: "Shop orders", Icon: IcBag, badge: counts.orders },
     ...(scansInBuilder ? [] : [{ id: "skinscans" as View, label: "Skin scans", Icon: IcFaceScan }]),
+    // CP-293: under construction, hidden from clients.
+    ...(clinic.contentPool ? [{ id: "content" as View, label: "Content", Icon: IcFilm, tag: "Building" }] : []),
     ...(staff.isManager ? [
       { id: "memberships" as View, label: "Memberships", Icon: IcRefresh },
       ...(builder ? [{ id: "builder" as View, label: "App Builder", Icon: IcSpark }] : []),
@@ -187,16 +192,20 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
     { id: "billing", label: "Billing", Icon: IcCard },
     { id: "team", label: "Team", Icon: IcPeople },
   ] : [];
+  // CP-293: inside the Atlas Team app (native/team-shell) the desk can switch clinic and sign out from the header.
+  const [teamApp, setTeamApp] = useState(false);
+  useEffect(() => { setTeamApp(/AtlasTeam\//.test(navigator.userAgent)); }, []);
   const hour = new Date().getHours();
   const greeting = `${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, ${clinic.name}`;
   const title = view === "overview" ? greeting : view === "rewards" ? "Rewards" : view === "patients" ? "Check in" : view === "reports" ? "Monthly report" : view === "skinscans" ? "Skin scans" : [...NAV, ...ACCOUNT].find((n) => n.id === view)?.label;
-  const navButton = ({ id, label, Icon, badge }: NavItem, quiet = false) => {
+  const navButton = ({ id, label, Icon, badge, tag }: NavItem, quiet = false) => {
     const on = view === id || (id === "builder" && view === "rewards") || (id === "checkin" && view === "patients");
     return (
       <button key={id} type="button" data-glide-tab-url={`/${clinic.slug}/desk?view=${id}`} onClick={() => (id === "builder" && view !== "builder" ? openBuilder("gifts") : setView(id))} aria-current={on ? "page" : undefined}
         className={`flex shrink-0 items-center gap-3 rounded-[12px] border px-3.5 transition ${quiet ? "py-2 text-[13.5px]" : "py-2.5 text-[14.5px]"} ${on ? "border-brand/30 bg-white font-semibold text-brand shadow-[0_2px_10px_-6px_rgba(23,27,38,.25)]" : `border-transparent font-medium ${quiet ? "text-sub" : "text-[#3F4450]"} hover:bg-white hover:text-ink`}`}>
         <Icon className={quiet ? "h-[17px] w-[17px]" : "h-[19px] w-[19px]"} strokeWidth={1.6} />
         <span className="flex-1 whitespace-nowrap text-left">{label}</span>
+        {tag && <span className="rounded-full bg-[#F3D48C] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-[#6B4A00]">{tag}</span>}
         {!!badge && <span className={`min-w-[20px] rounded-full px-1.5 py-px text-center text-[11px] font-bold ${on ? "bg-brand text-white" : "bg-[#E9EBED] text-sub"}`}>{badge}</span>}
         {on && !badge && <IcNext className="hidden h-3.5 w-3.5 lg:block" strokeWidth={2.2} />}
       </button>
@@ -242,7 +251,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
           <div className="px-1">
             <p className="truncate text-[13px] font-semibold">{staff.name}</p>
             <p className="text-[12px] text-faint">{staff.role === "business_staff" ? "Front desk" : staff.role === "agency_admin" ? "Atlas admin" : "Manager"}{clinic.preview ? " · preview, nothing is saved" : clinic.demo ? " · demo, nothing is saved" : ""}</p>
-            {!clinic.demo && <Link href="/auth/signout" prefetch={false} className="mt-1.5 flex items-center gap-1 text-[12.5px] font-medium text-sub hover:text-ink"><IcOut className="h-3.5 w-3.5" />Sign out</Link>}
+            {!clinic.demo && <Link href={teamApp ? "/auth/signout?next=/team" : "/auth/signout"} prefetch={false} className="mt-1.5 flex items-center gap-1 text-[12.5px] font-medium text-sub hover:text-ink"><IcOut className="h-3.5 w-3.5" />Sign out</Link>}
           </div>
         </div>
       </aside>
@@ -268,7 +277,14 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
               </button>
               <button type="button" onClick={scanNow} className="flex h-9 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white"><IcQr className="h-4 w-4" />Scan QR</button>
             </div>
-            <a href={`/${clinic.slug}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[12.5px] font-medium text-brand"><IcEye className="h-3.5 w-3.5" />View app</a>
+            {teamApp ? (
+              <div className="flex items-center gap-3 text-[12.5px] font-medium">
+                <a href="/team?pick=1" className="text-brand">Switch clinic</a>
+                <Link href="/auth/signout?next=/team" prefetch={false} className="flex items-center gap-1 text-sub"><IcOut className="h-3.5 w-3.5" />Sign out</Link>
+              </div>
+            ) : (
+              <a href={`/${clinic.slug}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[12.5px] font-medium text-brand"><IcEye className="h-3.5 w-3.5" />View app</a>
+            )}
           </div>
         </header>
 
@@ -305,6 +321,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
         {view === "checkin" && <CheckIn api={api} clinic={clinic} selected={selected} onSelect={(m, from) => (m ? open(m, from) : closePatient())} say={say} onChanged={refreshCounts} scanTick={scanTick} />}
         {view === "patients" && <PatientsView api={api} onOpen={open} />}
         {view === "due" && <Due api={api} clinic={clinic} onOpen={open} />}
+        {view === "content" && clinic.contentPool && <ContentView clinicId={clinic.id} demo={clinic.demo} isManager={staff.isManager} treatments={clinic.treatments} say={say} />}
         {view === "orders" && <Orders api={api} say={say} onChanged={refreshCounts} rate={clinic.pointsPerDollar} />}
         {view === "activity" && <Activity api={api} />}
         {view === "skinscans" && <SkinScansView api={api} enabled={clinic.skinScan} clinicName={clinic.name} slug={clinic.slug} onOpen={open} say={say}
