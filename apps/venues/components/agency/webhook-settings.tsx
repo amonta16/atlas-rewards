@@ -42,11 +42,11 @@ export function WebhookSettings({ business: initial }: { business: Business }) {
   async function load() {
     const supabase = createClient();
     const [biz, eps, dlv] = await Promise.all([
-      supabase.from("businesses").select("webhook_secret").eq("id", business.id).single(),
+      supabase.rpc("get_webhook_secret", { p_business_id: business.id }),
       supabase.from("webhook_endpoints").select("*").eq("business_id", business.id).order("created_at", { ascending: false }),
       supabase.from("webhook_deliveries").select("*").eq("business_id", business.id).order("created_at", { ascending: false }).limit(20),
     ]);
-    if (biz.data) setSecret(biz.data.webhook_secret);
+    if (biz.data) setSecret(biz.data as string);
     setEndpoints((eps.data ?? []) as Endpoint[]);
     setDeliveries((dlv.data ?? []) as Delivery[]);
   }

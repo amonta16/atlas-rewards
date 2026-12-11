@@ -43,7 +43,7 @@ export default async function CustomerBookPage({ params, searchParams }: { param
       ? await supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle()
       : { data: null };
     const p = prof as { full_name?: string | null; phone?: string | null } | null;
-    return <MedspaBookFlow business={{ ...business, ghl_api_key: null, webhook_secret: null } as Business} menu={menu}
+    return <MedspaBookFlow business={{ ...business, ghl_api_key: null } as Business} menu={menu}
       providers={cfg.providers} initial={treatment} patient={{ name: p?.full_name ?? null, phone: p?.phone ?? null }} />;
   }
 
@@ -62,7 +62,7 @@ export default async function CustomerBookPage({ params, searchParams }: { param
 
   // CP-110 (security): drop server-only credentials before the row reaches a
   // client component. GHL calls happen server-side in /api/ghl/*.
-  const safeBusiness = { ...business, ghl_api_key: null, webhook_secret: null } as Business;
+  const safeBusiness = { ...business, ghl_api_key: null } as Business;
 
   // CP-147: resources first. The RPC returns [] on a pre-CP-147 DB.
   const { data: resRows } = await supabase.rpc("list_booking_resources", { p_business_id: business.id });
