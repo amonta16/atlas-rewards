@@ -1,12 +1,20 @@
-# Weekly dependency updates and security fixes (CP-291).
+# Weekly dependency updates (CP-291).
 # Root lockfile covers apps/medspa + packages/*; apps/venues has its own.
+#
+# Major versions are ignored on purpose: the first run opened 8 major bumps
+# (Next 14 -> 16, React 18 -> 19, Tailwind 3 -> 4, ESLint, Capacitor, nodemailer...)
+# and several failed to build. Those are planned upgrades, done by hand on a branch.
+# Minor and patch updates arrive as one grouped PR per lockfile.
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
@@ -14,7 +22,10 @@ updates:
     directory: "/apps/venues"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]

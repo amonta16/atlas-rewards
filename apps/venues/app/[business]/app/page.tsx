@@ -3,6 +3,7 @@ import { optimizedUrl } from "@/lib/img";
 import { Gift, ChevronRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
+import { sendToLogin } from "@/lib/app-auth";
 import { getBusinessBySlug, getFeaturedOffer, getMyMembership, type FeaturedOfferRow } from "@/lib/data/customer-app";
 import { offerCardMeta, offerCardStyle } from "@/lib/offer-card-styles";
 import { SectionDivider, SectionHeading } from "@/components/customer/section-elements";
@@ -76,6 +77,7 @@ export default async function CustomerHome({ params }: { params: { business: str
   ]);
   if (!business) notFound();
   if (isMedspaApp(business)) return <MedspaHome business={business} membership={await getMyMembership(business.id)} />;
+  if (!sessionUser) sendToLogin(params.business);
 
   const supabase = createClient();
   // CP-211: the first name (profiles) joins the batch — it only needs the
@@ -112,7 +114,7 @@ export default async function CustomerHome({ params }: { params: { business: str
   const weeklySpecials = (specialRows ?? []) as SpecialRow[];
   const bookable = ((resourceRows ?? []) as BookingResource[]).filter(r => r.is_active);
 
-  const firstName = (profile?.full_name ?? user!.email?.split("@")[0] ?? "there").split(" ")[0];
+  const firstName = (profile?.full_name ?? user.email?.split("@")[0] ?? "there").split(" ")[0];
 
   const greeting = business.welcome_message || `Welcome back, ${firstName}!`;
   const points = mem?.points_balance ?? 0;
@@ -301,7 +303,7 @@ export default async function CustomerHome({ params }: { params: { business: str
       <MembershipHub
         business={business}
         membership={mem}
-        userId={user!.id}
+        userId={user.id}
       />
     ),
 

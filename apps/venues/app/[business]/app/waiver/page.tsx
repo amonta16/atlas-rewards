@@ -12,6 +12,7 @@
  */
 import { notFound } from "next/navigation";
 import { createClient, getCachedUser } from "@/lib/supabase/server";
+import { sendToLogin } from "@/lib/app-auth";
 import { getBusinessBySlug, getMyMembership } from "@/lib/data/customer-app";
 import { WaiverSignClient, type CampaignInfo, type WaiverInfo } from "@/components/customer/waiver-sign-client";
 
@@ -26,7 +27,8 @@ export default async function WaiverPage({
   if (business.layout_preset === "medspa") notFound();
   const supabase = createClient();
   const [user, mem] = await Promise.all([getCachedUser(), getMyMembership(business.id)]);
-  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user!.id).single();
+  if (!user) sendToLogin(params.business);
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
 
   const slug = (searchParams.c ?? searchParams.campaign ?? "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
   let campaign: CampaignInfo | null = null;
