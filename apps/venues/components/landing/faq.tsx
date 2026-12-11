@@ -38,7 +38,7 @@ export function FAQ() {
                       className="lp-focus flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium text-[#14213d] transition-colors hover:bg-[#f3f7fb] sm:px-6 sm:text-base"
                     >
                       {f.q}
-                      <ChevronDown className={cn("h-5 w-5 shrink-0 text-slate-400 transition-transform duration-300", isOpen && "rotate-180 text-[#1f5f8b]")} aria-hidden />
+                      <ChevronDown className={cn("h-5 w-5 shrink-0 text-slate-500 transition-transform duration-300", isOpen && "rotate-180 text-[#1f5f8b]")} aria-hidden />
                     </button>
                   </h3>
                   <div

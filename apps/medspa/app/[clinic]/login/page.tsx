@@ -27,5 +27,5 @@ export default async function Login({ params, searchParams }: { params: { clinic
   const signedIn = (demo && !!cookies().get(DEMO_COOKIE)?.value) || !!(await getCachedUser().catch(() => null));
   if (signedIn) redirect(next);
   const textOn = demo || (await textSignInOn());
-  return <div className="relative mx-auto min-h-[100dvh] max-w-md bg-page"><PhoneLogin slug={clinic.slug} clinicName={clinic.name} logoUrl={clinic.logoUrl} next={next} demo={demo} textOn={textOn} /></div>;
+  return <main className="relative mx-auto min-h-[100dvh] max-w-md bg-page"><PhoneLogin slug={clinic.slug} clinicName={clinic.name} logoUrl={clinic.logoUrl} next={next} demo={demo} textOn={textOn} /></main>;
 }

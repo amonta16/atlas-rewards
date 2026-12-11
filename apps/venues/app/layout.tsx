@@ -7,6 +7,7 @@ import { BootWatchdogScript } from "@/components/ui/boot-watchdog";
 import { HydrationMark } from "@/components/ui/hydration-mark";
 import { OfflineGuard } from "@/components/ui/offline-guard";
 import { CookieBanner } from "@/components/legal/cookie-banner";
+import { SkipLink } from "@/components/skip-link";
 export const metadata: Metadata = {
   metadataBase: new URL("https://atlas-engine.app"),
   title: {
@@ -44,12 +45,10 @@ export const viewport: Viewport = {
   themeColor: "#0a3d62",
   width: "device-width",
   initialScale: 1,
-  // CP-84: cap zoom at 1x. iOS auto-zooms when a text input gets focus and,
-  // inside the native shell (WKWebView), never zooms back out — customers got
-  // stuck zoomed-in after login. Safari still allows pinch-zoom for
-  // accessibility regardless of these flags; the native apps stay locked at 1x.
-  maximumScale: 1,
-  userScalable: false,
+  // Accessibility (WCAG 1.4.4): pinch-zoom stays ON for the web. CP-84's
+  // iOS "stuck zoomed in after login" came from inputs under 16px; inputs are
+  // now 16px+ on touch screens (globals.css) and the native shell still locks
+  // itself at 1x (components/native/native-shell.tsx → lockNativeZoom).
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -66,6 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
       </head>
       <body className="min-h-screen antialiased">
+        <SkipLink />
         <BootWatchdogScript />
         <HydrationMark />
         <OfflineGuard />

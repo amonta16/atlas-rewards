@@ -52,7 +52,7 @@ export default function SmsConsentPage() {
                 <span className="grid h-[52px] shrink-0 place-items-center rounded-2xl border border-[#0B1B2B]/12 bg-[#F6F9FD] px-4 text-[16px] text-[#0B1B2B]">US +1</span>
                 <input id="sms-mobile" className={field} type="tel" name="mobile_phone" placeholder="(555) 555-0123" autoComplete="off" aria-describedby="sms-note" readOnly />
               </div>
-              <p id="sms-note" className="text-[13px] text-[#6B7A8C]">We only text this number if you tick a box below. Both are optional.</p>
+              <p id="sms-note" className="text-[13px] text-[#5B6878]">We only text this number if you tick a box below. Both are optional.</p>
               <label className="flex items-start gap-3 text-[13px] leading-snug text-[#3A4A5C]">
                 <input type="checkbox" name="sms_consent" aria-describedby="sms-note" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" defaultChecked={false} />
                 <span>{SMS_INFO_CONSENT_TEXT}</span>
@@ -61,7 +61,7 @@ export default function SmsConsentPage() {
                 <input type="checkbox" name="sms_marketing_consent" aria-describedby="sms-note" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" defaultChecked={false} />
                 <span>{SMS_MARKETING_CONSENT_TEXT}</span>
               </label>
-              <p className="pl-7 text-[13px] text-[#6B7A8C]">
+              <p className="pl-7 text-[13px] text-[#5B6878]">
                 <a href={SMS_TERMS_URL} className="underline">Terms</a> · <a href={SMS_PRIVACY_URL} className="underline">Privacy Policy</a>
               </p>
             </fieldset>

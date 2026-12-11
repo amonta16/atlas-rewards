@@ -442,7 +442,7 @@ export function StreaksClient({
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={optimizedUrl(business.logo_url, 800)} alt="" className="h-full w-full object-contain p-1.5" />
                 ) : (
-                  <Gift className="h-8 w-8 text-slate-400" />
+                  <Gift className="h-8 w-8 text-slate-500" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -456,7 +456,7 @@ export function StreaksClient({
               {/* timers — secondary, right column; two DIFFERENT clocks */}
               <div className="shrink-0 text-right space-y-2 pl-2.5 border-l border-black/10">
                 <div>
-                  <div className="text-[8px] font-black uppercase tracking-[0.1em] text-slate-400">Next check-in</div>
+                  <div className="text-[8px] font-black uppercase tracking-[0.1em] text-slate-500">Next check-in</div>
                   <div className="text-[12px] font-extrabold text-slate-700 tabular-nums mt-0.5">
                     {canCheckIn ? "Now" : nextEligibleMs !== null ? timeLeftLabel(nextEligibleMs) : "—"}
                   </div>
@@ -464,7 +464,7 @@ export function StreaksClient({
                 {expiresMs !== null && (
                   <div>
                     <div className={`flex items-center justify-end gap-1 text-[8px] font-black uppercase tracking-[0.1em] ${
-                      expiryTone === "risk" ? "text-red-600" : expiryTone === "warm" ? "text-amber-600" : "text-slate-400"
+                      expiryTone === "risk" ? "text-red-600" : expiryTone === "warm" ? "text-amber-600" : "text-slate-500"
                     }`}>
                       <span className={`h-1.5 w-1.5 rounded-full bg-red-500 ${expiryTone === "risk" ? "animate-pulse" : ""}`} />
                       Streak expires
@@ -489,7 +489,7 @@ export function StreaksClient({
             {expiresMs !== null && (
               <div className="shrink-0 text-right">
                 <div className={`flex items-center justify-end gap-1 text-[8px] font-black uppercase tracking-[0.1em] ${
-                  expiryTone === "risk" ? "text-red-600" : expiryTone === "warm" ? "text-amber-600" : "text-slate-400"
+                  expiryTone === "risk" ? "text-red-600" : expiryTone === "warm" ? "text-amber-600" : "text-slate-500"
                 }`}>
                   <span className={`h-1.5 w-1.5 rounded-full bg-red-500 ${expiryTone === "risk" ? "animate-pulse" : ""}`} />
                   Streak expires
@@ -1236,7 +1236,7 @@ function RewardRoad({
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img src={optimizedUrl(logoUrl, 800)} alt="" className="h-full w-full object-contain p-1" />
                           ) : (
-                            <Gift className={`h-6 w-6 ${unlocked ? "" : "text-slate-400"}`}
+                            <Gift className={`h-6 w-6 ${unlocked ? "" : "text-slate-500"}`}
                               style={unlocked ? { color: earnedInk } : undefined} />
                           )}
                         </div>

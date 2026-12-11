@@ -104,6 +104,7 @@ export default async function Profile({ params, searchParams }: { params: { clin
         {skinScanOn(clinic) && <a href={`${SITE}/legal/ai-skin-scan`} target="_blank" rel="noopener noreferrer">AI skin scan notice</a>}
         <a href={`${SITE}/legal/health-data`} target="_blank" rel="noopener noreferrer">Consumer health data</a>
         <a href={`${SITE}/legal/california`} target="_blank" rel="noopener noreferrer">California notice</a>
+        <a href={`${SITE}/legal/accessibility`} target="_blank" rel="noopener noreferrer">Accessibility</a>
       </div>
       <p className="mx-6 mt-6 text-[12px] text-faint">Powered by Atlas</p>
     </>

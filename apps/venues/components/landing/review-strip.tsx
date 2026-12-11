@@ -32,7 +32,7 @@ function Who({ r }: { r: SiteReview }) {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0B5FD6]/10 text-[13px] font-bold text-[#0B5FD6]">{initials(r.name)}</span>
       <span className="min-w-0">
         <span className="block truncate text-[14.5px] font-bold text-[#0B1B2B]">{r.name}</span>
-        <span className="block truncate text-[12.5px] text-[#6B7A8C]">{[r.role, r.business, r.city].filter(Boolean).join(" · ")}</span>
+        <span className="block truncate text-[12.5px] text-[#5B6878]">{[r.role, r.business, r.city].filter(Boolean).join(" · ")}</span>
       </span>
     </figcaption>
   );
@@ -82,7 +82,7 @@ export function ReviewQuote({ topic, skip, className = "", dark = false }: { top
     <figure className={`mx-auto max-w-[44rem] rounded-3xl p-6 text-left sm:p-8 ${dark ? "bg-white/10 ring-1 ring-white/20 backdrop-blur" : "bg-white shadow-[0_18px_40px_-30px_rgba(11,27,43,.45)] ring-1 ring-[#0B1B2B]/6"} ${className}`}>
       <Stars n={r.rating} />
       <blockquote className={`mt-3 text-[clamp(1.1rem,1rem+.5vw,1.35rem)] font-semibold leading-snug ${dark ? "text-white" : "text-[#0B1B2B]"}`}>&ldquo;{r.quote}&rdquo;</blockquote>
-      <figcaption className={`mt-4 text-[13.5px] ${dark ? "text-white/75" : "text-[#6B7A8C]"}`}>
+      <figcaption className={`mt-4 text-[13.5px] ${dark ? "text-white/75" : "text-[#5B6878]"}`}>
         <b className={dark ? "text-white" : "text-[#0B1B2B]"}>{r.name}</b> · {[r.role, r.business, r.city].filter(Boolean).join(", ")}
         {r.via === "partner" && partnerLine() && <span className="mt-1 block text-[12px] opacity-80">{partnerLine()}</span>}
       </figcaption>

@@ -12,8 +12,8 @@ export default {
       colors: {
         page: "#F5F6F5",
         ink: "#171B26",
-        sub: "#6E7380",
-        faint: "#A3A7B0",
+        sub: "#5F6470",
+        faint: "#6B7079",
         line: "#E6E8EA",
         tint: "#EEF1F7",
         brand: "rgb(var(--p-rgb) / <alpha-value>)",

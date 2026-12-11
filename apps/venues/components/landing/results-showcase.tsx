@@ -92,7 +92,7 @@ export function ResultsShowcase() {
               {c.stats.map((s) => (
                 <div key={s.label} className="border-l-[3px] border-[#0B5FD6] pl-4 sm:pl-5">
                   <dt className="sr-only">{s.label}</dt>
-                  <dd className={`text-[34px] font-bold leading-none tracking-[-0.03em] sm:text-[44px] ${muted ? "text-[#C3CEDB]" : "text-[#0B1B2B]"}`}>{s.value}</dd>
+                  <dd className={`text-[34px] font-bold leading-none tracking-[-0.03em] sm:text-[44px] ${muted ? "text-[#64748B]" : "text-[#0B1B2B]"}`}>{s.value}</dd>
                   <dd className="mt-2 text-[15px] leading-snug text-[#5B6B7E] sm:text-[16px]">{s.label}</dd>
                 </div>
               ))}
@@ -171,7 +171,7 @@ export function ResultsShowcase() {
                   {x.logoSrc
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={x.logoSrc} alt={x.clinic} className={`h-8 w-auto max-w-full object-contain transition-opacity ${on ? "opacity-100" : "opacity-50 group-hover:opacity-80"}`} />
-                    : <span className={`text-[14px] font-semibold uppercase tracking-[0.12em] transition-colors ${x.placeholder ? (on ? "text-[#8A99AB]" : "text-[#C3CEDB]") : on ? "text-[#0B1B2B]" : "text-[#8A99AB] group-hover:text-[#3A4A5C]"}`}>{x.clinic}</span>}
+                    : <span className={`text-[14px] font-semibold uppercase tracking-[0.12em] transition-colors ${x.placeholder ? (on ? "text-[#5B6878]" : "text-[#64748B]") : on ? "text-[#0B1B2B]" : "text-[#5B6878] group-hover:text-[#3A4A5C]"}`}>{x.clinic}</span>}
                 </button>
               );
             })}

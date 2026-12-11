@@ -192,7 +192,7 @@ export function CustomerAppShell({
   // stays visible even when the brand primary is itself dark.
   const navIsDark = !!chromeColor && readableTextColor(chromeColor) === "#f4f4f5";
   const navActive = navIsDark ? "#ffffff" : primary;
-  const navInactive = navIsDark ? "rgba(255,255,255,0.62)" : "#9ca3af";
+  const navInactive = navIsDark ? "rgba(255,255,255,0.62)" : "#6b7280";
   // CP-69: subtle pill behind the active tab's icon so "where am I" is
   // obvious at a glance (brand-tinted on light chrome, white-tinted on dark).
   const navPill = navIsDark ? "rgba(255,255,255,0.16)" : `${primary}16`;

@@ -4,10 +4,11 @@
  * notification taps and opens the push's screen; on the web it does nothing.
  */
 import { useEffect } from "react";
-import { listenForPushTaps } from "@/lib/native";
+import { isNativeApp, listenForPushTaps, lockNativeZoom } from "@/lib/native";
 
 export function NativeBridge() {
   useEffect(() => {
+    if (isNativeApp()) lockNativeZoom();
     listenForPushTaps((path) => {
       if (path !== window.location.pathname + window.location.search) window.location.assign(path);
     });

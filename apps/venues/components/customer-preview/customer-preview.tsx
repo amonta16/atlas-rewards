@@ -1147,8 +1147,8 @@ function BusinessLogo({ business: b }: { business: Business }) {
 function TabItem({ icon, label, active, color, onClick }: { icon: React.ReactNode; label: string; active: boolean; color: string; onClick?: () => void }) {
   const content = (
     <>
-      <div style={{ color: active ? color : "#9ca3af" }}>{icon}</div>
-      <span className="text-[10px] font-semibold" style={{ color: active ? color : "#9ca3af" }}>{label}</span>
+      <div style={{ color: active ? color : "#6b7280" }}>{icon}</div>
+      <span className="text-[10px] font-semibold" style={{ color: active ? color : "#6b7280" }}>{label}</span>
     </>
   );
   if (onClick) {

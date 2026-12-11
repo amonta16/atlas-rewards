@@ -125,7 +125,7 @@ export function AsSeenAtStamp() {
         <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0B5FD6]">As seen at</span>
         <Logo className="h-5" />
         <span className="text-[13.5px] font-medium text-[#3A4A5C]">{AS_SEEN_AT.short} · {AS_SEEN_AT.month}</span>
-        <ArrowUpRight className="h-3.5 w-3.5 text-[#6B7A8C] transition-colors group-hover:text-[#0B5FD6]" aria-hidden />
+        <ArrowUpRight className="h-3.5 w-3.5 text-[#5B6878] transition-colors group-hover:text-[#0B5FD6]" aria-hidden />
       </RecapLink>
     </div>
   );
@@ -164,7 +164,7 @@ export function JudgeReactions() {
               </div>
               <div className="rounded-3xl border border-dashed border-[#0B5FD6]/25 p-6">
                 <p className="text-[19px] font-semibold leading-snug text-[#3A4A5C]">Quote slot: this fills with the judge&apos;s own words once they&apos;ve approved them.</p>
-                <p className="mt-4 text-[14px] text-[#6B7A8C]">Name and role shown only with their OK.</p>
+                <p className="mt-4 text-[14px] text-[#5B6878]">Name and role shown only with their OK.</p>
               </div>
             </div>
           )}

@@ -11,12 +11,13 @@
  * webview (navigation stays in-app; the pages link back home).
  * Server component — no client JS needed.
  */
-import { LifeBuoy, FileText, ShieldCheck, ChevronRight } from "lucide-react";
+import { LifeBuoy, FileText, ShieldCheck, ChevronRight, Accessibility } from "lucide-react";
 
 const ROWS = [
   { href: "/support", label: "Help & Support", sub: "Contact us — we reply within a business day", Icon: LifeBuoy },
   { href: "/legal/terms", label: "Terms of Service", sub: "The rules of the rewards program", Icon: FileText },
   { href: "/legal/privacy", label: "Privacy Policy", sub: "What we collect and why", Icon: ShieldCheck },
+  { href: "/legal/accessibility", label: "Accessibility", sub: "How to get help using this app", Icon: Accessibility },
 ];
 
 export function ProfileHelpLinks({ primary }: { primary: string }) {

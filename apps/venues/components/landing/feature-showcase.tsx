@@ -162,7 +162,7 @@ function Reactivation() {
             <div className="mt-1 text-xs leading-snug text-slate-600">{s.l}</div>
           </div>
           {i < steps.length - 1 && (
-            <div className="grid place-items-center text-slate-400 transition-opacity duration-500" style={{ transitionDelay: `${i * 220 + 110}ms`, opacity: inView ? 1 : 0 }} aria-hidden>
+            <div className="grid place-items-center text-slate-500 transition-opacity duration-500" style={{ transitionDelay: `${i * 220 + 110}ms`, opacity: inView ? 1 : 0 }} aria-hidden>
               <ArrowDown className="h-4 w-4 sm:-rotate-90" />
             </div>
           )}
