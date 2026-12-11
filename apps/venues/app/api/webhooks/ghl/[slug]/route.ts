@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * directly inside GHL (e.g. a manager moves it on the GHL calendar). Keeps
  * the Supabase mirror in sync.
  *
- * Auth: HMAC-SHA256 of the raw body using business.webhook_secret, sent
+ * Auth: HMAC-SHA256 of the raw body using the business's webhook secret, sent
  * as X-Atlas-Signature (we reuse the existing per-business secret so the
  * agency can configure one secret across all webhook traffic). If you'd
  * rather use GHL's native signature header, swap the header name + secret
@@ -49,7 +49,7 @@ export async function POST(
   // Look up the business + secret
   const { data: biz, error: bizErr } = await admin
     .from("businesses")
-    .select("id, slug, webhook_secret")
+    .select("id, slug")
     .eq("slug", params.slug)
     .single();
 
@@ -57,8 +57,18 @@ export async function POST(
     return NextResponse.json({ error: "business not found" }, { status: 404 });
   }
 
+  // CP-291: secrets live in business_webhook_secrets (service role only).
+  const { data: sec } = await admin
+    .from("business_webhook_secrets")
+    .select("secret")
+    .eq("business_id", biz.id)
+    .maybeSingle();
+  if (!sec?.secret) {
+    return NextResponse.json({ error: "invalid signature" }, { status: 401 });
+  }
+
   // Verify HMAC
-  const expected = crypto.createHmac("sha256", biz.webhook_secret).update(rawBody).digest("hex");
+  const expected = crypto.createHmac("sha256", sec.secret).update(rawBody).digest("hex");
   const sigBuf = Buffer.from(signature, "hex");
   const expBuf = Buffer.from(expected, "hex");
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {

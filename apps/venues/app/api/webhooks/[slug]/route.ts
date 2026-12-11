@@ -10,7 +10,7 @@ import { rateLimit, clientKey, tooMany } from "@/lib/rate-limit";
  *
  * Headers:
  *   Content-Type: application/json
- *   X-Atlas-Signature: hmac-sha256(business.webhook_secret, raw_body) — hex encoded
+ *   X-Atlas-Signature: hmac-sha256(webhook secret, raw_body) — hex encoded
  *
  * Body:
  *   {
@@ -46,16 +46,26 @@ export async function POST(
   // Look up the business + its secret
   const { data: biz, error: bizErr } = await supabase
     .from("businesses")
-    .select("id, slug, webhook_secret")
+    .select("id, slug")
     .eq("slug", params.slug)
     .single();
   if (bizErr || !biz) {
     return NextResponse.json({ error: "business not found" }, { status: 404 });
   }
 
+  // CP-291: secrets live in business_webhook_secrets (service role only).
+  const { data: sec } = await supabase
+    .from("business_webhook_secrets")
+    .select("secret")
+    .eq("business_id", biz.id)
+    .maybeSingle();
+  if (!sec?.secret) {
+    return NextResponse.json({ error: "invalid signature" }, { status: 401 });
+  }
+
   // Verify HMAC
   const expected = crypto
-    .createHmac("sha256", biz.webhook_secret)
+    .createHmac("sha256", sec.secret)
     .update(rawBody)
     .digest("hex");
 

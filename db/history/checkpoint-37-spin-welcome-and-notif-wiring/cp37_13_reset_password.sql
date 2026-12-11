@@ -19,8 +19,8 @@
 
 DO $$
 DECLARE
-  v_email        text := 'villagomezfo499@gmail.com';
-  v_new_password text := 'Atlas12345!';   -- ← change to whatever you want them to use
+  v_email        text := 'person@example.com';
+  v_new_password text := 'CHANGE-ME';   -- ← change to whatever you want them to use
   v_user_id      uuid;
   v_was_unconfirmed boolean;
 BEGIN

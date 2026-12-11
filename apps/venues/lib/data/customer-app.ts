@@ -32,7 +32,7 @@ import type { Business, Membership } from "@/lib/types/database";
 /**
  * CP-110 (security): strip server-only credentials before a business row
  * can reach a client component. `businesses` carries per-business secrets
- * (ghl_api_key, webhook_secret) alongside branding; the customer app
+ * (ghl_api_key) alongside branding (webhook secrets moved out in CP-291); the customer app
  * selects "*" and passes the row straight into client components (points
  * card, booking, raffle…), which serializes it into the browser bundle.
  * Those secrets are only ever needed server-side (the GHL/webhook routes
@@ -41,7 +41,7 @@ import type { Business, Membership } from "@/lib/types/database";
  */
 function stripBusinessSecrets<T extends Record<string, any> | null>(row: T): T {
   if (!row) return row;
-  return { ...row, ghl_api_key: null, webhook_secret: null } as T;
+  return { ...row, ghl_api_key: null } as T;
 }
 
 /** One business row per slug per request — replaces five duplicate fetches. */

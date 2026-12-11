@@ -43,3 +43,9 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# ─── More secret-bearing files (CP-291) ────────────────────────────
+*.key
+service-account*.json
+*-firebase-adminsdk-*.json
+.supabase/

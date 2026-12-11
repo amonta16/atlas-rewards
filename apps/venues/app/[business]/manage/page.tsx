@@ -37,7 +37,7 @@ export default async function ManagerHome({ params, searchParams }: { params: { 
   // server-only per-business credentials before the row is serialized to
   // the browser (front-desk staff render this surface too). Nothing on the
   // manager dashboard reads these columns.
-  const business = { ...(biz as Business), ghl_api_key: null, webhook_secret: null } as Business;
+  const business = { ...(biz as Business), ghl_api_key: null } as Business;
 
   // Recent ledger entries for the activity log, WITH the member's name.
   //

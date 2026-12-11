@@ -26,8 +26,8 @@
 
 DO $$
 DECLARE
-  v_main_email   text := 'andrewmontano619@gmail.com';
-  v_new_password text := 'Rocketboy100';
+  v_main_email   text := 'you@example.com';
+  v_new_password text := 'CHANGE-ME';
   v_main_uid     uuid;
   v_deleted_bu   int  := 0;
   v_deleted_inv  int  := 0;
