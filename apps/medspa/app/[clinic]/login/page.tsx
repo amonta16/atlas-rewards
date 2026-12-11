@@ -24,7 +24,7 @@ export default async function Login({ params, searchParams }: { params: { clinic
   const next = searchParams.next && searchParams.next.startsWith(`${home}`) && !searchParams.next.startsWith("//") ? searchParams.next : home;
   const demo = clinic.isExample && clinic.id === "example";
   // CP-271: picking a clinic now opens this screen first; anyone already signed in goes straight on.
-  const signedIn = demo ? !!cookies().get(DEMO_COOKIE)?.value : !!(await getCachedUser().catch(() => null));
+  const signedIn = (demo && !!cookies().get(DEMO_COOKIE)?.value) || !!(await getCachedUser().catch(() => null));
   if (signedIn) redirect(next);
   const textOn = demo || (await textSignInOn());
   return <div className="relative mx-auto min-h-[100dvh] max-w-md bg-page"><PhoneLogin slug={clinic.slug} clinicName={clinic.name} logoUrl={clinic.logoUrl} next={next} demo={demo} textOn={textOn} /></div>;

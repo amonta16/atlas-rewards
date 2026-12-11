@@ -29,6 +29,14 @@ export default async function Scan({ params }: { params: { clinic: string } }) {
           <p className="mt-1 text-[14px] text-sub">{patient.fullName ?? "Your code"} · {patient.points.toLocaleString("en-US")} points</p>
           <Link href={`${base}/rewards`} className="btn-ink mx-auto mt-7 max-w-[320px]">See my points</Link>
         </section>
+      ) : patient.signedIn ? (
+        // CP-292: signed in but no code yet (enrolment still settling). Never ask a signed-in patient to log in again.
+        <section className="px-8 pt-20 text-center">
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-page"><IcScan className="h-8 w-8" /></span>
+          <h2 className="mt-5 text-[22px] font-semibold tracking-[-0.02em]">Your check-in code is almost ready</h2>
+          <p className="mt-2 text-[14.5px] leading-snug text-sub">Pull down to refresh in a moment. You can also give the front desk your name when you arrive.</p>
+          <Link href={`${base}/scan`} className="btn-ink mt-6">Refresh</Link>
+        </section>
       ) : (
         <section className="px-8 pt-20 text-center">
           <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-page"><IcScan className="h-8 w-8" /></span>

@@ -8,7 +8,7 @@ import { getClinic } from "@/lib/clinic";
 import { FINANCING_LIMITS, financingFits, shopPrice, type FinancingMethod } from "@/lib/medspa";
 import { clinicStripeAccount } from "@/lib/payments";
 import { DEMO_ORDERS_COOKIE, type DemoOrder } from "@/lib/orders";
-import { DEMO_COOKIE } from "@/lib/patient";
+import { getPatient } from "@/lib/patient";
 
 export const dynamic = "force-dynamic";
 
@@ -50,10 +50,9 @@ export async function POST(req: NextRequest, { params }: { params: { clinic: str
   // ── Example clinic: no database, no Stripe. Remember the order in a cookie so "My purchases" shows it.
   if (clinic.isExample && clinic.id === "example") {
     const jar = cookies();
-    const patientRaw = jar.get(DEMO_COOKIE)?.value;
-    if (!patientRaw) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
-    let demoMember = false;
-    try { demoMember = !!JSON.parse(decodeURIComponent(patientRaw)).plan; } catch { /* guest-like */ }
+    const demoPatient = await getPatient(clinic);
+    if (!demoPatient.signedIn) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+    const demoMember = demoPatient.isMember;
     const unit = shopPrice(item, demoMember, body.giftAmount ? Math.round(Number(body.giftAmount)) : null);
     if (unit == null) return NextResponse.json({ error: "Ask the front desk about this one." }, { status: 400 });
     let prev: DemoOrder[] = [];

@@ -14,7 +14,7 @@ export default function SkinScanNoticePage() {
   return (
     <article className="prose prose-zinc max-w-none">
       <h1 className="text-3xl font-extrabold tracking-tight">AI Skin Scan &amp; Biometric Notice</h1>
-      <p className="text-sm text-zinc-500">Last updated: November 10, 2026</p>
+      <p className="text-sm text-zinc-500">Last updated: December 10, 2026</p>
 
       <p className="mt-4 leading-relaxed">
         Some med spa apps powered by Atlas Engine (&quot;Atlas,&quot; &quot;we,&quot; &quot;us&quot;) offer a free AI skin
@@ -53,8 +53,8 @@ export default function SkinScanNoticePage() {
       <h2 className="text-xl font-bold mt-10 mb-2">3. What is kept, and for how long</h2>
       <ul className="list-disc pl-6 space-y-1.5">
         <li>
-          <strong>Your photo and face data: Atlas does not store them.</strong> The photo goes from your device to Perfect
-          Corp to be analyzed. Perfect Corp keeps processed files and results for up to 30 days under its API terms and
+          <strong>Your photo and face data: Atlas does not store them.</strong> The photo goes from your device, through our
+          server (held in memory only, never saved to disk, a database or logs), to Perfect Corp to be analyzed. Perfect Corp keeps processed files and results for up to 30 days under its API terms and
           then deletes them; result links expire after about 2 hours. Your browser keeps the last scan in this tab only
           (it clears when you close the tab or tap Scan again).
         </li>

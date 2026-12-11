@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { cookies } from "next/headers";
 import { createClient, getCachedUser } from "@atlas/core/supabase/server";
 import { getClinic } from "@/lib/clinic";
-import { DEMO_COOKIE, getPatient } from "@/lib/patient";
+import { getPatient } from "@/lib/patient";
 import { DEMO_VOUCHERS_COOKIE, readDemoVouchers, type Voucher } from "@/lib/vouchers";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +19,8 @@ export async function POST(req: NextRequest, { params }: { params: { clinic: str
   if (!reward) return NextResponse.json({ error: "That reward isn't available anymore." }, { status: 404 });
 
   if (clinic.isExample && clinic.id === "example") {
-    if (!cookies().get(DEMO_COOKIE)?.value) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
     const patient = await getPatient(clinic);
+    if (!patient.signedIn) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
     if (patient.points < reward.point_cost) return NextResponse.json({ error: "Not enough points yet." }, { status: 400 });
     const code = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
     const v: Voucher = { id: `demo_${Date.now()}`, reward_name: reward.name, point_cost: reward.point_cost, code, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 864e5).toISOString() };
