@@ -33,6 +33,7 @@ export const IcLock = (p: P) => base(<><rect x="5.5" y="10.5" width="13" height=
 export const IcPeople = (p: P) => base(<><circle cx="9.5" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5" /><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.8c1.6.7 2.7 2.3 3 4.7" /></>, p);
 export const IcBell = (p: P) => base(<><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></>, p);
 export const IcEye = (p: P) => base(<><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="2.8" /></>, p);
+export const IcEyeOff = (p: P) => base(<><path d="M9.9 5.7A10 10 0 0 1 12 5.5C18 5.5 21.5 12 21.5 12a17 17 0 0 1-2.6 3.4M6.6 6.7C3.9 8.4 2.5 12 2.5 12S6 18.5 12 18.5a9.6 9.6 0 0 0 4.4-1" /><path d="M10 10.1a2.8 2.8 0 0 0 3.9 3.9" /><path d="m3.5 3.5 17 17" /></>, p);
 export const IcBank = (p: P) => base(<path d="M4 9.5 12 4l8 5.5M5 9.5h14M6.5 9.5V17M10.2 9.5V17M13.8 9.5V17M17.5 9.5V17M4.5 20h15M5.5 17h13" />, p);
 export const IcChart = (p: P) => base(<path d="M4 20h16M7 16.5v-5M12 16.5V6M17 16.5V9.5" />, p);
 export const IcCard = (p: P) => base(<><rect x="3.5" y="6" width="17" height="12.5" rx="2" /><path d="M3.5 10.5h17M7 15h3" /></>, p);

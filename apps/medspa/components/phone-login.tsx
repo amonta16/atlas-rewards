@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@atlas/core/supabase/client";
 import { markSignedIn } from "@/lib/push-client";
 import { Wordmark } from "./chrome";
+import { PasswordField } from "@/components/password-field";
 
 type Step = "phone" | "code" | "name" | "email";
 const RESEND_SECONDS = 60; // Supabase allows one code per number per minute.
@@ -156,7 +157,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn }: { 
               <input className="field mt-3" placeholder="Last name" autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} />
             </>}
             <input className={`field ${isNew ? "mt-3" : ""}`} type="email" inputMode="email" autoCapitalize="none" placeholder="Email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <input className="field mt-3" type="password" placeholder={isNew ? "Choose a password (8+ characters)" : "Password"} autoComplete={isNew ? "new-password" : "current-password"} minLength={isNew ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <PasswordField className="mt-3" placeholder={isNew ? "Choose a password (8+ characters)" : "Password"} autoComplete={isNew ? "new-password" : "current-password"} minLength={isNew ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required />
             {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
             <button type="submit" disabled={busy} className="btn-ink mt-4">{busy ? "One moment…" : isNew ? "Create account" : "Log in"}</button>
           </form>

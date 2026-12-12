@@ -40,7 +40,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Lock, CheckCircle2, AlertTriangle, Smartphone } from "lucide-react";
+import { Lock, CheckCircle2, AlertTriangle, Smartphone, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +55,7 @@ export default function ResetPassword() {
   const [checking, setChecking] = useState(true);
   const [failure, setFailure] = useState<Failure>(null);
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
@@ -191,14 +192,16 @@ export default function ResetPassword() {
                 <Label className="text-xs text-muted-foreground">New password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                  <Input type="password" value={password} onChange={e => setPassword(e.target.value)} className="pl-9" required minLength={8} autoFocus autoComplete="new-password" />
+                  <Input type={showPw ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} className="pl-9 pr-11" required minLength={8} autoFocus autoComplete="new-password" />
+                  <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} className="absolute right-1 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-md text-zinc-400 hover:text-zinc-700">{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
                 </div>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">Confirm new password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                  <Input type="password" value={confirm} onChange={e => setConfirm(e.target.value)} className="pl-9" required minLength={8} autoComplete="new-password" />
+                  <Input type={showPw ? "text" : "password"} value={confirm} onChange={e => setConfirm(e.target.value)} className="pl-9 pr-11" required minLength={8} autoComplete="new-password" />
+                  <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} className="absolute right-1 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-md text-zinc-400 hover:text-zinc-700">{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
                 </div>
               </div>
               {err && <p className="text-sm text-red-600">{err}</p>}
