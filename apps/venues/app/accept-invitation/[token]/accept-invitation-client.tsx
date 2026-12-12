@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Shield, Loader2, X, Mail, AlertTriangle } from "lucide-react";
+import { Check, Shield, Loader2, X, Mail, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +47,7 @@ export function AcceptInvitationClient({
   // Signup form state (only used when !signedInEmail)
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   // CP-42: customer/team signup must capture birthday upfront so we can
   // power Birthday automated offers. Required for the customer flow;
   // optional for team signup. We always show it for symmetry.
@@ -328,14 +329,17 @@ export function AcceptInvitationClient({
               <Label className="text-xs font-bold uppercase tracking-widest text-zinc-500">
                 {existingMode ? "Your password" : "Set a password"}
               </Label>
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={existingMode ? "Your existing password" : "At least 8 characters"}
-                className="mt-1"
-                autoFocus={existingMode}
-              />
+              <div className="relative mt-1">
+                <Input
+                  type={showPw ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={existingMode ? "Your existing password" : "At least 8 characters"}
+                  className="pr-11"
+                  autoFocus={existingMode}
+                />
+                <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw} className="absolute right-1 top-1/2 -translate-y-1/2 grid h-9 w-9 place-items-center rounded-md text-zinc-400 hover:text-zinc-700">{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+              </div>
               {existingMode && (
                 <a
                   href={`/login?email=${encodeURIComponent(preview.email)}&forgot=1`}

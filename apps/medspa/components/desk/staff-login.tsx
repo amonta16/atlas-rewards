@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { PasswordField } from "@/components/password-field";
 import { useRouter } from "next/navigation";
 import { createClient } from "@atlas/core/supabase/client";
 import { Wordmark } from "../chrome";
@@ -27,7 +28,7 @@ export function StaffLogin({ slug, clinicName, logoUrl, view, month }: { slug: s
         <p className="mt-6 text-center text-[13px] font-semibold uppercase tracking-[0.14em] text-faint">Front desk</p>
         <h1 className="mt-1 text-center text-[24px] font-semibold tracking-[-0.02em]">Staff sign in</h1>
         <input className="field mt-7" type="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="field mt-3" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <PasswordField className="mt-3" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
         <button type="submit" className="btn-ink mt-5" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
         <a href={`https://www.atlas-engine.app/${slug}/frontdesk`} className="mt-5 block text-center text-[13.5px] font-semibold text-brand">Sign in with your 4-digit PIN instead</a>

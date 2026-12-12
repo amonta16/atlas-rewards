@@ -5,6 +5,7 @@
  * page lists the clinics this person works at.
  */
 import { useState } from "react";
+import { PasswordField } from "@/components/password-field";
 import { useRouter } from "next/navigation";
 import { createClient } from "@atlas/core/supabase/client";
 
@@ -29,7 +30,7 @@ export function TeamLogin() {
         <h1 className="mt-6 text-center text-[24px] font-semibold tracking-[-0.02em]">Sign in to your clinic</h1>
         <p className="mt-1.5 text-center text-[14px] text-sub">The same email and password as the front desk.</p>
         <input className="field mt-7" type="email" inputMode="email" autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className="field mt-3" type="password" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <PasswordField className="mt-3" autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
         <button type="submit" className="btn-ink mt-5" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
         <p className="mt-5 text-center text-[13px] leading-snug text-sub">No account yet? Ask your clinic manager to add you under Front desk → Team.</p>
