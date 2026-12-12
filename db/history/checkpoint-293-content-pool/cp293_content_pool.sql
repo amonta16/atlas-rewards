@@ -42,19 +42,8 @@ begin
   return null;
 end $$;
 
--- Manager (or Atlas admin) of a business.
-create or replace function public.manages_business(b_id uuid)
-returns boolean
-language sql stable security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from public.business_users
-     where user_id = auth.uid() and business_id = b_id and role in ('business_manager', 'agency_admin')
-  ) or public.is_agency_admin();
-$$;
-revoke all on function public.manages_business(uuid) from public, anon;
-grant execute on function public.manages_business(uuid) to authenticated, service_role;
+-- Managers: the existing public.manages_business(p_business_id) (business_manager of
+-- this business, or any agency_admin). Reused as is, not redefined.
 
 drop policy if exists content_pool_staff_read on storage.objects;
 drop policy if exists content_pool_staff_insert on storage.objects;
