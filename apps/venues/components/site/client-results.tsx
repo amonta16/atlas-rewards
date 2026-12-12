@@ -26,7 +26,7 @@ const PRODUCT_ICON: Record<ClientResult["products"][number], React.ReactNode> = 
 };
 
 function Wordmark({ r, on }: { r: ClientResult; on: boolean }) {
-  const tone = on ? "text-[var(--s-ink)]" : "text-[#9aa5b1]";
+  const tone = on ? "text-[var(--s-ink)]" : "text-[#64748B]";
   if (r.mark === "caps") return <span className={cn("whitespace-nowrap text-[16px] font-extrabold uppercase tracking-[0.1em] sm:text-[22px] sm:tracking-[0.12em]", tone)}>{r.client}</span>;
   if (r.mark === "serif") return <span className={cn("whitespace-nowrap font-[family-name:var(--font-site-display)] text-[18px] sm:text-[25px] sm:tracking-[0.02em]", tone)}>{r.client}</span>;
   if (r.mark === "script") return <span className={cn("whitespace-nowrap font-[family-name:var(--font-site-display)] text-[18px] italic sm:text-[25px]", tone)}>{r.client}</span>;

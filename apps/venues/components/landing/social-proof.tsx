@@ -37,7 +37,7 @@ export function SocialProof() {
             <Reveal key={s.l} delay={i * 70} className="lp-card p-5 text-center sm:p-6">
               <dd className="lp-gradient-text text-4xl font-semibold tabular-nums sm:text-5xl">{s.v}</dd>
               <dt className="mt-2 text-sm text-slate-700">{s.l}</dt>
-              <div className="mt-2 font-mono text-[10px] text-slate-400">{s.note}</div>
+              <div className="mt-2 font-mono text-[10px] text-slate-500">{s.note}</div>
             </Reveal>
           ))}
         </dl>
@@ -53,7 +53,7 @@ export function SocialProof() {
                   <div className="text-sm font-semibold text-[#14213d]">{t.n}</div>
                   <div className="text-xs text-slate-500">{t.c}</div>
                 </div>
-                <span className="ml-auto font-mono text-[10px] text-slate-400">[ TESTIMONIAL {t.slot} ]</span>
+                <span className="ml-auto font-mono text-[10px] text-slate-500">[ TESTIMONIAL {t.slot} ]</span>
               </footer>
             </Reveal>
           ))}

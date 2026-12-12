@@ -41,10 +41,11 @@ export function Footer() {
             { href: "/legal/privacy#choices", label: "Your privacy choices" },
             { href: "/legal/california", label: "California notice" },
             { href: "/legal/privacy", label: "Privacy" },
+            { href: "/legal/accessibility", label: "Accessibility" },
           ]}
         />
       </div>
-      <div className="lp-container mt-10 flex flex-col gap-2 border-t border-[#e3e9f0] pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+      <div className="lp-container mt-10 flex flex-col gap-2 border-t border-[#e3e9f0] pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <span>© {year} Atlas Engine. All rights reserved.</span>
         <span>Bakersfield, CA</span>
       </div>

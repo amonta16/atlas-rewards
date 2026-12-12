@@ -31,7 +31,7 @@ export function OwnerVideos() {
                 </span>
               </div>
               <p className="mt-3 text-[15px] font-semibold text-[#3A4A5C]">Owner video coming soon</p>
-              <p className="mt-1 text-[13.5px] text-[#6B7A8C]">A med spa owner on what changed after launch day.</p>
+              <p className="mt-1 text-[13.5px] text-[#5B6878]">A med spa owner on what changed after launch day.</p>
             </div>
           ))}
         </div>

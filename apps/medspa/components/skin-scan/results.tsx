@@ -194,19 +194,33 @@ function BeforeAfter({ before, after, state }: { before: string; after: string |
   };
   return (
     <div ref={box} className="relative mt-3 aspect-[3/4] touch-none select-none overflow-hidden rounded-[18px] bg-ink"
+      role={after ? "slider" : undefined}
+      tabIndex={after ? 0 : undefined}
+      aria-label={after ? "Compare your photo with the AI preview. Use the left and right arrow keys, or tap." : undefined}
+      aria-valuemin={after ? 0 : undefined}
+      aria-valuemax={after ? 100 : undefined}
+      aria-valuenow={after ? Math.round(pos) : undefined}
+      aria-valuetext={after ? `${Math.round(pos)}% your photo, ${100 - Math.round(pos)}% AI preview` : undefined}
+      onKeyDown={(e) => {
+        if (!after) return;
+        if (e.key === "ArrowLeft") { e.preventDefault(); setPos((p) => Math.max(0, p - 5)); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); setPos((p) => Math.min(100, p + 5)); }
+        else if (e.key === "Home") { e.preventDefault(); setPos(0); }
+        else if (e.key === "End") { e.preventDefault(); setPos(100); }
+      }}
       onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); move(e.clientX); }}
       onPointerMove={(e) => { if (e.buttons) move(e.clientX); }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={before} alt="Before" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+      <img src={before} alt="Your photo" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
       {after && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={after} alt="AI preview" className="absolute inset-0 h-full w-full object-cover" draggable={false}
+        <img src={after} alt="AI preview of your skin" className="absolute inset-0 h-full w-full object-cover" draggable={false}
           style={{ clipPath: `inset(0 0 0 ${pos}%)` }} />
       )}
       {state === "loading" && (
         <div className="absolute inset-0 grid place-items-center bg-black/35 backdrop-blur-[2px]">
           <div className="flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-[13.5px] font-semibold text-ink">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/20 border-t-ink" />Creating your preview…
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/20 border-t-ink" aria-hidden /><span role="status">Creating your preview…</span>
           </div>
         </div>
       )}

@@ -330,3 +330,17 @@ export function resolveNativeBusinessSlug(): string | null {
 
 /** Keys shared between /join (apex) and the business subdomains. */
 export const PREF_LAST_BUSINESS = "atlas-last-business-slug";
+
+/**
+ * Accessibility: the websites allow pinch-zoom (WCAG 1.4.4), but inside the
+ * native app shell iOS/Android webviews can get stuck zoomed in after a text
+ * field gets focus (CP-84). Only there, cap the viewport at 1x.
+ */
+export function lockNativeZoom(): void {
+  try {
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) return;
+    const c = meta.getAttribute("content") || "";
+    if (!/maximum-scale/.test(c)) meta.setAttribute("content", c + ", maximum-scale=1, user-scalable=no");
+  } catch { /* no-op */ }
+}
