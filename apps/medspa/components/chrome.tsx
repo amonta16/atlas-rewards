@@ -84,7 +84,7 @@ export function SubBar({ slug, title, fallback }: { slug: string; title: string;
 export function Wordmark({ name, logoUrl, size = "md", invert }: { name: string; logoUrl: string | null; size?: "sm" | "md" | "lg"; invert?: boolean }) {
   if (logoUrl) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={logoUrl} alt={name} className={size === "lg" ? "h-14 w-auto max-w-[240px] object-contain" : size === "sm" ? "h-6 w-auto max-w-[130px] object-contain" : "h-9 w-auto max-w-[150px] object-contain"} />;
+    return <img src={logoUrl} alt={name} className={size === "lg" ? "mx-auto h-14 w-auto max-w-[240px] object-contain" : size === "sm" ? "h-6 w-auto max-w-[130px] object-contain" : "h-9 w-auto max-w-[150px] object-contain"} />;
   }
   return (
     <span className={`font-bold uppercase ${size === "lg" ? "text-[30px] tracking-[0.22em]" : size === "sm" ? "text-[11.5px] tracking-[0.2em]" : "text-[17px] tracking-[0.2em]"} ${invert ? "text-white" : "text-ink"}`}>
