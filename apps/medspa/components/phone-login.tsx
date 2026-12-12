@@ -21,6 +21,9 @@ import { Wordmark } from "./chrome";
 type Step = "phone" | "code" | "name" | "email";
 const RESEND_SECONDS = 60; // Supabase allows one code per number per minute.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Set on this device after any sign-in. Without it the email door opens on "Create your account":
+ *  someone who just scanned the clinic's QR code is almost always new. */
+const HAS_ACCOUNT_KEY = "atlas:has-account";
 
 export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn }: { slug: string; clinicName: string; logoUrl: string | null; next: string; demo: boolean; textOn: boolean }) {
   const router = useRouter();
@@ -38,6 +41,10 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn }: { 
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
   const e164 = `+1${digits}`;
+
+  useEffect(() => {
+    try { if (!localStorage.getItem(HAS_ACCOUNT_KEY)) setIsNew(true); } catch { /* private mode: keep Log in */ }
+  }, []);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -101,6 +108,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn }: { 
   }
 
   function done() {
+    try { localStorage.setItem(HAS_ACCOUNT_KEY, "1"); } catch { /* fine */ }
     markSignedIn(slug);
     router.replace(next);
     router.refresh();
