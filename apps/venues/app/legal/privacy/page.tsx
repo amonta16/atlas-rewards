@@ -22,12 +22,12 @@ export default function PrivacyPage() {
   return (
     <article className="prose prose-zinc max-w-none">
       <h1 className="text-3xl font-extrabold tracking-tight">Privacy Policy</h1>
-      <p className="text-sm text-zinc-500">Last updated: November 24, 2026</p>
+      <p className="text-sm text-zinc-500">Last updated: December 12, 2026</p>
 
       <p className="mt-4 leading-relaxed">
         Atlas Engine (&quot;Atlas,&quot; &quot;we,&quot; &quot;us&quot;) makes branded apps for local businesses: rewards
         apps for venues, and patient apps and a front desk for med spas. This policy covers those apps (including{" "}
-        <em>med.atlas-engine.app</em>, the <strong>MedSpa App</strong> on Google Play, and each business&apos;s own
+        <em>med.atlas-engine.app</em>, the <strong>MedSpa App</strong> on the App Store and Google Play, and each business&apos;s own
         app), our website and sign-up pages at{" "}
         <em>atlas-engine.app</em>, and the instant app previews we build for businesses. It explains what we collect, how
         we use it, and your choices.
@@ -48,6 +48,13 @@ export default function PrivacyPage() {
           <strong>Account info</strong>: name, phone number, email and date of birth (if the business asks). When you
           sign up with your phone, we also ask for your email so the business can send your receipts, rewards and
           offers.
+        </li>
+        <li>
+          <strong>Sign in with Apple or Google (optional)</strong>: if you choose it, Apple or Google shares only your
+          name, email address and an account identifier with us (and, from Google, your profile picture link, which we
+          don&apos;t use). We use them only to create and sign you in to your account and to send your receipts and
+          rewards. We don&apos;t get your password, contacts or anything else from those accounts, and we never sell
+          this data, use it for ads, or share it except with the business whose app you joined.
         </li>
         <li><strong>Rewards activity</strong>: visits and check-ins, points, rewards and offers, referrals, reviews you submit.</li>
         <li>
@@ -134,7 +141,7 @@ export default function PrivacyPage() {
         <li>Supabase (database, sign-in) and Vercel (hosting).</li>
         <li>Stripe (payments; Klarna and Affirm if you choose pay-over-time, under their own terms).</li>
         <li>Twilio (text messages) and Resend (email).</li>
-        <li>Google (Firebase push notifications, Calendar and Meet for booked calls, Maps on clinic pages, public business listings, web fonts) and Apple (push notifications).</li>
+        <li>Google (Sign in with Google, Firebase push notifications, Calendar and Meet for booked calls, Maps on clinic pages, public business listings, web fonts) and Apple (Sign in with Apple, push notifications).</li>
         <li>Perfect Corp. / YouCam (AI skin analysis and previews; see the <a href="/legal/ai-skin-scan" className="underline">notice</a>).</li>
         <li>Anthropic (reads a business&apos;s public website to build its app preview; no customer or patient data).</li>
         <li>Meta (only if we run ads for Atlas; see section 6).</li>
