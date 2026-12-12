@@ -142,7 +142,7 @@ function StreakDemo() {
               key={i}
               className={cn(
                 "grid h-11 place-items-center rounded-lg border text-xs font-semibold transition-all duration-300",
-                done ? "border-[#7dd3fc] bg-[#dff3fb] text-[#0e7490]" : "border-[#e8dfd1] bg-white text-slate-400",
+                done ? "border-[#7dd3fc] bg-[#dff3fb] text-[#0e7490]" : "border-[#e8dfd1] bg-white text-slate-500",
                 milestone && done && "lp-pop border-[#7dd3fc] bg-[#dff3fb] text-[#0e7490]",
               )}
               style={{ transitionDelay: `${i * 40}ms` }}

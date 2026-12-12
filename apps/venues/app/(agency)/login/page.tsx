@@ -179,7 +179,7 @@ function LoginForm() {
         <Mail className="h-4 w-4" />
         {linkSending ? "Sending…" : "Email me a sign-in link"}
       </button>
-      <p className="mt-3 text-center text-xs leading-snug text-[#6B7A8C]">
+      <p className="mt-3 text-center text-xs leading-snug text-[#5B6878]">
         Forgot your password, or joined from an invite? Enter your email and we&apos;ll send a one-time link.
       </p>
     </div>

@@ -196,7 +196,7 @@ export function LiveApp({
           </div>
 
           {/* Body */}
-          <div ref={bodyRef} className="relative flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div ref={bodyRef} tabIndex={0} role="group" aria-label="Demo app screen" className="relative flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div key={tab} className="la-fade pb-6">
               {tab === "home" && (
                 <HomeTab
@@ -216,18 +216,18 @@ export function LiveApp({
           </div>
 
           {/* Tab bar */}
-          <nav className="relative z-20 flex shrink-0 items-stretch justify-around border-t border-zinc-200 bg-white px-1 pb-4 pt-1.5" aria-label="App tabs (demo)">
+          <div role="group" className="relative z-20 flex shrink-0 items-stretch justify-around border-t border-zinc-200 bg-white px-1 pb-4 pt-1.5" aria-label="App tabs (demo)">
             {TABS.map(({ id, label, icon: I }) => {
               const on = tab === id;
               return (
                 <button key={id} type="button" onClick={() => go(id)} aria-current={on ? "page" : undefined}
                   className="flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 transition-transform active:scale-95">
-                  <I className="h-[20px] w-[20px]" style={{ color: on ? brand.primary : "#9ca3af" }} aria-hidden />
-                  <span className="text-[10px] font-semibold" style={{ color: on ? brand.primary : "#9ca3af" }}>{label}</span>
+                  <I className="h-[20px] w-[20px]" style={{ color: on ? brand.primary : "#6b7280" }} aria-hidden />
+                  <span className="text-[10px] font-semibold" style={{ color: on ? brand.primary : "#6b7280" }}>{label}</span>
                 </button>
               );
             })}
-          </nav>
+          </div>
           <span className="pointer-events-none absolute bottom-1.5 left-1/2 z-30 h-1 w-28 -translate-x-1/2 rounded-full bg-zinc-900/80" aria-hidden />
 
           {/* Toast */}
@@ -363,7 +363,7 @@ function HomeTab({
 
       {/* This week */}
       <SectionTitle>This week</SectionTitle>
-      <div className="flex gap-2.5 overflow-x-auto px-3.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div tabIndex={0} role="group" aria-label="This week" className="flex gap-2.5 overflow-x-auto px-3.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <Special brand={brand} kicker={offer.kicker ?? "Tuesday"} title={offer.title} sub={offer.sub} tone="primary" />
         <Special brand={brand} kicker="Your month" title="Birthday bonus" sub={`+${POINTS.birthday} pts + a gift`} tone="accent" />
         <Special brand={brand} kicker="Bring a friend" title="Referral" sub={`+${POINTS.referral} pts each`} tone="soft" />

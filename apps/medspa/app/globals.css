@@ -42,7 +42,7 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 :root {
   --ms-p: var(--p);
   --ms-ink: #171B26;
-  --ms-sub: #6E7380;
+  --ms-sub: #5F6470;
   --ms-line: #E6E8EA;
 }
 @keyframes ms-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -105,4 +105,61 @@ html[data-glide-still]::view-transition-old(root), html[data-glide-still]::view-
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 150ms !important; }
   html[data-glide]::view-transition-new(root), html[data-glide]::view-transition-new(glide-sheet) { animation-name: glide-fade-in !important; }
   html[data-glide]::view-transition-old(root), html[data-glide]::view-transition-old(glide-sheet) { animation-name: glide-fade-out !important; }
+}
+
+/* ===== Accessibility baseline (WCAG 2.2 AA) =====
+   Applies to every page. Keep these when restyling. */
+
+/* 1. No iOS auto-zoom on focus: text fields are 16px+ on touch screens
+      (pinch-zoom is allowed, see app/layout.tsx viewport). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea { font-size: max(16px, 1em) !important; }
+}
+
+/* 2. Keyboard users always see where they are (only shows for keyboard focus). */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="link"]:focus-visible,
+[role="slider"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+input[type="range"]:focus-visible {
+  outline: 2px solid #1d4ed8 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px #ffffff !important;
+}
+
+/* 3. "Skip to content" link: hidden until a keyboard user tabs to it. */
+.skip-link {
+  position: fixed; left: 12px; top: -60px; z-index: 2147483647;
+  padding: 10px 16px; border-radius: 10px;
+  background: #0b1220; color: #ffffff; font-weight: 700; font-size: 15px;
+  text-decoration: none; transition: top .15s;
+}
+.skip-link:focus { top: 12px; }
+
+/* 4. Visually hidden, still read by screen readers. */
+.sr-only-a11y {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* 5. Reduced motion: anyone who asks their phone/computer for less motion
+      gets near-instant CSS animations and no smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -85,7 +85,7 @@ function LoopRow({ label, visits, tone, note }: { label: string; visits: number[
           />
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-12 gap-1.5 text-center font-mono text-[9px] text-slate-400" aria-hidden>
+      <div className="mt-1 grid grid-cols-12 gap-1.5 text-center font-mono text-[9px] text-slate-500" aria-hidden>
         {["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map((m, i) => (
           <span key={i}>{m}</span>
         ))}

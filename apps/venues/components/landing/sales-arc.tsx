@@ -55,11 +55,11 @@ function Card({ p, compact = false }: { p: Ping; compact?: boolean }) {
       <img src={`/landing/pings/${p.img}.webp`} alt="" width={96} height={96} loading="lazy" decoding="async" className={`shrink-0 rounded-[10px] object-cover ring-1 ring-black/5 ${compact ? "h-9 w-9" : "h-10 w-10"}`} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-[10.5px] font-semibold" style={{ color: SENDER.color }}>{SENDER.name} <span className="font-medium text-[#6B7A8C]">· now</span></span>
+          <span className="truncate text-[10.5px] font-semibold" style={{ color: SENDER.color }}>{SENDER.name} <span className="font-medium text-[#5B6878]">· now</span></span>
           <span className="shrink-0 text-[13px] font-semibold leading-tight text-[#0E7A4F]">+{p.amount}</span>
         </span>
         <span className="block truncate text-[13px] font-semibold leading-tight text-[#0B1B2B]">{p.item}</span>
-        <span className="block text-[11px] leading-snug text-[#6B7A8C]">Paid in the app</span>
+        <span className="block text-[11px] leading-snug text-[#5B6878]">Paid in the app</span>
       </span>
     </div>
   );

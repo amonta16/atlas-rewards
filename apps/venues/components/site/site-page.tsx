@@ -309,7 +309,7 @@ export function Compare() {
               <OceanBackground tint={false} className="opacity-40 mix-blend-screen" />
             </div>
             <div role="row" className="contents">
-              <div role="columnheader" className="row-start-1 col-start-1 p-6" />
+              <div role="columnheader" className="row-start-1 col-start-1 p-6"><span className="sr-only-a11y">Feature</span></div>
               <div role="columnheader" className="relative z-10 row-start-1 col-start-2 flex items-center gap-2.5 p-6 pt-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/landing/atlas-icon-white.png" alt="" className="h-6 w-auto" />
@@ -481,7 +481,7 @@ function Footer() {
         </div>
         <FooterCol title="Product" links={[["#product", "What it does"], ["#desk", "Front desk"], ["#reviews", "Reviews"], ["/support", "Help"]]} />
         <FooterCol title="Also from Atlas" links={[["/venues", "For entertainment venues"], ["/medspa/app", "See your app free"], [IOS_APP_URL, "AE Rewards on the App Store"]]} />
-        <FooterCol title="Company" links={[["/login", "Log in"], ["/support", "Support"], ["/legal/privacy", "Privacy"], ["/legal/terms", "Terms"], ["/legal/privacy#choices", "Your privacy choices"], ["/legal/california", "California notice"], ["/legal/health-data", "Consumer health data"]]} />
+        <FooterCol title="Company" links={[["/login", "Log in"], ["/support", "Support"], ["/legal/privacy", "Privacy"], ["/legal/terms", "Terms"], ["/legal/privacy#choices", "Your privacy choices"], ["/legal/california", "California notice"], ["/legal/health-data", "Consumer health data"], ["/legal/accessibility", "Accessibility"]]} />
       </div>
       <div className="s-wrap mt-12 flex flex-col justify-between gap-3 border-t border-[var(--s-line)] pt-6 text-[13px] sm:flex-row"><span>© {new Date().getFullYear()} Atlas Engine. All rights reserved.</span><span>Bakersfield · Morro Bay, California</span></div>
     </footer>

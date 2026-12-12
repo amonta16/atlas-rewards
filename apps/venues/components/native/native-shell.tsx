@@ -17,6 +17,7 @@ import {
   isNative, getAppBuild, prefSet, onAppUrlOpen, PREF_LAST_BUSINESS,
   registerNativePush, onPushTap, nativePlatform, checkNativePushPermission,
   resolveNativeBusinessSlug, setPushTarget, peekPushTarget, clearPushTarget,
+  lockNativeZoom,
 } from "@/lib/native";
 
 /**
@@ -44,6 +45,7 @@ export function NativeShell() {
 
   useEffect(() => {
     if (!isNative()) return;
+    lockNativeZoom();
 
     // CP-223: notification taps. Registered on EVERY page (incl. the /join
     // boot screen a cold start opens on), once per webview.

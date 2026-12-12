@@ -19,7 +19,7 @@ import { CALL_MINUTES, COMMON_TZS, HOST_TZ, dayKey, getAvailableSlots, tzLabel, 
  */
 const INDUSTRIES = ["Arcade / family fun center", "Batting cages / sports", "Go-karts / mini golf", "Trampoline park / bowling", "Med spa", "Restaurant / cafe", "Other"];
 const field =
-  "lp-focus h-11 w-full rounded-lg border border-[#e8dfd1] bg-white px-3.5 text-[15px] text-[#14213d] placeholder:text-slate-400 focus:border-[#1f5f8b]/60";
+  "lp-focus h-11 w-full rounded-lg border border-[#e8dfd1] bg-white px-3.5 text-[15px] text-[#14213d] placeholder:text-slate-500 focus:border-[#1f5f8b]/60";
 
 type Step = "date" | "time" | "details" | "done";
 
@@ -194,7 +194,7 @@ export function BookingCalendar({
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-medium uppercase tracking-wider text-slate-400" aria-hidden>
+            <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-medium uppercase tracking-wider text-slate-500" aria-hidden>
               {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <span key={i}>{d}</span>)}
             </div>
             <div className="mt-1 grid grid-cols-7 gap-1" role="grid" aria-label="Choose a date">
@@ -270,7 +270,7 @@ export function BookingCalendar({
                 {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
               </select>
             </label>
-            <label className="grid gap-1.5 text-sm sm:col-span-2"><span className="text-slate-700">Anything we should know? <span className="text-slate-400">(optional)</span></span><textarea name="notes" rows={2} className={cn(field, "h-auto py-2.5")} placeholder="e.g. two locations, already on Square" /></label>
+            <label className="grid gap-1.5 text-sm sm:col-span-2"><span className="text-slate-700">Anything we should know? <span className="text-slate-500">(optional)</span></span><textarea name="notes" rows={2} className={cn(field, "h-auto py-2.5")} placeholder="e.g. two locations, already on Square" /></label>
             <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
             {error && <p role="alert" className="col-span-full text-sm text-rose-600">{error}</p>}
             <div className="col-span-full flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

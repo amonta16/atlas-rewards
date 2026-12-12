@@ -171,7 +171,7 @@ export function MedspaQuiz({
         <div className="mb-6">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-[#1f5f8b]">
             <span>{done ? (view === "book" ? "Last step" : "Your results") : `Question ${step + 1} of ${STEPS.length}`}</span>
-            <span className="tabular-nums text-slate-400">{progress}%</span>
+            <span className="tabular-nums text-slate-500">{progress}%</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e6f1f8]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-label="Quiz progress">
             <div className="h-full rounded-full bg-gradient-to-r from-[#1f5f8b] to-[#38bdf8] transition-[width] duration-500 ease-out" style={{ width: `${progress}%` }} />
@@ -218,7 +218,7 @@ export function MedspaQuiz({
                 onChange={(e) => { touch(); setName(e.target.value.slice(0, 40)); }}
                 placeholder="e.g. Luma Aesthetics"
                 autoComplete="organization"
-                className="lp-focus h-14 w-full rounded-xl border-2 border-[#e3e9f0] bg-white px-4 text-lg text-[#14213d] placeholder:text-slate-400 focus:border-[#1f5f8b]/60"
+                className="lp-focus h-14 w-full rounded-xl border-2 border-[#e3e9f0] bg-white px-4 text-lg text-[#14213d] placeholder:text-slate-500 focus:border-[#1f5f8b]/60"
               />
               <div className="mt-5 flex items-center gap-4">
                 <button type="submit" className="lp-focus inline-flex h-12 items-center gap-2 rounded-xl bg-[#14213d] px-6 font-semibold text-white hover:bg-[#1f2f55]">

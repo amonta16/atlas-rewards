@@ -477,7 +477,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                     id="pv-search" type="text" role="combobox" aria-expanded={suggestions.length > 0} aria-controls={listId} aria-autocomplete="list"
                     aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined} autoComplete="off" autoFocus enterKeyHint="search"
                     placeholder="Your med spa's name" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey}
-                    className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-[#0B1B2B] placeholder:text-[#6B7A8C] focus:outline-none"
+                    className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-[#0B1B2B] placeholder:text-[#5B6878] focus:outline-none"
                   />
                   {searching && <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#0B5FD6]" aria-label="Searching" />}
                   <button type="button"
@@ -495,7 +495,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#0B5FD6]" aria-hidden />
                         <span className="min-w-0">
                           <span className="block truncate text-[15.5px] font-semibold text-[#0B1B2B]">{s.main}</span>
-                          <span className="block truncate text-[13.5px] text-[#6B7A8C]">{s.secondary}</span>
+                          <span className="block truncate text-[13.5px] text-[#5B6878]">{s.secondary}</span>
                         </span>
                       </button>
                     </li>
@@ -515,7 +515,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                       className="h-12 min-w-0 flex-1 rounded-xl border border-[#0B1B2B]/12 px-3.5 text-[16px] text-[#0B1B2B] placeholder:text-[#8A97A8] focus:border-[#0B5FD6] focus:outline-none focus:ring-4 focus:ring-[#0B5FD6]/15" />
                     <button type="submit" className="s-btn s-btn-primary s-focus !h-12 shrink-0 !px-4 !text-[15px]">Build my app<ArrowRight className="h-4 w-4" aria-hidden /></button>
                   </div>
-                  <p className="mt-2 text-[12.5px] text-[#6B7A8C]">We use the spa name you typed above{query.trim() ? <> (<b className="text-[#0B1B2B]">{query.trim()}</b>)</> : null}.</p>
+                  <p className="mt-2 text-[12.5px] text-[#5B6878]">We use the spa name you typed above{query.trim() ? <> (<b className="text-[#0B1B2B]">{query.trim()}</b>)</> : null}.</p>
                   {manualErr && <p role="alert" className="mt-2 text-[13.5px] font-medium text-red-700">{manualErr}</p>}
                 </form>
               ) : (
@@ -544,7 +544,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
             <figure className="s-rise relative z-[1] mx-auto -mt-24 w-full max-w-[920px] rounded-[28px] bg-white px-3 pb-3 pt-4 shadow-[0_40px_90px_-40px_rgba(2,20,70,.55)] ring-1 ring-black/5 sm:-mt-32" style={{ ["--d" as string]: ".36s" }}>
               {/* CP-265: no guarantee here, the page's only job is the search box; it's on the preview page. */}
               <div className="relative"><TrioVideo /><PhoneToasts /></div>
-              <figcaption className="mt-1 text-[13px] text-[#6B7A8C]">Real med spa apps. Each one built from the spa&apos;s own website.</figcaption>
+              <figcaption className="mt-1 text-[13px] text-[#5B6878]">Real med spa apps. Each one built from the spa&apos;s own website.</figcaption>
             </figure>
           </div>
         </section>
@@ -563,7 +563,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
         <JudgeReactions />
         {/* CP-259: the fine print, at the very bottom instead of under the phones (room for the sticky bar below it) */}
         <footer className="border-t border-[#0B1B2B]/8 bg-white pb-28 pt-8">
-          <p className="s-wrap mx-auto max-w-[40rem] text-center text-[12.5px] leading-relaxed text-[#6B7A8C]">
+          <p className="s-wrap mx-auto max-w-[40rem] text-center text-[12.5px] leading-relaxed text-[#5B6878]">
             No form first: your app opens as soon as it&apos;s built. Text messages only if you ask for one
             (&ldquo;Text me my app&rdquo; on your preview), and you can reply STOP any time.{" "}
             <a href={SMS_CONSENT_PAGE} className="underline">SMS consent</a> · <a href={SMS_TERMS_URL} className="underline">Terms</a> · <a href={SMS_PRIVACY_URL} className="underline">Privacy Policy</a>
@@ -618,7 +618,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
               <span className="grid h-[52px] shrink-0 place-items-center rounded-2xl border border-[#0B1B2B]/12 bg-[#F6F9FD] px-4 text-[16px] text-[#0B1B2B]">US +1</span>
               <input id="pv-mobile" name="mobile_phone" className={field} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(555) 555-0123" aria-describedby="pv-sms-note" value={contact.phone} onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))} />
             </div>
-            <p id="pv-sms-note" className="text-[12.5px] text-[#6B7A8C]">We only text this number if you tick a box below. Both are optional.</p>
+            <p id="pv-sms-note" className="text-[12.5px] text-[#5B6878]">We only text this number if you tick a box below. Both are optional.</p>
             <label className="flex items-start gap-3 text-[12.5px] leading-snug text-[#3A4A5C]">
               <input type="checkbox" name="sms_consent" aria-describedby="pv-sms-note" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" checked={contact.consent} onChange={(e) => setContact((c) => ({ ...c, consent: e.target.checked }))} />
               <span>{SMS_INFO_CONSENT_TEXT}</span>
@@ -627,7 +627,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
               <input type="checkbox" name="sms_marketing_consent" aria-describedby="pv-sms-note" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" checked={contact.marketing} onChange={(e) => setContact((c) => ({ ...c, marketing: e.target.checked }))} />
               <span>{SMS_MARKETING_CONSENT_TEXT}</span>
             </label>
-            <p className="pl-7 text-[12.5px] text-[#6B7A8C]"><a href={SMS_TERMS_URL} target="_blank" className="underline">Terms</a> · <a href={SMS_PRIVACY_URL} target="_blank" className="underline">Privacy Policy</a></p>
+            <p className="pl-7 text-[12.5px] text-[#5B6878]"><a href={SMS_TERMS_URL} target="_blank" className="underline">Terms</a> · <a href={SMS_PRIVACY_URL} target="_blank" className="underline">Privacy Policy</a></p>
           </fieldset>
         </form>
       </StepShell>
@@ -694,7 +694,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
               <div key={g.id} className="overflow-hidden rounded-2xl border border-[#0B1B2B]/10 bg-white">
                 <button type="button" onClick={() => setOpenGroup(open ? null : g.id)} aria-expanded={open} className="flex h-[60px] w-full items-center justify-between px-5 text-left">
                   <span className="text-[17px] font-semibold text-[#0B1B2B]">{g.label}{count > 0 && <span className="ml-2 rounded-full bg-[#E6F1FF] px-2 py-0.5 text-[12px] font-bold text-[#0B5FD6]">{count}</span>}</span>
-                  <ChevronDown className={`h-5 w-5 text-[#6B7A8C] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                  <ChevronDown className={`h-5 w-5 text-[#5B6878] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
                 </button>
                 {open && (
                   <div className="border-t border-[#0B1B2B]/8 px-3 py-2">
@@ -705,7 +705,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                           <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#0B5FD6]" checked={on} onChange={() => toggle(offered, setOffered, i.id)} />
                           <span>
                             <span className="block text-[16px] text-[#0B1B2B]">{i.label}</span>
-                            {i.hint && <span className="block text-[13.5px] text-[#6B7A8C]">{i.hint}</span>}
+                            {i.hint && <span className="block text-[13.5px] text-[#5B6878]">{i.hint}</span>}
                           </span>
                         </label>
                       );
