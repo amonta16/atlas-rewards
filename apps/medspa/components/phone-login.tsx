@@ -84,7 +84,12 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn }: { 
     }
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (user) await supabase.from("profiles").upsert({ id: user.id, full_name: full, phone: e164, email: address });
+    if (user) {
+      await supabase.from("profiles").upsert({ id: user.id, full_name: full, email: address });
+      // Separate write: if this number is already saved on another account (PHONE_IN_USE),
+      // only the phone is skipped; the name and email above still save. (CP-297)
+      await supabase.from("profiles").update({ phone: e164 }).eq("id", user.id);
+    }
     done();
   }
 
