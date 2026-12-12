@@ -5,7 +5,7 @@ import { HubHome } from "@/components/team/hub";
 export const metadata: Metadata = { title: "Atlas Team demo", robots: { index: false, follow: false } };
 export const viewport: Viewport = { themeColor: "#F4F5F7" };
 
-const TABS = ["chats", "clinics", "launches"] as const;
+const TABS = ["chats", "clinics"] as const;
 
 export default function TeamDemo({ searchParams }: { searchParams: { as?: string; tab?: string } }) {
   const tab = TABS.find((t) => t === searchParams.tab) ?? "chats";

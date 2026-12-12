@@ -6,8 +6,9 @@ import { HubHome } from "@/components/team/hub";
 
 /**
  * CP-293 · Atlas Team: the staff app's front door (native/team-shell loads this page).
- * CP-294 · it is now the hub: Atlas sees Chats / Clinics / Launches across every client;
- * a clinic's team sees its group chat with Atlas, its launch checklist and its front desk.
+ * CP-294 · it is now the hub: Atlas sees Chats / Clinics across every client; a clinic's
+ * team sees its group chat with Atlas, its content pool and its front desk.
+ * CP-295 · onboarding steps moved to the admin dashboard (/agency/onboarding).
  *
  * Signed out → staff sign-in. Clinic staff with one clinic open that clinic directly
  * (?pick=1 always shows the list).
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#F4F5F7" };
 
-const TABS = ["chats", "clinics", "launches"] as const;
+const TABS = ["chats", "clinics"] as const;
 
 export default async function Team({ searchParams }: { searchParams: { pick?: string; tab?: string } }) {
   const user = await getCachedUser().catch(() => null);

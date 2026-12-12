@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Palette, Settings, ChevronsLeft, HelpCircle, LogOut, Shield, Radar, BarChart3, Rocket, Wallet, Smartphone, Filter, TrendingUp, Star, Send } from "lucide-react";
+import { LayoutGrid, Palette, Settings, ChevronsLeft, HelpCircle, LogOut, Shield, Radar, BarChart3, Rocket, Wallet, Smartphone, Filter, TrendingUp, Star, Send, ClipboardCheck } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,9 @@ type NavItem = { href: string; label: string; icon: React.ReactNode; adminOnly?:
 
 const NAV: NavItem[] = [
   { href: "/agency",              label: "My Apps",     icon: <LayoutGrid className="h-4 w-4" /> },
+  // CP-295: new clients from paid to live — steps, procedures, booking the onboarding call for
+  // them, owner invite links. Admins and VAs (onboarding is VA work too); the page checks.
+  { href: "/agency/onboarding",   label: "Onboarding",  icon: <ClipboardCheck className="h-4 w-4" />, badge: "New" },
   // CP-111: Founder Headquarters — meetings, field-sales calendar, action
   // items, door-to-door scorecard. adminOnly here is cosmetic; the page
   // enforces the agency_admin check server-side.

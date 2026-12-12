@@ -1,17 +1,22 @@
 "use client";
 /**
  * CP-294 · Atlas Team hub screens (phone first). Soft med spa look: near-white page, white
- * cards, ink buttons, sage for done, warm sand for "waiting", rose for "at risk".
+ * cards, ink buttons, sage for good, warm sand for "waiting", rose for "at risk".
  *
- *  HubHome    Atlas: Chats / Clinics / Launches tabs. Clinic staff: their clinic(s).
- *  HubClinic  one clinic: group chat (Atlas can add internal notes) + launch checklist.
+ *  HubHome    Atlas: Chats / Clinics tabs. Clinic staff: their clinic(s).
+ *  HubClinic  one clinic: group chat (Atlas can add internal notes) + the content pool.
+ *
+ * CP-295 · onboarding left the app. The checklist, call booking and procedures live in the
+ * admin dashboard (atlas-engine.app/agency/onboarding); here a clinic that isn't live yet
+ * only wears an "Onboarding" tag.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { IcBack, IcChat, IcCheck, IcClose, IcLock, IcOut, IcPeople, IcPlus, IcSearch, IcSpark } from "../icons";
+import { IcBack, IcChat, IcFilm, IcLock, IcOut, IcPeople, IcSearch } from "../icons";
+import { ContentView } from "../desk/content-view";
 import {
-  ago, demoHubApi, health, healthTone, isLive, liveHubApi, looksLikePassword, nextStep, progress, stageOf, STAGES, waitingOnAtlas,
-  type Addable, type HubApi, type HubClinic, type HubHome, type HubMsg, type StepState,
+  ago, demoHubApi, health, healthTone, isLive, liveHubApi, looksLikePassword, progress, stageOf, waitingOnAtlas,
+  type HubApi, type HubClinic, type HubHome, type HubMsg,
 } from "@/lib/team-hub";
 
 export type HubMode = { demo: false } | { demo: true; asClinic: boolean };
@@ -29,6 +34,8 @@ const TONE = {
   risk: "bg-[#F7E5E1] text-[#A24A3B]",
 } as const;
 const card = "rounded-[22px] bg-white shadow-soft";
+/** Past the launch steps (live, or in its first 30 days)? Before that the clinic is onboarding. */
+const liveNow = (c: HubClinic) => isLive(stageOf(progress(c)));
 
 function Icon({ c, size = 44 }: { c: { name: string; icon_url: string | null }; size?: number }) {
   const s = { width: size, height: size };
@@ -36,10 +43,6 @@ function Icon({ c, size = 44 }: { c: { name: string; icon_url: string | null }; 
   if (c.icon_url) return <img src={c.icon_url} alt="" style={s} className="shrink-0 rounded-[13px] object-cover ring-1 ring-line" />;
   const ini = c.name.split(" ").filter((w) => /\w/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return <span style={s} className="grid shrink-0 place-items-center rounded-[13px] bg-[#EDE6DF] text-[14px] font-semibold text-[#6B5B4E]">{ini}</span>;
-}
-
-function Bar({ value, tone = "bg-ink" }: { value: number; tone?: string }) {
-  return <span className="block h-[6px] overflow-hidden rounded-full bg-[#ECEDEF]"><span className={`block h-full rounded-full ${tone}`} style={{ width: `${Math.round(value * 100)}%` }} /></span>;
 }
 
 function Badge({ n, light = false }: { n: number; light?: boolean }) {
@@ -72,13 +75,12 @@ function DemoNote({ mode }: { mode: HubMode }) {
 }
 
 /* ────────────────────────────────────────── HOME ────────────────────────────────────────── */
-type Tab = "chats" | "clinics" | "launches";
+type Tab = "chats" | "clinics";
 
 export function HubHome({ mode, initialTab = "chats" }: { mode: HubMode; initialTab?: Tab }) {
   const api = useApi(mode);
   const { home, error, load } = useHome(api);
   const [tab, setTabState] = useState<Tab>(initialTab);
-  const [adding, setAdding] = useState(false);
   const setTab = (t: Tab) => {
     setTabState(t);
     const u = new URL(window.location.href); u.searchParams.set("tab", t); window.history.replaceState(null, "", u);
@@ -101,24 +103,20 @@ export function HubHome({ mode, initialTab = "chats" }: { mode: HubMode; initial
         <header className="mb-4 flex items-end gap-3 px-1">
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px] text-sub">{hello}, {home.name.split(" ")[0]}</p>
-            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em]">{tab === "chats" ? "Chats" : tab === "clinics" ? "Clinics" : "Launches"}</h1>
+            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.03em]">{tab === "chats" ? "Chats" : "Clinics"}</h1>
           </div>
-          {tab === "clinics" && (
-            <button onClick={() => setAdding(true)} className="flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-semibold text-white"><IcPlus className="h-4 w-4" strokeWidth={2.2} />Add</button>
-          )}
-          {!mode.demo && tab !== "clinics" && (
+          {!mode.demo && (
             <a href="/auth/signout?next=/team" className="grid h-10 w-10 place-items-center rounded-full bg-white text-sub shadow-soft" aria-label="Sign out"><IcOut className="h-[18px] w-[18px]" /></a>
           )}
         </header>
 
         {tab === "chats" && <Chats mode={mode} clinics={home.clinics} />}
         {tab === "clinics" && <Clinics mode={mode} clinics={home.clinics} />}
-        {tab === "launches" && <Launches mode={mode} clinics={home.clinics} />}
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Hub">
-        <div className="mx-auto grid max-w-[520px] grid-cols-3">
-          {([["chats", "Chats", IcChat, unread], ["clinics", "Clinics", IcPeople, 0], ["launches", "Launches", IcSpark, 0]] as const).map(([k, label, Ic, n]) => (
+        <div className="mx-auto grid max-w-[520px] grid-cols-2">
+          {([["chats", "Chats", IcChat, unread], ["clinics", "Clinics", IcPeople, 0]] as const).map(([k, label, Ic, n]) => (
             <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined}
               className={`relative flex h-[60px] flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold ${tab === k ? "text-ink" : "text-faint"}`}>
               <Ic className="h-[23px] w-[23px]" strokeWidth={tab === k ? 2 : 1.7} />{label}
@@ -128,7 +126,6 @@ export function HubHome({ mode, initialTab = "chats" }: { mode: HubMode; initial
         </div>
       </nav>
 
-      {adding && <AddSheet api={api} onClose={() => setAdding(false)} onAdded={() => { setAdding(false); load(); }} />}
     </div>
   );
 }
@@ -147,7 +144,7 @@ function Chats({ mode, clinics }: { mode: HubMode; clinics: HubClinic[] }) {
     .filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => (b.last_at ?? "").localeCompare(a.last_at ?? ""));
   const waiting = clinics.filter(waitingOnAtlas).length;
-  if (!clinics.length) return <Empty title="No clinics yet" body="Add a clinic under Clinics and its group chat shows up here." />;
+  if (!clinics.length) return <Empty title="No clinics yet" body="Clients added in the admin dashboard show up here with their group chat." />;
   return (
     <>
       <label className="relative mb-3 block">
@@ -181,24 +178,23 @@ function Chats({ mode, clinics }: { mode: HubMode; clinics: HubClinic[] }) {
 }
 
 function Clinics({ mode, clinics }: { mode: HubMode; clinics: HubClinic[] }) {
-  const rows = clinics.filter((c) => c.is_client).map((c) => { const st = progress(c); return { c, st, stage: stageOf(st), h: health(c) }; });
-  const risk = rows.filter((r) => isLive(r.stage) && healthTone(r.h.score) === "risk").length;
-  const launching = rows.filter((r) => r.stage !== "Active").length;
+  const rows = clinics.filter((c) => c.is_client).map((c) => ({ c, live: liveNow(c), h: health(c) }));
+  const risk = rows.filter((r) => r.live && healthTone(r.h.score) === "risk").length;
+  const onboarding = rows.filter((r) => !r.live).length;
   const reply = clinics.filter(waitingOnAtlas).length;
-  if (!rows.length) return <Empty title="No clients yet" body="Tap Add to bring in a clinic. Clinics also show up here on their own when their Atlas subscription starts." />;
-  // Live clinics first, weakest health on top; then launches, furthest behind on top.
-  const rank = (r: (typeof rows)[number]) => (isLive(r.stage) ? r.h.score : 1000 + r.st.filter((s) => s.done).length);
-  rows.sort((a, b) => rank(a) - rank(b));
+  if (!rows.length) return <Empty title="No clients yet" body="Clinics show up here once they're added in the admin dashboard, or on their own when their Atlas subscription starts." />;
+  // Weakest health on top; clinics still onboarding after the live ones.
+  rows.sort((a, b) => (a.live ? a.h.score : 1000) - (b.live ? b.h.score : 1000) || a.c.name.localeCompare(b.c.name));
   return (
     <>
       <div className="mb-4 grid grid-cols-3 gap-2.5">
-        {[["Need a reply", reply, reply ? TONE.watch : ""], ["At risk", risk, risk ? TONE.risk : ""], ["Launching", launching, ""]].map(([l, n, t]) => (
+        {[["Need a reply", reply, reply ? TONE.watch : ""], ["At risk", risk, risk ? TONE.risk : ""], ["Onboarding", onboarding, ""]].map(([l, n, t]) => (
           <div key={l as string} className={`${card} px-3.5 py-3 ${t}`}><b className="block text-[24px] font-semibold leading-none tracking-[-0.02em]">{n as number}</b><span className="mt-1 block text-[12.5px] opacity-80">{l as string}</span></div>
         ))}
       </div>
       <ul className="space-y-2.5">
-        {rows.map(({ c, st, stage, h }) => {
-          const live = isLive(stage), tone = healthTone(h.score), done = st.filter((s) => s.done).length;
+        {rows.map(({ c, live, h }) => {
+          const tone = healthTone(h.score);
           const flags = live ? (tone !== "good" ? h.notes.slice(0, 2) : []) : waitingOnAtlas(c) ? ["Waiting on our reply"] : [];
           return (
             <li key={c.id}>
@@ -207,11 +203,12 @@ function Clinics({ mode, clinics }: { mode: HubMode; clinics: HubClinic[] }) {
                   <Icon c={c} size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15.5px] font-semibold">{c.name}</span>
-                    <span className="block text-[12.5px] text-sub">{stage}{c.lead_name ? ` · ${c.lead_name.split(" ")[0]}` : ""}</span>
+                    <span className="block text-[12.5px] text-sub">{live ? `${c.patients} patients · ${c.patients_30d} new this month` : "Setting up with Atlas"}{c.lead_name ? ` · ${c.lead_name.split(" ")[0]}` : ""}</span>
                   </span>
-                  {live && <span className={`rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${TONE[tone]}`} aria-label={`Health ${h.score}`}>{h.score}</span>}
+                  {live
+                    ? <span className={`rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${TONE[tone]}`} aria-label={`Health ${h.score}`}>{h.score}</span>
+                    : <span className="rounded-full bg-[#EDE6DF] px-2.5 py-1 text-[12px] font-semibold text-[#6B5B4E]">Onboarding</span>}
                 </span>
-                {stage !== "Active" && <span className="mt-3 flex items-center gap-2.5"><span className="flex-1"><Bar value={done / st.length} /></span><span className="text-[12px] text-sub">{done}/{st.length}</span></span>}
                 {flags.length > 0 && <span className={`mt-2 block text-[12.5px] ${live ? "text-[#A24A3B]" : "text-[#8A6417]"}`}>{flags.join(" · ")}</span>}
               </Link>
             </li>
@@ -219,41 +216,6 @@ function Clinics({ mode, clinics }: { mode: HubMode; clinics: HubClinic[] }) {
         })}
       </ul>
     </>
-  );
-}
-
-function Launches({ mode, clinics }: { mode: HubMode; clinics: HubClinic[] }) {
-  const rows = clinics.filter((c) => c.is_client).map((c) => { const st = progress(c); return { c, st, stage: stageOf(st), next: nextStep(st) }; });
-  const groups = STAGES.filter((s) => s !== "Active").map((s) => ({ s, items: rows.filter((r) => r.stage === s) })).filter((g) => g.items.length);
-  const live = rows.filter((r) => r.stage === "Active").length;
-  if (!groups.length) return <Empty title="Nobody is launching" body={`${live} clinic${live === 1 ? " is" : "s are"} fully live.`} />;
-  return (
-    <div className="space-y-5">
-      <p className="px-1 text-[13.5px] text-sub">Clinics move along on their own as steps get done in Stripe, the desk and the app.</p>
-      {groups.map(({ s, items }) => (
-        <section key={s}>
-          <h2 className="mb-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-sub">{s}<span className="rounded-full bg-white px-2 py-0.5 text-[11.5px] shadow-soft">{items.length}</span></h2>
-          <ul className={`${card} overflow-hidden`}>
-            {items.map(({ c, st, next }, i) => {
-              const since = c.added_at ? Math.floor((Date.now() - new Date(c.added_at).getTime()) / 86_400_000) : 0;
-              return (
-                <li key={c.id} className={i ? "border-t border-line" : ""}>
-                  <Link href={`${clinicHref(mode, c)}${mode.demo && mode.asClinic ? "&" : "?"}tab=launch`} className="flex items-center gap-3 px-4 py-3.5 active:bg-page">
-                    <Icon c={c} size={38} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{c.name}</span>
-                      <span className="block truncate text-[13px] text-sub">Next: {next?.title ?? "done"}</span>
-                    </span>
-                    <span className="text-right text-[12px] text-faint">{st.filter((x) => x.done).length}/{st.length}<span className="block">day {since}</span></span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      {live > 0 && <p className="px-1 text-[13px] text-sub">{live} more clinic{live === 1 ? " is" : "s are"} fully live.</p>}
-    </div>
   );
 }
 
@@ -267,13 +229,13 @@ function ClinicHome({ mode, home }: { mode: HubMode; home: HubHome }) {
         {!home.clinics.length && <Empty title="No clinic yet" body="Ask your manager to add you under Front desk → Team, then open the app again." />}
         <ul className="space-y-3">
           {home.clinics.map((c) => {
-            const st = progress(c), done = st.filter((s) => s.done).length, live = stageOf(st) === "Active";
+            const href = clinicHref(mode, c);
             return (
               <li key={c.id} className={`${card} p-4`}>
-                <div className="flex items-center gap-3"><Icon c={c} /><span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold">{c.name}</span><span className="text-[13px] text-sub">{live ? "Live" : `Launch ${done} of ${st.length}`}</span></span></div>
-                {!live && <div className="mt-3"><Bar value={done / st.length} tone="bg-[#5E8C74]" /></div>}
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <Link href={clinicHref(mode, c)} className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-ink text-[14.5px] font-semibold text-white"><IcChat className="h-[18px] w-[18px]" />Chat{c.unread ? <Badge n={c.unread} light /> : null}</Link>
+                <div className="flex items-center gap-3"><Icon c={c} /><span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold">{c.name}</span><span className="text-[13px] text-sub">Your team + Atlas</span></span></div>
+                <Link href={href} className="mt-4 flex h-12 items-center justify-center gap-2 rounded-[14px] bg-ink text-[14.5px] font-semibold text-white"><IcChat className="h-[18px] w-[18px]" />Chat with Atlas{c.unread ? <Badge n={c.unread} light /> : null}</Link>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Link href={`${href}${href.includes("?") ? "&" : "?"}tab=content`} className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#EFEFF1] text-[14.5px] font-semibold"><IcFilm className="h-[18px] w-[18px]" />Content</Link>
                   <a href={mode.demo ? "/demo/desk" : `/${c.slug}/desk`} className="flex h-12 items-center justify-center rounded-[14px] bg-[#EFEFF1] text-[14.5px] font-semibold">Front desk</a>
                 </div>
               </li>
@@ -286,66 +248,35 @@ function ClinicHome({ mode, home }: { mode: HubMode; home: HubHome }) {
   );
 }
 
-function AddSheet({ api, onClose, onAdded }: { api: HubApi; onClose: () => void; onAdded: () => void }) {
-  const [list, setList] = useState<Addable[] | null>(null);
-  const [q, setQ] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  useEffect(() => { api.addable().then(setList).catch(() => setList([])); }, [api]);
-  const shown = (list ?? []).filter((a) => !q || a.name.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <Sheet title="Add a clinic" onClose={onClose}>
-      <p className="mb-3 text-[13.5px] text-sub">It gets a launch checklist and a group chat with you as its lead.</p>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search med spas" className="mb-3 h-12 w-full rounded-[14px] bg-[#F4F5F7] px-4 text-[16px] placeholder:text-faint" />
-      <ul className="max-h-[50dvh] overflow-y-auto">
-        {list === null && <li className="py-6 text-center text-[14px] text-sub">Loading…</li>}
-        {list && !shown.length && <li className="py-6 text-center text-[14px] text-sub">No med spa to add.</li>}
-        {shown.map((a) => (
-          <li key={a.id} className="flex items-center gap-3 border-t border-line py-3 first:border-0">
-            <Icon c={a} size={38} /><span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{a.name}</span>
-            <button disabled={!!busy} onClick={async () => { setBusy(a.id); await api.addClient(a.id).catch(() => null); onAdded(); }}
-              className="h-10 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-white disabled:opacity-50">{busy === a.id ? "Adding…" : "Add"}</button>
-          </li>
-        ))}
-      </ul>
-    </Sheet>
-  );
-}
-
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(23,27,38,.35)] animate-fade" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[520px] rounded-t-[26px] bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-3 animate-sheet">
-        <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-line" />
-        <div className="mb-2 flex items-center"><h2 className="flex-1 text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-full bg-[#F4F5F7]"><IcClose className="h-5 w-5" /></button></div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 /* ───────────────────────────────────────── CLINIC ───────────────────────────────────────── */
 const QUICK = [
-  { n: "Kickoff reminder", t: "Hi {first}, quick reminder about our kickoff call. Have your treatment menu and booking link handy and we'll set it all up together." },
+  { n: "Send content", t: "Hi {first}, could the team add a few photos or short clips this week? Open Content in this app and tap Add. Rooms, devices and the team (with their OK) all work great." },
   { n: "Add a teammate", t: "Hi {first}, to add someone from your team open Front desk → Team and enter their email. They get their own login and join this chat." },
   { n: "Day 7 check-in", t: "Hi {first}, one week in! How are patients finding the app? I have 10 minutes whenever suits you to look at the first numbers." },
   { n: "Payment link", t: "Hi {first}, your card didn't go through this month. I'll send a secure link to update it. Reply here with any questions." },
 ];
 
-export function HubClinic({ mode, clinicId, initialTab = "chat" }: { mode: HubMode; clinicId: string; initialTab?: "chat" | "launch" }) {
+type Treatment = { id: string; name: string };
+
+export function HubClinic({ mode, clinicId, initialTab = "chat", treatments = [] }: { mode: HubMode; clinicId: string; initialTab?: "chat" | "content"; treatments?: Treatment[] }) {
   const api = useApi(mode);
-  const { home, setHome, error, load } = useHome(api);
-  const [tab, setTab] = useState<"chat" | "launch">(initialTab);
+  const { home, error, load } = useHome(api);
+  const [tab, setTabState] = useState<"chat" | "content">(initialTab);
+  const [toast, setToast] = useState<string | null>(null);
+  const say = useCallback((t: string) => { setToast(t); window.setTimeout(() => setToast((x) => (x === t ? null : x)), 3500); }, []);
+  const setTab = (t: "chat" | "content") => {
+    setTabState(t);
+    const u = new URL(window.location.href); if (t === "chat") u.searchParams.delete("tab"); else u.searchParams.set("tab", t); window.history.replaceState(null, "", u);
+  };
   const c = home?.clinics.find((x) => x.id === clinicId) ?? null;
 
   if (error) return <Shell><p className={`${card} p-6 text-center text-[14.5px] text-sub`}>Couldn&apos;t open this clinic. {error}</p></Shell>;
   if (!home) return <Shell><div className={`${card} h-[60dvh] animate-pulse`} /></Shell>;
-  if (!c) return <Shell><Empty title="Not in your hub" body="This clinic isn't on your list. Atlas can add it from Clinics." /></Shell>;
+  if (!c) return <Shell><Empty title="Not in your hub" body="This clinic isn't on your list yet." /></Shell>;
 
-  const st = progress(c), done = st.filter((s) => s.done).length;
+  const live = liveNow(c), h = health(c);
   const backHref = `${base(mode)}${mode.demo && mode.asClinic ? "?as=clinic" : home.atlas ? "?tab=chats" : "?pick=1"}`;
+  const sub = home.atlas ? (c.is_client ? (live ? `Health ${h.score}${h.notes[0] ? ` · ${h.notes[0]}` : ""}` : "Onboarding") : "Not a client") : "Your team + Atlas";
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[#F4F5F7]">
@@ -355,16 +286,16 @@ export function HubClinic({ mode, clinicId, initialTab = "chat" }: { mode: HubMo
           <Icon c={c} size={36} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[16px] font-semibold">{c.name}</span>
-            <span className="block truncate text-[12.5px] text-sub">{home.atlas ? `${stageOf(st)} · ${done}/${st.length} launch steps` : "Your team + Atlas"}</span>
+            <span className="block truncate text-[12.5px] text-sub">{sub}</span>
           </span>
           <a href={mode.demo ? "/demo/desk" : `/${c.slug}/desk`} className="flex h-9 items-center rounded-full bg-[#EFEFF1] px-3.5 text-[13px] font-semibold">Desk</a>
         </div>
         <div className="mx-auto max-w-[520px] px-4 pb-2.5">
           <div className="grid grid-cols-2 rounded-[13px] bg-[#EFEFF1] p-1" role="tablist">
-            {(["chat", "launch"] as const).map((t) => (
+            {(["chat", "content"] as const).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
                 className={`h-9 rounded-[10px] text-[14px] font-semibold ${tab === t ? "bg-white shadow-[0_1px_3px_rgba(23,27,38,.1)]" : "text-sub"}`}>
-                {t === "chat" ? "Chat" : home.atlas ? "Launch" : "Your launch"}
+                {t === "chat" ? "Chat" : "Content"}
               </button>
             ))}
           </div>
@@ -372,7 +303,14 @@ export function HubClinic({ mode, clinicId, initialTab = "chat" }: { mode: HubMo
       </header>
       {tab === "chat"
         ? <Chat api={api} home={home} c={c} onSent={load} />
-        : <Launch api={api} home={home} c={c} st={st} mode={mode} refresh={load} setHome={setHome} />}
+        : (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-[520px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-4">
+              <ContentView clinicId={c.id} demo={mode.demo} isManager={home.atlas || c.my_role === "business_manager"} treatments={treatments} say={say} inTeamApp />
+            </div>
+          </div>
+        )}
+      {toast && <div role="status" className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+24px)] z-50 mx-auto w-fit max-w-[90%] rounded-full bg-ink px-4 py-2.5 text-[13.5px] font-medium text-white shadow-card animate-fade">{toast}</div>}
     </div>
   );
 }
@@ -478,120 +416,3 @@ function Chat({ api, home, c, onSent }: { api: HubApi; home: HubHome; c: HubClin
     </>
   );
 }
-
-function Launch({ api, home, c, st, mode, refresh, setHome }: { api: HubApi; home: HubHome; c: HubClinic; st: StepState[]; mode: HubMode; refresh: () => Promise<void> | void; setHome: (h: HubHome) => void }) {
-  const done = st.filter((s) => s.done).length, next = nextStep(st), stage = stageOf(st);
-  const h = health(c), tone = healthTone(h.score);
-  const [kick, setKick] = useState(() => toLocalInput(c.kickoff_at));
-  const [saving, setSaving] = useState<string | null>(null);
-  const [confirmArchive, setConfirmArchive] = useState(false);
-  const atlas = home.atlas;
-
-  async function run(key: string, f: () => Promise<void>) { setSaving(key); try { await f(); await refresh(); } finally { setSaving(null); } }
-  const toggle = (s: StepState) => {
-    if (!atlas || (s.done && !s.byHand)) return;
-    // Optimistic: tick at once, then confirm from the server.
-    const marks = { ...c.marks }; if (s.byHand) delete marks[s.key]; else marks[s.key] = new Date().toISOString();
-    setHome({ ...home, clinics: home.clinics.map((x) => (x.id === c.id ? { ...x, marks } : x)) });
-    run(s.key, () => api.setStep(c.id, s.key, !s.byHand));
-  };
-
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-[520px] space-y-3 px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-4">
-        <section className={`${card} p-5`}>
-          <div className="flex items-baseline gap-2"><b className="text-[34px] font-semibold leading-none tracking-[-0.03em]">{done}</b><span className="text-[15px] text-sub">of {st.length} done</span>
-            <span className="ml-auto rounded-full bg-[#EDE6DF] px-2.5 py-1 text-[12px] font-semibold text-[#6B5B4E]">{stage}</span></div>
-          <div className="mt-3"><Bar value={done / st.length} tone="bg-[#5E8C74]" /></div>
-          <p className="mt-3 text-[14px] text-sub">{next ? <>Next: <span className="font-semibold text-ink">{atlas ? next.title : next.clinic}</span></> : "All done. This clinic is fully live."}</p>
-        </section>
-
-        {atlas && c.is_client && isLive(stage) && (
-          <section className={`${card} p-5`}>
-            <div className="flex items-center gap-3"><span className={`rounded-full px-3 py-1 text-[20px] font-semibold ${TONE[tone]}`}>{h.score}</span>
-              <span><span className="block text-[15px] font-semibold">Health</span><span className="block text-[12.5px] text-sub">Desk use, new patients, reply time, billing</span></span></div>
-            {h.notes.length > 0 && <ul className="mt-3 space-y-1 text-[13.5px] text-sub">{h.notes.map((n) => <li key={n}>· {n}</li>)}</ul>}
-            <p className="mt-3 text-[12.5px] text-faint">{c.patients} patients in the app · {c.patients_30d} joined in the last 30 days</p>
-          </section>
-        )}
-
-        <section className={`${card} p-5`}>
-          <p className="text-[15px] font-semibold">Kickoff call</p>
-          {atlas && c.is_client ? (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <input type="datetime-local" value={kick} onChange={(e) => setKick(e.target.value)} aria-label="Kickoff time"
-                className="h-11 min-w-0 flex-1 rounded-[12px] bg-[#F4F5F7] px-3 text-[16px]" />
-              <button onClick={() => run("kick", () => api.setKickoff(c.id, kick ? new Date(kick).toISOString() : null))}
-                className="h-11 rounded-[12px] bg-ink px-4 text-[14px] font-semibold text-white">{saving === "kick" ? "Saving…" : "Save"}</button>
-            </div>
-          ) : (
-            <p className="mt-1 text-[14px] text-sub">{c.kickoff_at ? new Date(c.kickoff_at).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Not booked yet. Your Atlas lead will send times in the chat."}</p>
-          )}
-          <p className="mt-3 flex items-center gap-2 text-[13.5px] text-sub">
-            Lead: <span className="font-semibold text-ink">{c.lead_name ?? "nobody yet"}</span>
-            {atlas && c.is_client && c.lead_user_id !== home.me && (
-              <button onClick={() => run("lead", () => api.setLead(c.id, mode.demo ? "andrew" : home.me))} className="ml-auto h-9 rounded-full bg-[#EFEFF1] px-3.5 text-[13px] font-semibold">{saving === "lead" ? "…" : "Make me lead"}</button>
-            )}
-          </p>
-        </section>
-
-        {STAGES.filter((s) => s !== "Active").map((s) => {
-          const items = st.filter((x) => x.stage === s);
-          return (
-            <section key={s} className={`${card} overflow-hidden`}>
-              <h3 className="px-5 pb-1 pt-4 text-[12.5px] font-semibold text-sub">{s}</h3>
-              <ul>
-                {items.map((x) => {
-                  const locked = x.done && !x.byHand;
-                  const canTap = atlas && c.is_client && !locked;
-                  const sub = x.done ? (x.byHand ? "Ticked by Atlas" : `Ticked itself · ${x.auto}`) : x.auto ? `Ticks itself from ${x.auto}` : atlas ? "Tap when done" : "Atlas does this one";
-                  const Row = canTap ? "button" : "div";
-                  return (
-                    <li key={x.key}>
-                      <Row {...(canTap ? { onClick: () => toggle(x), type: "button" as const } : {})} className={`flex w-full items-center gap-3 px-5 py-3 text-left ${canTap ? "active:bg-page" : ""}`}>
-                        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${x.done ? "bg-[#5E8C74] text-white" : x === next ? "ring-2 ring-ink" : "ring-[1.5px] ring-[#D5D7DB]"}`}>
-                          {x.done && <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 12.5 4 4 8-9" /></svg>}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className={`block text-[15px] ${x.done ? "text-sub" : "font-medium"}`}>{atlas ? x.title : x.clinic}</span>
-                          <span className="block text-[12.5px] text-faint">{saving === x.key ? "Saving…" : sub}{canTap && !x.done && x.auto ? " · or tap to tick by hand" : ""}</span>
-                        </span>
-                        {canTap && <IcCheck className={`h-5 w-5 shrink-0 ${x.byHand ? "text-[#5E8C74]" : "text-line"}`} />}
-                      </Row>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
-
-        {atlas && (
-          <div className="pt-2 text-center">
-            {!c.is_client ? (
-              <button onClick={() => run("add", () => api.addClient(c.id))} className="h-12 w-full rounded-[14px] bg-ink text-[15px] font-semibold text-white">Add to clients</button>
-            ) : confirmArchive ? (
-              <div className={`${card} p-4`}>
-                <p className="text-[14px]">Take {c.name} off the client list? The chat stays.</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button onClick={() => setConfirmArchive(false)} className="h-11 rounded-[12px] bg-[#EFEFF1] text-[14px] font-semibold">Keep</button>
-                  <button onClick={() => run("archive", async () => { await api.archive(c.id); window.location.href = `${base(mode)}?tab=clinics`; })} className="h-11 rounded-[12px] bg-[#A24A3B] text-[14px] font-semibold text-white">Remove</button>
-                </div>
-              </div>
-            ) : (
-              <button onClick={() => setConfirmArchive(true)} className="text-[13.5px] font-medium text-sub">Remove from client list</button>
-            )}
-          </div>
-        )}
-        {mode.demo && <p className="pt-1 text-center text-[12px] text-faint">Sample clinic · nothing here is saved</p>}
-      </div>
-    </div>
-  );
-}
-
-function toLocalInput(iso: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso); const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-

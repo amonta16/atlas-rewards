@@ -31,8 +31,10 @@ const ago = (iso: string) => {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 
-export function ContentView({ clinicId, demo, isManager, treatments, say }: {
+export function ContentView({ clinicId, demo, isManager, treatments, say, inTeamApp = false }: {
   clinicId: string; demo: boolean; isManager: boolean; treatments: Treatment[]; say: (t: string) => void;
+  /** CP-295 · shown in the Atlas Team app, where the clinic's team sees it too. */
+  inTeamApp?: boolean;
 }) {
   const api = useMemo<PoolApi>(() => (demo ? demoPoolApi() : livePoolApi(clinicId)), [demo, clinicId]);
   const [assets, setAssets] = useState<PoolAsset[] | null>(null);
@@ -86,7 +88,7 @@ export function ContentView({ clinicId, demo, isManager, treatments, say }: {
           <span className="mr-2 inline-flex h-[22px] items-center rounded-full bg-[#F3D48C] px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6B4A00]">Under construction</span>
           The team&apos;s shared camera roll. Add photos and videos here; later, Atlas turns them into posts and reels for you.
         </p>
-        <span className="shrink-0 text-[12.5px] text-[#6B4A00]">Only Atlas can see this tab</span>
+        <span className="shrink-0 text-[12.5px] text-[#6B4A00]">{inTeamApp ? "Your team and Atlas see these" : "Only Atlas can see this tab"}</span>
       </div>
 
       {/* Add */}
@@ -103,8 +105,8 @@ export function ContentView({ clinicId, demo, isManager, treatments, say }: {
 
       {/* Shot requests */}
       <section className="rounded-[24px] bg-white p-5 shadow-[0_10px_30px_-24px_rgba(23,27,38,.45)]">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-[200px]">
             <h3 className="text-[16px] font-semibold">Shots we need</h3>
             <p className="text-[13px] text-sub">{isManager ? "Ask the team for specific clips. Filled requests will earn team points." : "Your manager's list. Tap one to add clips for it."}</p>
           </div>
@@ -117,8 +119,8 @@ export function ContentView({ clinicId, demo, isManager, treatments, say }: {
             {openReqs.map((r) => {
               const pct = Math.min(1, r.filled / r.wanted);
               return (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1">
+                <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+                  <div className="min-w-0 flex-1 basis-[240px]">
                     <p className="text-[14.5px] font-semibold">{r.title}</p>
                     <p className="text-[12.5px] text-sub">{r.kind === "any" ? "Photos or videos" : r.kind === "video" ? "Videos" : "Photos"}{tName(r.treatment_id) ? ` · ${tName(r.treatment_id)}` : ""}{r.detail ? ` · ${r.detail}` : ""}</p>
                     <div className="mt-2 flex items-center gap-2">
