@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Atlas Team</string>
+    <string name="title_activity_main">Atlas Team</string>
+    <string name="package_name">com.atlasengine.team</string>
+    <string name="custom_url_scheme">com.atlasengine.team</string>
+</resources>

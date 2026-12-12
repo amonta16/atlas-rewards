@@ -43,6 +43,9 @@ export const IcEngine = (p: P) => base(<><path d="M8.6 4.5h6.8a1.6 1.6 0 0 1 1.4
 export const IcCrown = (p: P) => base(<path d="M4 8l4 4 4-7 4 7 4-4-1.5 10.5h-13z" />, p);
 export const IcRefresh = (p: P) => base(<path d="M19.5 8.5A8 8 0 0 0 5 8M4.5 15.5A8 8 0 0 0 19 16M5 4v4h4M19 20v-4h-4" />, p);
 export const IcStar = (p: P) => base(<path d="m12 4 2.4 5 5.6.8-4 3.9.9 5.5L12 16.6 7.1 19.2 8 13.7 4 9.8 9.6 9z" />, p);
+export const IcPlus = (p: P) => base(<path d="M12 5v14M5 12h14" />, p);
+/** CP-293 · Content pool: a film frame with a play mark. */
+export const IcFilm = (p: P) => base(<><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M7 5v14M17 5v14M3.5 9H7M3.5 15H7M17 9h3.5M17 15h3.5" /><path d="m10.6 10 3 2-3 2z" /></>, p);
 export const IcTag = (p: P) => base(<><path d="M4 12.5V5a1 1 0 0 1 1-1h7.5L20 11.5a1.5 1.5 0 0 1 0 2.1L13.6 20a1.5 1.5 0 0 1-2.1 0z" /><circle cx="8.5" cy="8.5" r="1.3" /></>, p);
 export const IcMore = (p: P) => base(<><circle cx="12" cy="5.5" r="1.1" fill="currentColor" /><circle cx="12" cy="12" r="1.1" fill="currentColor" /><circle cx="12" cy="18.5" r="1.1" fill="currentColor" /></>, p);
 /** Multi-colour Google "G" for the review row. */

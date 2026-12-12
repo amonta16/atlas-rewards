@@ -14,13 +14,19 @@ const HELP_EMAIL = "andrew@atlas-engine.app";
 /** Audit step 4: the 45 s first-login video (muted, captioned). Unset = no video. */
 const VSL = process.env.PREVIEW_DESK_VSL_URL ? { src: process.env.PREVIEW_DESK_VSL_URL, captions: process.env.PREVIEW_DESK_VSL_VTT || null } : null;
 export const dynamic = "force-dynamic";
+/**
+ * CP-293: the Content tab (creative engine) is under construction. Atlas admins always see it;
+ * beta clinics are listed by slug in CONTENT_POOL_SLUGS; CONTENT_POOL_DEMO=1 shows it on the demo desk.
+ */
+const contentPoolOn = (slug: string, role: string, demo: boolean) =>
+  role === "agency_admin" || (process.env.CONTENT_POOL_SLUGS ?? "").split(",").map((s) => s.trim()).includes(slug) || (demo && process.env.CONTENT_POOL_DEMO === "1");
 
 /**
  * The one med spa front desk. Same staff accounts and the same database
  * functions as the venue app, so everything shows the same numbers.
  * ?view=reports&month=YYYY-MM is where the monthly report email lands.
  */
-const VIEWS = ["checkin", "patients", "due", "orders", "skinscans", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "insights", "reports", "offers", "marketing", "automations", "billing"] as const;
+const VIEWS = ["checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "insights", "reports", "offers", "marketing", "automations", "billing"] as const;
 
 export default async function Desk({ params, searchParams }: { params: { clinic: string }; searchParams: { view?: string; month?: string } }) {
   const clinic = (await getClinic(params.clinic))!;
@@ -60,6 +66,7 @@ export default async function Desk({ params, searchParams }: { params: { clinic:
             ? { kind: "demo", walkthroughUrl: `${SITE}/medspa/app`, activateUrl: null, expiresAt: null, helpEmail: HELP_EMAIL }
             : { kind: "live", walkthroughUrl: `${SITE}/medspa/app`, activateUrl: null, expiresAt: null, helpEmail: HELP_EMAIL },
         skinScan: skinScanOn(clinic),
+        contentPool: !clinic.preview && contentPoolOn(clinic.slug, staff.role, demo),
         recall: { enabled: clinic.cfg.recall.enabled, lead_days: clinic.cfg.recall.lead_days, followup_days: clinic.cfg.recall.followup_days },
         treatments: activeTreatments(clinic).map((t) => ({ id: t.id, name: t.name, recall_weeks: t.recall_weeks ?? null })),
         providers: clinic.cfg.providers.filter((p) => p.is_active).map((p) => ({ id: p.id, name: p.name, treatment_ids: p.treatment_ids ?? [] })),
