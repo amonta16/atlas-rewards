@@ -14,8 +14,8 @@
 import { createClient } from "@atlas/core/supabase/client";
 
 export const POOL_BUCKET = "content-pool";
-/** Matches the bucket's file_size_limit. */
-export const POOL_MAX_BYTES = 500 * 1024 * 1024;
+/** The project-wide Storage limit (50 MB while testing) caps the bucket's 500 MB. Raise both together. */
+export const POOL_MAX_BYTES = 50 * 1024 * 1024;
 
 export type PoolPeople = "nobody" | "staff" | "patient";
 export type PoolStatus = "new" | "analysing" | "ready" | "held" | "failed";
@@ -202,7 +202,7 @@ export function livePoolApi(businessId: string): PoolApi {
     async upload(u, onProgress) {
       const kind = kindOf(u.file);
       if (!kind) throw new Error("Only photos and videos can go in the pool.");
-      if (u.file.size > POOL_MAX_BYTES) throw new Error("That file is over 500 MB. Trim it on the phone first.");
+      if (u.file.size > POOL_MAX_BYTES) throw new Error("That file is over 50 MB. Trim it on the phone first.");
       const { data: s } = await supabase.auth.getSession();
       const token = s.session?.access_token;
       if (!token) throw new Error("Signed out. Sign in again to upload.");

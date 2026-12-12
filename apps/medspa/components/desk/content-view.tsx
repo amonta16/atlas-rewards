@@ -59,7 +59,7 @@ export function ContentView({ clinicId, demo, isManager, treatments, say }: {
     const ok = list.filter((f) => kindOf(f));
     if (ok.length < list.length) say("Only photos and videos can go in the pool.");
     const big = ok.filter((f) => f.size > POOL_MAX_BYTES);
-    if (big.length) say(`${big.length === 1 ? "One file is" : `${big.length} files are`} over 500 MB. Trim on the phone first.`);
+    if (big.length) say(`${big.length === 1 ? "One file is" : `${big.length} files are`} over 50 MB. Trim on the phone first.`);
     const items: Pending[] = await Promise.all(ok.filter((f) => f.size <= POOL_MAX_BYTES).slice(0, 30).map(async (file, i) => ({
       key: `${Date.now()}-${i}-${file.name}`, file, meta: await readMeta(file),
       preview: kindOf(file) === "photo" || kindOf(file) === "video" ? URL.createObjectURL(file) : null,
