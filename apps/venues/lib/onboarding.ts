@@ -40,9 +40,9 @@ export const STEPS: Step[] = [
   {
     key: "paid", stage: "On the sales call", title: "Payment received", auto: "Stripe", action: "payment_link",
     how: [
-      "Still on the sales call, copy the payment link and text or email it to the owner.",
-      "Stay on while they pay. This ticks itself when Stripe confirms.",
-      "Custom plan? Make the link in Stripe first, then send that one.",
+      "Still on the sales call, make this clinic's payment link and text or email it to the owner.",
+      "Stay on while they pay. This ticks itself when Stripe confirms, and the clinic joins the Atlas Team app.",
+      "Custom price or a deal? Use a promo code at checkout instead of a different link.",
     ],
   },
   {

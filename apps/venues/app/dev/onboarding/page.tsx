@@ -11,7 +11,7 @@ export default function OnboardingPreview() {
   return (
     <div className="flex min-h-screen" style={{ background: "linear-gradient(180deg, #eaf3f8 0%, #f1f5f9 35%, #f8fafc 100%)" }}>
       <Sidebar role="agency_admin" />
-      <main className="min-w-0 flex-1"><OnboardingBoard demo paymentLink="https://buy.stripe.com/sample" medOrigin={MEDSPA_ORIGIN} /></main>
+      <main className="min-w-0 flex-1"><OnboardingBoard demo checkout paymentLink={null} medOrigin={MEDSPA_ORIGIN} /></main>
     </div>
   );
 }

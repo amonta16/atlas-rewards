@@ -30,6 +30,8 @@ export interface OnbApi {
   slots(id: string): Promise<SlotsReply>;
   book(b: BookBody): Promise<BookReply>;
   invite(id: string, email: string): Promise<{ url: string } | { error: string }>;
+  /** A Stripe Checkout link for this clinic's plan (ties the payment to the clinic). */
+  checkout(id: string, email: string): Promise<{ url: string } | { error: string }>;
 }
 
 function liveApi(): OnbApi {
@@ -59,6 +61,11 @@ function liveApi(): OnbApi {
       const r = await fetch("/api/team/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, role: "business_manager", business_id: id }) });
       const j = await r.json().catch(() => ({}));
       return r.ok && j.url ? { url: j.url as string } : { error: (j.error as string) ?? "Couldn't make the invite." };
+    },
+    checkout: async (id, email) => {
+      const r = await fetch("/api/agency/onboarding/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ business_id: id, email }) });
+      const j = await r.json().catch(() => ({}));
+      return r.ok && j.url ? { url: j.url as string } : { error: (j.error as string) ?? "Couldn't make the payment link." };
     },
   };
 }
@@ -100,6 +107,7 @@ function demoApi(): OnbApi {
     },
     book: async (b) => { edit(b.business_id, (c) => ({ ...c, kickoff_at: b.start, signals: { ...c.signals, kickoff: true } })); return wait({ ok: true as const, kickoff_at: b.start, calendar: true, meetUrl: "https://meet.google.com/abc-defg-hij" }); },
     invite: async () => wait({ url: "https://atlas-engine.app/accept-invitation/sample-invite" }),
+    checkout: async () => wait({ url: "https://checkout.stripe.com/c/pay/sample-link" }),
   };
 }
 
@@ -113,13 +121,13 @@ const STAGE_NOTE: Record<(typeof STAGES)[number], string> = {
   "First 30 days": "Make it stick",
 };
 
-export function OnboardingBoard({ demo = false, paymentLink, medOrigin }: { demo?: boolean; paymentLink: string | null; medOrigin: string }) {
+export function OnboardingBoard({ demo = false, paymentLink, checkout = false, medOrigin }: { demo?: boolean; paymentLink: string | null; checkout?: boolean; medOrigin: string }) {
   const api = useMemo(() => (demo ? demoApi() : liveApi()), [demo]);
   const [home, setHome] = useState<OnbHome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  const [modal, setModal] = useState<null | "add" | "book" | "invite">(null);
+  const [modal, setModal] = useState<null | "add" | "book" | "invite" | "pay">(null);
   const [toast, setToast] = useState<string | null>(null);
   const say = useCallback((t: string) => { setToast(t); setTimeout(() => setToast((x) => (x === t ? null : x)), 3200); }, []);
 
@@ -206,7 +214,7 @@ export function OnboardingBoard({ demo = false, paymentLink, medOrigin }: { demo
 
           {current && (
             <Detail key={current.c.id} api={api} me={home.me} c={current.c} st={current.st} stage={current.stage}
-              medOrigin={medOrigin} paymentLink={paymentLink} demo={demo} say={say} reload={load} open={setModal}
+              medOrigin={medOrigin} paymentLink={paymentLink} checkout={checkout} demo={demo} say={say} reload={load} open={setModal}
               onRemoved={() => { setSel(null); load(); }} />
           )}
         </div>
@@ -215,14 +223,15 @@ export function OnboardingBoard({ demo = false, paymentLink, medOrigin }: { demo
       {modal === "add" && <AddModal api={api} onClose={() => setModal(null)} onAdded={(id) => { setModal(null); setSel(id); setFilter("all"); load(); say("Added. Their checklist is ready."); }} />}
       {modal === "book" && current && <BookModal api={api} c={current.c} onClose={() => setModal(null)} onBooked={(m) => { setModal(null); load(); say(m); }} />}
       {modal === "invite" && current && <InviteModal api={api} c={current.c} onClose={() => setModal(null)} />}
+      {modal === "pay" && current && <LinkModal kind="pay" api={api} c={current.c} onClose={() => setModal(null)} />}
       {toast && <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-lg">{toast}</div>}
     </Page>
   );
 }
 
-function Detail({ api, me, c, st, stage, medOrigin, paymentLink, demo, say, reload, open, onRemoved }: {
-  api: OnbApi; me: string; c: OnbClinic; st: StepState[]; stage: string; medOrigin: string; paymentLink: string | null; demo: boolean;
-  say: (t: string) => void; reload: () => Promise<void> | void; open: (m: "book" | "invite") => void; onRemoved: () => void;
+function Detail({ api, me, c, st, stage, medOrigin, paymentLink, checkout, demo, say, reload, open, onRemoved }: {
+  api: OnbApi; me: string; c: OnbClinic; st: StepState[]; stage: string; medOrigin: string; paymentLink: string | null; checkout: boolean; demo: boolean;
+  say: (t: string) => void; reload: () => Promise<void> | void; open: (m: "book" | "invite" | "pay") => void; onRemoved: () => void;
 }) {
   const nx = nextStep(st);
   const [openKeys, setOpenKeys] = useState<Set<StepKey>>(() => new Set(nx ? [nx.key] : []));
@@ -238,6 +247,7 @@ function Detail({ api, me, c, st, stage, medOrigin, paymentLink, demo, say, relo
 
   function ActionBtn({ a }: { a: StepAction }) {
     const cls = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50";
+    if (a === "payment_link" && checkout) return <button className={cls} onClick={() => open("pay")}><Link2 className="h-3.5 w-3.5" />Make payment link</button>;
     if (a === "payment_link") return paymentLink
       ? <button className={cls} onClick={() => { navigator.clipboard?.writeText(paymentLink); say("Payment link copied."); }}><Copy className="h-3.5 w-3.5" />Copy payment link</button>
       : <a className={cls} href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Stripe payment links</a>;
@@ -468,6 +478,26 @@ function BookModal({ api, c, onClose, onBooked }: { api: OnbApi; c: OnbClinic; o
 }
 
 function InviteModal({ api, c, onClose }: { api: OnbApi; c: OnbClinic; onClose: () => void }) {
+  return <LinkModal kind="invite" api={api} c={c} onClose={onClose} />;
+}
+
+const LINK_COPY = {
+  invite: {
+    title: "Owner invite link",
+    intro: "On the onboarding call, send this to the owner. They open it, choose their own password and get manager access to their clinic.",
+    button: "Make invite link",
+    after: (email: string) => `Send it by text or email, not in a group chat. Only ${email} can use it, and it expires.`,
+  },
+  pay: {
+    title: "Payment link",
+    intro: "On the sales call, text or email this to the owner. It's made for this clinic, so when they pay, \"Payment received\" ticks itself and the clinic joins the Atlas Team app.",
+    button: "Make payment link",
+    after: () => "Card details go straight to Stripe. The link works for 24 hours; make a fresh one if it runs out.",
+  },
+} as const;
+
+function LinkModal({ kind, api, c, onClose }: { kind: "invite" | "pay"; api: OnbApi; c: OnbClinic; onClose: () => void }) {
+  const t = LINK_COPY[kind];
   const [email, setEmail] = useState("");
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -475,18 +505,18 @@ function InviteModal({ api, c, onClose }: { api: OnbApi; c: OnbClinic; onClose: 
   useEffect(() => { api.slots(c.id).then((d) => setEmail((e) => e || d.contact?.email || "")).catch(() => null); }, [api, c.id]);
   async function make() {
     setBusy(true); setErr(null);
-    const r = await api.invite(c.id, email.trim());
+    const r = kind === "invite" ? await api.invite(c.id, email.trim()) : await api.checkout(c.id, email.trim());
     setBusy(false);
     if ("url" in r) setUrl(r.url); else setErr(r.error);
   }
   return (
-    <Modal title="Owner invite link" onClose={onClose}>
-      <p className="text-sm text-slate-600">On the onboarding call, send this to the owner. They open it, choose their own password and get manager access to their clinic.</p>
+    <Modal title={`${t.title} · ${c.name}`} onClose={onClose}>
+      <p className="text-sm text-slate-600">{t.intro}</p>
       {!url ? (
         <>
           <label className="mt-4 block text-xs font-semibold text-slate-600">Owner&apos;s email<input type="email" autoFocus className={cn(field, "mt-1")} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           {err && <p className="mt-2 text-sm text-rose-600">{err}</p>}
-          <button onClick={make} disabled={busy || !email.includes("@")} className="mt-4 h-10 w-full rounded-xl bg-slate-900 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Making…" : "Make invite link"}</button>
+          <button onClick={make} disabled={busy || (kind === "invite" && !email.includes("@"))} className="mt-4 h-10 w-full rounded-xl bg-slate-900 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Making…" : t.button}</button>
         </>
       ) : (
         <>
@@ -494,7 +524,7 @@ function InviteModal({ api, c, onClose }: { api: OnbApi; c: OnbClinic; onClose: 
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-slate-700">{url}</span>
             <button onClick={() => navigator.clipboard?.writeText(url)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white"><Copy className="h-3.5 w-3.5" />Copy</button>
           </div>
-          <p className="mt-3 flex items-start gap-2 text-xs text-slate-500"><ShieldCheck className="mt-px h-4 w-4 shrink-0 text-emerald-600" />Send it by text or email, not in a group chat. Only {email} can use it.</p>
+          <p className="mt-3 flex items-start gap-2 text-xs text-slate-500"><ShieldCheck className="mt-px h-4 w-4 shrink-0 text-emerald-600" />{t.after(email)}</p>
         </>
       )}
     </Modal>
