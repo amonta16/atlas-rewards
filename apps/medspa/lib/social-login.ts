@@ -16,6 +16,11 @@
  *  - Android app: Google only (Apple on Android needs its own server callback; Play doesn't ask for it)
  * Older app builds without the plugin show neither, so nobody taps a button that can't work.
  *
+ * CP-302 · Phone comes first. After the texted code, "Almost done" offers Google/Apple to fill in
+ * the name and email: that LINKS the provider to the phone account (supabase.auth.linkIdentity,
+ * needs "Allow manual linking" on in Supabase), so the patient keeps one account with a verified
+ * phone, and can sign in with Google/Apple next time too.
+ *
  * Public client ids (not secrets): NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID, NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID.
  */
 import { Capacitor } from "@capacitor/core";
@@ -86,16 +91,17 @@ function isCancel(e: unknown): boolean {
  * with the signed-in user and whatever name/email the provider shared (Apple shares the name
  * only the first time someone signs in to the app).
  */
-export async function socialSignIn(provider: SocialProvider, next: string): Promise<SocialResult> {
+export async function socialSignIn(provider: SocialProvider, next: string, opts: { link?: boolean } = {}): Promise<SocialResult> {
   const supabase = createClient();
   const p = platform();
+  const link = !!opts.link;
 
   if (p === "web") {
-    const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo, scopes: provider === "apple" ? "name email" : undefined },
-    });
+    const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}${link ? "&link=1" : ""}`;
+    const options = { redirectTo, scopes: provider === "apple" ? "name email" : undefined };
+    const { error } = link
+      ? await supabase.auth.linkIdentity({ provider, options })
+      : await supabase.auth.signInWithOAuth({ provider, options });
     return error ? { kind: "error", message: error.message } : { kind: "redirect" };
   }
 
@@ -126,7 +132,9 @@ export async function socialSignIn(provider: SocialProvider, next: string): Prom
     }
 
     if (!idToken) return { kind: "error", message: "Sign-in didn't finish. Please try again." };
-    const { data, error } = await supabase.auth.signInWithIdToken({ provider, token: idToken, nonce: raw });
+    const { data, error } = link
+      ? await supabase.auth.linkIdentity({ provider, token: idToken, nonce: raw })
+      : await supabase.auth.signInWithIdToken({ provider, token: idToken, nonce: raw });
     if (error || !data.user) return { kind: "error", message: error?.message ?? "Sign-in didn't finish. Please try again." };
     return { kind: "signed-in", userId: data.user.id, first, last, email: email || data.user.email || "" };
   } catch (e) {
