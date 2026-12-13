@@ -72,8 +72,9 @@ Redeploy. (Only the app needs these; the website buttons work without them.)
 ## 5. iPhone build 1.1 (the Mac)
 
 1. Pull `main`. In `native/medspa-shell`: `npm ci`, then `npx cap sync ios`.
-2. **Info.plist → URL types**: add one URL scheme = the iOS client id **reversed**
-   (`com.googleusercontent.apps.…`). Google sends people back to the app through it.
+2. **Info.plist → URL types**: already done (CP-301): scheme
+   `com.googleusercontent.apps.415400925495-kgmj39ihv6bmq7vntatpakanonrc91qh` (the iOS client id
+   reversed). Google sends people back to the app through it. Change it only if the iOS client changes.
 3. Xcode → App target → Signing & Capabilities: **Sign in with Apple** should show (from
    `App.entitlements`). If not, click + Capability → Sign in with Apple.
 4. Version is set to **1.1 (2)**. If App Store Connect says build 2 is taken, raise
