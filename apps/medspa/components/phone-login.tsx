@@ -46,12 +46,20 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  /** Holds the keyboard open while the code is being sent. A phone only opens its keyboard for a focus
+   *  made during the tap itself; after the network wait, focusing the code box alone would leave the
+   *  keyboard shut, and the "From Messages" code above it would never show. Moving focus from an
+   *  already-focused box keeps it up. */
+  const keepRef = useRef<HTMLInputElement>(null);
+  const [canPaste, setCanPaste] = useState(false);
   const e164 = `+1${digits}`;
 
   useEffect(() => {
     try { if (!localStorage.getItem(HAS_ACCOUNT_KEY)) setIsNew(true); } catch { /* private mode: keep Log in */ }
     // Decided on the device: the app shows only the buttons its build can do (CP-299).
     if (!demo) setProviders(socialProviders(social));
+    setCanPaste(typeof navigator !== "undefined" && !!navigator.clipboard?.readText);
   }, [demo, social.apple, social.google]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function continueWith(provider: SocialProvider) {
@@ -77,10 +85,24 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     setBusy(true); setError(null);
     if (!demo) {
       const { error } = await createClient().auth.signInWithOtp({ phone: e164, options: { channel: "sms" } });
-      if (error) { setBusy(false); setError(friendly(error.message)); return; }
+      if (error) { setBusy(false); setError(friendly(error.message)); phoneRef.current?.focus(); return; }
     }
     setBusy(false); setStep("code"); setCode(""); setWait(RESEND_SECONDS);
     setTimeout(() => codeRef.current?.focus(), 50);
+  }
+
+  /** Same tap as Continue: park the focus so the keyboard stays up through the send. */
+  function holdKeyboard() {
+    try { keepRef.current?.focus({ preventScroll: true }); } catch { /* fine */ }
+  }
+
+  /** For a code copied from the text ("Copy code" on Android, or a long-press on iPhone). */
+  async function pasteCode() {
+    try {
+      const v = (await navigator.clipboard.readText()).replace(/\D/g, "").slice(0, 6);
+      if (v.length === 6) { setCode(v); verify(v); }
+      else { setError("Copy the 6-digit code from the text first, then tap Paste."); codeRef.current?.focus(); }
+    } catch { codeRef.current?.focus(); }
   }
 
   async function verify(token: string) {
@@ -143,17 +165,19 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
 
   return (
     <div className="flex min-h-[100dvh] flex-col px-6" style={{ paddingTop: "calc(2rem + env(safe-area-inset-top, 0px))", paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))" }}>
+      <input ref={keepRef} aria-hidden tabIndex={-1} inputMode="numeric" readOnly
+        className="pointer-events-none fixed left-0 top-0 h-px w-px bg-transparent text-[16px] opacity-0" />
       {step === "phone" && (
         <div className="flex flex-1 flex-col animate-rise">
           <div className="mt-[9vh] text-center"><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
           <p className="mt-8 text-center text-[16px] text-faint">Welcome to {clinicName}</p>
           <h1 className="mt-1.5 text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">Sign up or log in using your phone number</h1>
-          <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (digits.length === 10) sendCode(); }}>
+          <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (digits.length === 10 && !busy) { holdKeyboard(); sendCode(); } }}>
             <label className="flex h-[62px] items-center gap-3 rounded-[18px] bg-white px-5 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink/80">
               <span className="text-[22px]" aria-hidden>🇺🇸</span>
               <span className="text-[18px]">+1</span>
               <input
-                inputMode="numeric" autoComplete="tel-national" aria-label="Phone number" placeholder="Phone number"
+                ref={phoneRef} inputMode="numeric" autoComplete="tel-national" aria-label="Phone number" placeholder="Phone number"
                 value={formatNational(digits)} onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").replace(/^1(?=\d{10})/, "").slice(0, 10))}
                 className="h-full flex-1 bg-transparent text-[18px] outline-none placeholder:text-faint"
               />
@@ -161,7 +185,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
             {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
             <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy ? "Sending…" : "Continue"}</button>
           </form>
-          <SocialButtons providers={providers} busy={busy} onPick={continueWith} />
+          <SocialButtons providers={providers} busy={busy} isNew={isNew} onPick={continueWith} />
           <Terms />
           <button type="button" onClick={() => { setStep("email"); setError(null); }} className="mt-5 text-center text-[15px] font-medium text-brand">Use email instead</button>
           <Link href={`/${slug}`} className="mt-auto pt-6 text-center text-[16px] underline underline-offset-4">Continue as guest</Link>
@@ -183,7 +207,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
             {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
             <button type="submit" disabled={busy} className="btn-ink mt-4">{busy ? "One moment…" : isNew ? "Create account" : "Log in"}</button>
           </form>
-          <SocialButtons providers={providers} busy={busy} onPick={continueWith} />
+          <SocialButtons providers={providers} busy={busy} isNew={isNew} onPick={continueWith} />
           <Terms />
           <button type="button" onClick={() => { setIsNew((v) => !v); setError(null); }} className="mt-5 text-center text-[15px] font-medium text-brand">{isNew ? "I already have an account" : "New here? Create an account"}</button>
           {!isNew && <a href={`https://www.atlas-engine.app/${slug}/forgot-password`} className="mt-3 text-center text-[14.5px] text-sub">Forgot your password?</a>}
@@ -204,11 +228,18 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
                 ))}
               </div>
               <input
-                ref={codeRef} inputMode="numeric" autoComplete="one-time-code" aria-label="Code" value={code}
-                onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); if (v.length === 6) verify(v); }}
-                className="absolute inset-0 h-full w-full opacity-0"
+                ref={codeRef} id="one-time-code" name="one-time-code" type="text" inputMode="numeric" pattern="[0-9]*"
+                autoComplete="one-time-code" aria-label="Code" value={code}
+                onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setError(null); if (v.length === 6 && !busy) verify(v); }}
+                // Not opacity-0: iPhones skip the "From Messages" code for a box they treat as hidden.
+                // A clear box over the six slots looks the same and still takes the code.
+                className="absolute inset-0 h-full w-full bg-transparent text-[16px] text-transparent caret-transparent outline-none selection:bg-transparent"
+                style={{ WebkitTextFillColor: "transparent" }}
               />
             </div>
+            {canPaste && code.length < 6 && (
+              <button type="button" onClick={pasteCode} disabled={busy} className="mx-auto mt-3 block text-[15px] font-medium text-brand">Paste code</button>
+            )}
             {demo && <p className="mt-3 text-center text-[13px] text-faint">Demo clinic: any 6 digits work.</p>}
             {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
             <button type="submit" disabled={code.length !== 6 || busy} className="btn-ink mt-4">{busy ? "Checking…" : "Continue"}</button>
@@ -239,9 +270,12 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
   );
 }
 
-/** "or" + Continue with Apple / Google. Apple's look follows its guidelines: black, Apple logo, same size as the others. */
-function SocialButtons({ providers, busy, onPick }: { providers: SocialProvider[]; busy: boolean; onPick: (p: SocialProvider) => void }) {
+/** "or" + Sign up / Sign in with Apple / Google. Apple's look follows its guidelines: black, Apple logo,
+ *  same size as the others. Apple and Google each allow only "Sign up with", "Sign in with" or
+ *  "Continue with", so a first visit on this device reads "Sign up with" (not "Create account with"). */
+function SocialButtons({ providers, busy, isNew, onPick }: { providers: SocialProvider[]; busy: boolean; isNew: boolean; onPick: (p: SocialProvider) => void }) {
   if (providers.length === 0) return null;
+  const verb = isNew ? "Sign up with" : "Sign in with";
   return (
     <div className="mt-5">
       <div className="flex items-center gap-3 text-[13px] text-faint" aria-hidden>
@@ -252,13 +286,13 @@ function SocialButtons({ providers, busy, onPick }: { providers: SocialProvider[
           <button key={p} type="button" disabled={busy} onClick={() => onPick(p)}
             className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-black text-[16px] font-semibold text-white transition active:scale-[0.99] disabled:opacity-60">
             <svg viewBox="0 0 17 20" className="-mt-0.5 h-[19px] w-[16px]" fill="currentColor" aria-hidden><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.8 1.3 10.3.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.2ZM11.6 3.1c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4Z" /></svg>
-            Continue with Apple
+            {verb} Apple
           </button>
         ) : (
           <button key={p} type="button" disabled={busy} onClick={() => onPick(p)}
             className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-white text-[16px] font-semibold text-ink ring-1 ring-line transition active:scale-[0.99] disabled:opacity-60">
             <svg viewBox="0 0 48 48" className="h-[19px] w-[19px]" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5Z" /><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7Z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44Z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5Z" /></svg>
-            Continue with Google
+            {verb} Google
           </button>
         ))}
       </div>
