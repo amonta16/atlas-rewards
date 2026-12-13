@@ -65,5 +65,16 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google-sign-in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.415400925495-kgmj39ihv6bmq7vntatpakanonrc91qh</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
