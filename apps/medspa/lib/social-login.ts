@@ -10,9 +10,9 @@
  *    along: the plugin gets its SHA-256, Supabase gets the raw value and checks they match,
  *    so a captured token can't be replayed.
  *
- * Where each button shows:
- *  - website: Apple + Google, each only once switched on in Supabase
- *  - iPhone app: Apple + Google, only in builds that have the plugin
+ * Where each button shows (Google always on top):
+ *  - website: Google + Apple, each only once switched on in Supabase; no Apple on Android phones
+ *  - iPhone app: Google + Apple, only in builds that have the plugin
  *  - Android app: Google only (Apple on Android needs its own server callback; Play doesn't ask for it)
  * Older app builds without the plugin show neither, so nobody taps a button that can't work.
  *
@@ -45,19 +45,23 @@ function hasPlugin(): boolean {
   try { return Capacitor.isPluginAvailable("SocialLogin"); } catch { return false; }
 }
 
-/** Which buttons to show here, in order. */
+function isAndroidBrowser(): boolean {
+  try { return /android/i.test(navigator.userAgent); } catch { return false; }
+}
+
+/** Which buttons to show here, in order: Google first, Apple under it. */
 export function socialProviders(enabled: SocialEnabled): SocialProvider[] {
   const p = platform();
   const out: SocialProvider[] = [];
   if (p === "web") {
-    if (enabled.apple) out.push("apple");
     if (enabled.google) out.push("google");
+    if (enabled.apple && !isAndroidBrowser()) out.push("apple");
     return out;
   }
   if (!hasPlugin()) return out;
   if (p === "ios") {
-    if (enabled.apple) out.push("apple");
     if (enabled.google && GOOGLE_IOS && GOOGLE_WEB) out.push("google");
+    if (enabled.apple) out.push("apple");
   } else if (enabled.google && GOOGLE_WEB) {
     out.push("google");
   }
