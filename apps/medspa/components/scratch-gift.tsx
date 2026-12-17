@@ -44,8 +44,6 @@ function mix(hex: string, toward: [number, number, number], amt: number) {
   return `rgb(${m[0]},${m[1]},${m[2]})`;
 }
 const W: [number, number, number] = [255, 255, 255];
-/** The example clinics' parcel (/demo, Med Spa SLO): a pink candy-stripe ribbon on kraft paper, whatever the brand colour. */
-const DEMO_RIBBON = "#E2185B";
 const K: [number, number, number] = [0, 0, 0];
 
 /**
@@ -176,6 +174,8 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
   const moves = useRef(0);
   const [phase, setPhase] = useState<Phase>("covered");
   const [started, setStarted] = useState(false);
+  // The wrapping fades and lifts off after the reveal instead of vanishing in one frame; then it unmounts.
+  const [wrapGone, setWrapGone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(gift.savedId);
   const [showCode, setShowCode] = useState(false);
@@ -188,7 +188,7 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
 
   // Already scratched on this phone earlier → skip straight to Claim.
   // Demo / example gifts start covered on every load (CP-213).
-  useEffect(() => { if (!demo && wasScratched(gift)) setPhase("revealed"); }, [gift, demo]);
+  useEffect(() => { if (!demo && wasScratched(gift)) { setPhase("revealed"); setWrapGone(true); } }, [gift, demo]);
 
   // Paint the front once the card has a size.
   const paint = useCallback(() => {
@@ -216,9 +216,9 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
     };
     // CP-262: an occasion's ready-made card wraps the gift (birthday cake, pumpkins …); anything else gets the parcel.
     // Same-origin path, because clearedShare() reads the canvas back.
-    img.onerror = () => { img.onerror = null; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(demo ? DEMO_RIBBON : primary))}`; };
-    img.src = occasionArt ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(demo ? DEMO_RIBBON : primary))}`;
-  }, [primary, tagName, occasionArt, demo]);
+    img.onerror = () => { img.onerror = null; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(primary))}`; };
+    img.src = occasionArt ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(primary))}`;
+  }, [primary, tagName, occasionArt]);
 
   useEffect(() => {
     if (phase !== "covered") return;
@@ -299,32 +299,34 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
         {exp && phase !== "claimed" && <span className="text-[14px]" style={{ color: "var(--ms-sub)" }}>{exp}</span>}
       </div>
 
-      <div ref={wrap} className="relative mt-4 aspect-[5/3] w-full select-none overflow-hidden rounded-[22px] bg-white ring-1 ring-[var(--ms-line)] shadow-[0_18px_40px_-26px_rgba(23,28,45,.55)]">
+      <div ref={wrap} className="relative mt-4 aspect-[2/1] w-full select-none overflow-hidden rounded-[22px] bg-white ring-1 ring-[var(--ms-line)] shadow-[0_18px_40px_-26px_rgba(23,28,45,.55)]">
         {/* Underneath: the gift */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center" aria-hidden={covered}>
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 ease-[cubic-bezier(.2,.9,.3,1.2)] motion-reduce:transition-none"
+          style={covered ? { transform: "scale(.94)" } : undefined} aria-hidden={covered}>
           {gift.imageUrl && !occasionArt ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={optimizedUrl(gift.imageUrl, 240)} alt="" className="h-16 w-16 rounded-2xl object-cover ring-1 ring-black/5" />
+            <img src={optimizedUrl(gift.imageUrl, 240)} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-black/5" />
           ) : (
-            <span className="grid h-16 w-16 place-items-center rounded-2xl" style={{ background: "color-mix(in srgb, var(--ms-p) 12%, #fff)", color: "var(--ms-p)" }}><IcGift className="h-8 w-8" /></span>
+            <span className="grid h-11 w-11 place-items-center rounded-xl" style={{ background: "color-mix(in srgb, var(--p) 12%, #fff)", color: "var(--p)" }}><IcGift className="h-6 w-6" /></span>
           )}
-          <div className="mt-3 line-clamp-1 text-[14px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--ms-sub)" }}>{gift.title}</div>
-          <div className="mt-1 line-clamp-2 text-[26px] font-semibold leading-tight tracking-[-0.02em]" style={{ color: "var(--ms-p)" }}>{value}</div>
+          <div className="mt-2 line-clamp-1 text-[12.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: "var(--ms-sub)" }}>{gift.title}</div>
+          <div className="mt-0.5 line-clamp-2 text-[23px] font-semibold leading-tight tracking-[-0.02em]" style={{ color: "var(--p)" }}>{value}</div>
           {gift.description && gift.discountType !== "none" && (
-            <p className="mt-1.5 line-clamp-2 max-w-[30ch] text-[14px] leading-snug" style={{ color: "var(--ms-sub)" }}>{gift.description}</p>
+            <p className="mt-1 line-clamp-2 max-w-[34ch] text-[13.5px] leading-snug" style={{ color: "var(--ms-sub)" }}>{gift.description}</p>
           )}
           {gift.description && gift.discountType === "none" && !gift.rewardName && (
-            <p className="mt-1.5 line-clamp-2 max-w-[30ch] text-[15px] leading-snug" style={{ color: "var(--ms-ink)" }}>{gift.description}</p>
+            <p className="mt-1 line-clamp-2 max-w-[34ch] text-[14px] leading-snug" style={{ color: "var(--ms-ink)" }}>{gift.description}</p>
           )}
         </div>
 
         {/* On top: the scratch-off front */}
-        {covered && (
+        {!wrapGone && (
           <canvas
             ref={canvas}
             role="img"
             aria-label={`Gift wrapped for ${tagName}. Scratch to unwrap.`}
-            className="absolute inset-0 h-full w-full cursor-grab touch-none"
+            className={`absolute inset-0 h-full w-full cursor-grab touch-none transition-[opacity,transform] duration-[450ms] ease-out motion-reduce:transition-none ${covered ? "" : "pointer-events-none scale-[1.06] opacity-0"}`}
+            onTransitionEnd={(e) => { if (!covered && e.propertyName === "opacity") setWrapGone(true); }}
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = true; last.current = null; setStarted(true); scratchTo(point(e)); }}
             onPointerMove={(e) => { if (drawing.current) scratchTo(point(e)); }}
             onPointerUp={() => { drawing.current = false; last.current = null; if (clearedShare() >= CLEAR_AT) reveal(); }}
@@ -344,7 +346,7 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
       {gift.voiceUrl && phase !== "claimed" && <VoiceNote url={gift.voiceUrl} from={clinicName ?? null} primary={primary} />}
 
       {covered && (
-        <button type="button" onClick={reveal} className="sr-only focus:not-sr-only focus:mt-3 focus:block focus:text-[15px] focus:underline" style={{ color: "var(--ms-p)" }}>
+        <button type="button" onClick={reveal} className="sr-only focus:not-sr-only focus:mt-3 focus:block focus:text-[15px] focus:underline" style={{ color: "var(--p)" }}>
           Reveal without scratching
         </button>
       )}
@@ -353,7 +355,7 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
         <div className="mt-4" style={{ animation: "ms-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
           <button type="button" onClick={claim} disabled={phase === "claiming"}
             className="flex h-[54px] w-full items-center justify-center rounded-full text-[17px] font-semibold text-white transition active:scale-[.99] disabled:opacity-70"
-            style={{ background: "var(--ms-p)" }}>
+            style={{ background: "var(--p)" }}>
             {phase === "claiming" ? "Claiming…" : isPoints ? "Add to my points" : "Claim my gift"}
           </button>
           {error && <p className="mt-2 text-center text-[14px]" style={{ color: "#c0392b" }}>{error}</p>}
@@ -368,7 +370,7 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
                 <span className="block text-[16px] font-semibold" style={{ color: "var(--ms-ink)" }}>Saved to Rewards</span>
                 <span className="block text-[14px]" style={{ color: "var(--ms-sub)" }}>Show the code at the front desk to use it</span>
               </span>
-              <span className="flex items-center gap-1 text-[16px] font-medium" style={{ color: "var(--ms-p)" }}>Code <IcChevronRight className="h-4 w-4" /></span>
+              <span className="flex items-center gap-1 text-[16px] font-medium" style={{ color: "var(--p)" }}>Code <IcChevronRight className="h-4 w-4" /></span>
             </button>
           ) : isPoints ? (
             <p className="text-[16px]" style={{ color: "var(--ms-ink)" }}>{value} are in your balance. Enjoy!</p>
@@ -378,7 +380,7 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
                 <span className="block text-[16px] font-semibold" style={{ color: "var(--ms-ink)" }}>Saved to Rewards</span>
                 <span className="block text-[14px]" style={{ color: "var(--ms-sub)" }}>Show the code at the front desk to use it</span>
               </span>
-              <span className="flex items-center gap-1 text-[16px] font-medium" style={{ color: "var(--ms-p)" }}>View <IcChevronRight className="h-4 w-4" /></span>
+              <span className="flex items-center gap-1 text-[16px] font-medium" style={{ color: "var(--p)" }}>View <IcChevronRight className="h-4 w-4" /></span>
             </Link>
           )}
         </div>

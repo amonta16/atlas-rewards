@@ -140,7 +140,7 @@ export const EXAMPLE_GIFT = {
   title: "Welcome gift",
   description: "Our thank-you for joining. Use it on any treatment or product.",
   rewardName: "$25 off your first purchase",
-  // The kraft-paper parcel with a pink ribbon and the patient's name tag (scratch-gift.tsx), not the Welcome card art.
+  // The kraft-paper parcel, ribbon in the clinic's brand colour, with the patient's name tag (scratch-gift.tsx), not the Welcome card art.
   imageUrl: null as string | null,
 };
 
