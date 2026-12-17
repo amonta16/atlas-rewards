@@ -6,13 +6,18 @@
  *   Computer· a QR code to open this clinic's app on the phone.
  * Home shows a dismissible card on phones. Profile always has the row.
  * Neither shows once the app is running from the Home Screen, or inside the
- * MedSpa App from Google Play (it's already installed).
+ * MedSpa App (it's already installed).
+ *
+ * Showcase clinics (Med Spa SLO, for filming demos) send phones to the MedSpa App in the
+ * App Store / Google Play instead: the sheet opens by itself once per visit, and says to
+ * search the clinic's name inside the app.
  */
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { IcClose, IcNext, IcPhone } from "./icons";
 import { Portal } from "./portal";
 import { isNativeApp } from "@/lib/native";
+import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/store-links";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 type Device = "ios" | "android" | "computer";
@@ -82,8 +87,42 @@ function Sheet({ clinicName, slug, device, onClose }: { clinicName: string; slug
   );
 }
 
-/** Home, phones only. */
-export function InstallCard({ clinicName, slug, reportTo }: { clinicName: string; slug: string; reportTo?: string }) {
+const storeLinks = (device: Device): [string, string][] =>
+  device === "ios" ? [["Download on the App Store", APP_STORE_URL]]
+    : device === "android" ? [["Get it on Google Play", PLAY_STORE_URL]]
+      : [["Download on the App Store", APP_STORE_URL], ["Get it on Google Play", PLAY_STORE_URL]];
+
+/** The store version of the sheet: download the MedSpa App, then find this clinic inside it. */
+function StoreSheet({ clinicName, device, onClose }: { clinicName: string; device: Device; onClose: () => void }) {
+  const steps = ["Download the free MedSpa App.", `Open it and search “${clinicName}”.`, "Sign in with your phone number."];
+  return (
+    <Portal>
+      <div className="fixed inset-0 z-[60] animate-fade bg-black/45" onClick={onClose}>
+        <div role="dialog" aria-modal aria-labelledby="store-title" onClick={(e) => e.stopPropagation()} className="absolute inset-x-0 bottom-0 mx-auto max-w-md animate-sheet rounded-t-[26px] bg-white px-6 pt-6" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}>
+          <div className="flex items-start justify-between gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/medspa-app-icon.png" alt="" width={64} height={64} className="h-16 w-16 rounded-[16px] shadow-card" />
+            <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-page"><IcClose className="h-4 w-4" /></button>
+          </div>
+          <h2 id="store-title" className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.015em]">Get {clinicName} in the app</h2>
+          <p className="mt-1.5 text-[15px] leading-snug text-sub">Your rewards, gifts and offers work best in the MedSpa App.</p>
+          <ol className="mt-4 space-y-3 text-[15px] leading-snug text-sub">
+            {steps.map((t, i) => (
+              <li key={t} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[12px] font-semibold text-white">{i + 1}</span>{t}</li>
+            ))}
+          </ol>
+          <div className="mt-5 space-y-2.5">
+            {storeLinks(device).map(([label, href]) => <a key={href} href={href} className="btn-ink">{label}</a>)}
+          </div>
+          <button type="button" onClick={onClose} className="mt-1 h-12 w-full text-[15px] text-sub">Continue in the browser</button>
+        </div>
+      </div>
+    </Portal>
+  );
+}
+
+/** Home, phones only. `store`: point to the MedSpa App in the stores (showcase clinics). */
+export function InstallCard({ clinicName, slug, reportTo, store = false }: { clinicName: string; slug: string; reportTo?: string; store?: boolean }) {
   const { ready, installed, device, prompt, clearPrompt } = useInstall();
   // Lead-magnet audit, step 4: an instant preview's app running from the Home Screen counts as
   // "installed" for the owner's skip-ahead button. Once per phone.
@@ -100,7 +139,31 @@ export function InstallCard({ clinicName, slug, reportTo }: { clinicName: string
   const [open, setOpen] = useState(false);
   useEffect(() => { try { setHidden(localStorage.getItem(key) === "1"); } catch { setHidden(false); } }, [key]);
   const dismiss = () => { setHidden(true); try { localStorage.setItem(key, "1"); } catch { /* fine */ } };
-  if (!ready || installed || hidden || device === "computer") return null;
+  // Store mode: open the download sheet by itself, once per visit (a closed sheet stays closed until the next visit).
+  useEffect(() => {
+    if (!store || !ready || installed || device === "computer") return;
+    const k = `ms_store_sheet_${slug}`;
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* still show it */ }
+    setOpen(true);
+  }, [store, ready, installed, device, slug]);
+  if (!ready || installed || device === "computer") return null;
+  if (store) {
+    return (
+      <>
+        <section className="relative mx-4 mt-5 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/medspa-app-icon.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-[12px]" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold leading-tight">Get the MedSpa App</span>
+            <span className="mt-0.5 block text-[13px] leading-snug text-sub">Then search “{clinicName}”.</span>
+          </span>
+          <a href={storeLinks(device)[0][1]} className="h-9 shrink-0 rounded-[10px] bg-black px-4 text-[13.5px] font-semibold leading-9 text-white">Download</a>
+        </section>
+        {open && <StoreSheet clinicName={clinicName} device={device} onClose={() => setOpen(false)} />}
+      </>
+    );
+  }
+  if (hidden) return null;
 
   async function add() {
     if (!prompt) { setOpen(true); return; }

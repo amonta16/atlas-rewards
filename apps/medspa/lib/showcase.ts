@@ -118,3 +118,20 @@ const SHOWCASES: Record<string, ShowcaseDef> = { "medspa-slo": medspaSlo };
 
 export const isShowcaseSlug = (slug: string) => Object.prototype.hasOwnProperty.call(SHOWCASES, slug);
 export const showcaseDef = (slug: string): ShowcaseDef | null => (isShowcaseSlug(slug) ? SHOWCASES[slug] : null);
+
+/** Letters and digits only, lower case: "MedSpa Slo", "med spa slo" and "Med Spa SLO" all read "medspaslo". */
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * Find your location: showcases aren't rows in `businesses`, so the database search never sees them.
+ * A query matches a showcase's name or its address, spaces and capitals ignored.
+ */
+export function searchShowcases(q: string): { slug: string; name: string; logoUrl: string | null; address: string | null }[] {
+  const needle = squash(q);
+  if (needle.length < 2) return [];
+  return Object.entries(SHOWCASES).flatMap(([slug, def]) => {
+    const c = def();
+    const hay = [c.name, slug, c.address ?? ""].map(squash);
+    return hay.some((h) => h.includes(needle)) ? [{ slug, name: c.name, logoUrl: c.logoUrl, address: c.address }] : [];
+  });
+}

@@ -1,13 +1,13 @@
 "use client";
 /**
  * Push opt-in. Right after sign-in: one full screen, once per sign-in.
- * Home: a dismissible card ("Never miss a reward"). Profile:
- * a Notifications row with an on/off switch. On iPhone in Safari it shows
+ * Profile: a Notifications row with an on/off switch. No card on Home: a phone
+ * that already allowed notifications gets each clinic it opens connected quietly. On iPhone in Safari it shows
  * how to add the app to the Home Screen first (Apple's rule for web push).
  */
 import { useEffect, useState } from "react";
-import { pushState, takeSignedIn, turnOffPush, turnOnPush, type PushState } from "@/lib/push-client";
-import { IcBell, IcClose, IcSpark } from "./icons";
+import { pushState, relinkPush, takeSignedIn, turnOffPush, turnOnPush, type PushState } from "@/lib/push-client";
+import { IcBell, IcSpark } from "./icons";
 import { Portal } from "./portal";
 
 const CHANGED = "ms-push-changed";
@@ -33,8 +33,13 @@ export function NotifyAfterSignIn({ clinicId, clinicName, slug, demo, signedIn }
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!signedIn || !takeSignedIn(slug)) return;
-    pushState(demo, clinicId).then((s) => setOpen(s === "off")).catch(() => {});
+    if (!signedIn) return;
+    const justSignedIn = takeSignedIn(slug);
+    (async () => {
+      // Already allowed on this phone (another location): connect this one, ask nothing.
+      if (!demo && (await relinkPush(clinicId))) { window.dispatchEvent(new Event(CHANGED)); return; }
+      if (justSignedIn && (await pushState(demo, clinicId)) === "off") setOpen(true);
+    })().catch(() => {});
   }, [signedIn, slug, demo, clinicId]);
 
   async function turnOn() {
@@ -58,35 +63,6 @@ export function NotifyAfterSignIn({ clinicId, clinicName, slug, demo, signedIn }
         <button type="button" className="mt-2 h-12 text-[16px] text-sub" disabled={busy} onClick={() => setOpen(false)}>Not now</button>
       </div>
     </Portal>
-  );
-}
-
-export function NotifyCard({ clinicId, clinicName, slug, demo }: { clinicId: string; clinicName: string; slug: string; demo: boolean }) {
-  const [state, setState] = usePush(demo, clinicId);
-  const [busy, setBusy] = useState(false);
-  const key = `ms_push_dismissed_${slug}`;
-  const [hidden, setHidden] = useState(true);
-  useEffect(() => { try { setHidden(localStorage.getItem(key) === "1"); } catch { setHidden(false); } }, [key]);
-  const dismiss = () => { setHidden(true); try { localStorage.setItem(key, "1"); } catch { /* fine */ } };
-
-  if (hidden || !state || state === "on" || state === "unsupported" || state === "blocked") return null;
-  return (
-    <section className="relative mx-4 mt-4 rounded-card bg-white p-5 shadow-card">
-      <button type="button" aria-label="Not now" onClick={dismiss} className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-page"><IcClose className="h-3.5 w-3.5" /></button>
-      <div className="flex items-center gap-3 pr-8">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint text-brand"><IcSpark className="h-5 w-5" /></span>
-        <p className="text-[17px] font-semibold leading-tight">Never miss a reward</p>
-      </div>
-      <p className="mt-2 text-[14.5px] leading-snug text-sub">
-        {state === "needs-install" ? SHARE_HINT : `Get a heads-up from ${clinicName} when a reward unlocks, an offer drops or you're due for your next visit.`}
-      </p>
-      {state === "off" && (
-        <button type="button" className="btn-ink mt-4" disabled={busy}
-          onClick={async () => { setBusy(true); setState(await turnOnPush(clinicId, { demo, clinicName }).catch(() => "off" as const)); setBusy(false); }}>
-          {busy ? "Turning on…" : "Turn on notifications"}
-        </button>
-      )}
-    </section>
   );
 }
 

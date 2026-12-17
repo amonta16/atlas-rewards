@@ -14,7 +14,6 @@
  *   · Med spa Home on demo businesses → the example scratch gift
  */
 import { DEFAULT_MEDSPA_CONFIG, newId, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
-import { offerArtUrl } from "@/lib/offer-art";
 
 const IMG = "/medspa-example";
 export const EXAMPLE_IMG = {
@@ -141,7 +140,8 @@ export const EXAMPLE_GIFT = {
   title: "Welcome gift",
   description: "Our thank-you for joining. Use it on any treatment or product.",
   rewardName: "$25 off your first purchase",
-  imageUrl: offerArtUrl("welcome"), // CP-262: the Welcome card wraps the gift, same as a live clinic's
+  // The kraft-paper parcel with a pink ribbon and the patient's name tag (scratch-gift.tsx), not the Welcome card art.
+  imageUrl: null as string | null,
 };
 
 /** A complete medspa_config for the example clinic (fresh ids every call). */
