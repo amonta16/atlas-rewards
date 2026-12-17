@@ -44,6 +44,8 @@ function mix(hex: string, toward: [number, number, number], amt: number) {
   return `rgb(${m[0]},${m[1]},${m[2]})`;
 }
 const W: [number, number, number] = [255, 255, 255];
+/** The example clinics' parcel (/demo, Med Spa SLO): a pink candy-stripe ribbon on kraft paper, whatever the brand colour. */
+const DEMO_RIBBON = "#E2185B";
 const K: [number, number, number] = [0, 0, 0];
 
 /**
@@ -56,10 +58,10 @@ export function giftFrontSvg(primary: string) {
   const rib = mix(primary, K, 0.04), ribDark = mix(primary, K, 0.3), stripe = mix(primary, W, 0.42), knot = mix(primary, K, 0.42);
   const stripes = (x0: number, y0: number, w: number, h: number, vertical: boolean) => {
     let out = "";
-    for (let i = -h; i < w + h; i += 46) {
+    for (let i = -h; i < w + h; i += 64) {
       out += vertical
-        ? `<path d="M${x0} ${y0 + i} l${w} ${-w * 0.9} v16 l${-w} ${w * 0.9} Z" fill="${stripe}" opacity=".85"/>`
-        : `<path d="M${x0 + i} ${y0 + h} l${h * 0.9} ${-h} h16 l${-h * 0.9} ${h} Z" fill="${stripe}" opacity=".85"/>`;
+        ? `<path d="M${x0} ${y0 + i} l${w} ${-w * 0.9} v22 l${-w} ${w * 0.9} Z" fill="${stripe}" opacity=".85"/>`
+        : `<path d="M${x0 + i} ${y0 + h} l${h * 0.9} ${-h} h22 l${-h * 0.9} ${h} Z" fill="${stripe}" opacity=".85"/>`;
     }
     return out;
   };
@@ -104,14 +106,14 @@ export function drawNameTag(ctx: CanvasRenderingContext2D, w: number, h: number,
   const tagW = Math.min(w * 0.4, 220), tagH = Math.max(46, h * 0.2);
   ctx.save();
   ctx.translate(w * 0.06 + tagW / 2, h * 0.76);
-  ctx.rotate((-9 * Math.PI) / 180);
+  ctx.rotate((12 * Math.PI) / 180);
   ctx.shadowColor = "rgba(70,40,15,.28)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-  ctx.fillStyle = "#fdf1f3";
+  ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   if (typeof ctx.roundRect === "function") ctx.roundRect(-tagW / 2, -tagH / 2, tagW, tagH, 5); else ctx.rect(-tagW / 2, -tagH / 2, tagW, tagH);
   ctx.fill();
   ctx.shadowColor = "transparent";
-  ctx.fillStyle = "#3a2328";
+  ctx.fillStyle = "#2a1418";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   let size = Math.round(tagH * 0.66);
   const font = (s: number) => `600 ${s}px 'Caveat','Bradley Hand','Segoe Print','Chalkboard SE',cursive`;
@@ -214,9 +216,9 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
     };
     // CP-262: an occasion's ready-made card wraps the gift (birthday cake, pumpkins …); anything else gets the parcel.
     // Same-origin path, because clearedShare() reads the canvas back.
-    img.onerror = () => { img.onerror = null; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(primary))}`; };
-    img.src = occasionArt ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(primary))}`;
-  }, [primary, tagName, occasionArt]);
+    img.onerror = () => { img.onerror = null; img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(demo ? DEMO_RIBBON : primary))}`; };
+    img.src = occasionArt ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(giftFrontSvg(demo ? DEMO_RIBBON : primary))}`;
+  }, [primary, tagName, occasionArt, demo]);
 
   useEffect(() => {
     if (phase !== "covered") return;

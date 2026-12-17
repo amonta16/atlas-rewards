@@ -20,6 +20,11 @@ const DEMO_KEY = "ms_push_demo_on";
 const demoOn = () => { try { return localStorage.getItem(DEMO_KEY) === "1"; } catch { return false; } };
 const setDemo = (on: boolean) => { try { if (on) localStorage.setItem(DEMO_KEY, "1"); else localStorage.removeItem(DEMO_KEY); } catch { /* fine */ } };
 
+// Set when the patient switches notifications off in Profile, so the quiet re-link below never undoes it.
+const OFF_KEY = "ms_push_off_by_user";
+const offByUser = () => { try { return localStorage.getItem(OFF_KEY) === "1"; } catch { return false; } };
+const setOffByUser = (off: boolean) => { try { if (off) localStorage.setItem(OFF_KEY, "1"); else localStorage.removeItem(OFF_KEY); } catch { /* fine */ } };
+
 // The token this app last saved, and for which clinic.
 const NATIVE_KEY = "ms_native_push";
 type NativeSaved = { token: string; businessId: string };
@@ -83,6 +88,7 @@ function keyBytes(base64: string) {
 
 /** Ask permission, subscribe and save it for this clinic. `demo` shows a local test notification instead of saving. */
 export async function turnOnPush(businessId: string, opts: { demo?: boolean; clinicName?: string } = {}): Promise<PushState> {
+  setOffByUser(false);
   if (isNativeApp()) {
     const token = await nativePushToken();
     if (!token) return (await nativePushPermission()) === "denied" ? "blocked" : "off";
@@ -112,6 +118,7 @@ export async function turnOnPush(businessId: string, opts: { demo?: boolean; cli
 
 export async function turnOffPush(): Promise<PushState> {
   setDemo(false);
+  setOffByUser(true);
   if (isNativeApp()) {
     const saved = nativeSaved();
     if (saved) await fetch("/api/notifications/subscribe", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint: `fcm-medspa:${saved.token}` }) }).catch(() => {});
@@ -125,4 +132,20 @@ export async function turnOffPush(): Promise<PushState> {
     await sub.unsubscribe().catch(() => {});
   }
   return "off";
+}
+
+/**
+ * The phone already allows notifications (the patient said yes once, for another clinic): connect this
+ * clinic too, without asking again. Switching locations used to show a "Never miss a reward" card here.
+ * Never for the example clinic (nothing is saved) or after the patient switched them off in Profile.
+ * True when this clinic's notifications are on afterwards.
+ */
+export async function relinkPush(businessId: string): Promise<boolean> {
+  if (typeof window === "undefined" || offByUser()) return false;
+  const state = await pushState(false, businessId);
+  if (state !== "off") return state === "on";
+  const granted = isNativeApp()
+    ? (await nativePushPermission()) === "granted"
+    : typeof Notification !== "undefined" && Notification.permission === "granted";
+  return granted && (await turnOnPush(businessId)) === "on";
 }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@atlas/core/supabase/admin";
 import { DEMO_SLUG } from "@/lib/clinic";
+import { searchShowcases } from "@/lib/showcase";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,8 @@ export async function GET(req: NextRequest) {
   } catch {
     /* No service key (local dev): only the example clinic is searchable. */
   }
+  // Showcases (Med Spa SLO …) live in code, not the database: add them by name, once.
+  if (!code) for (const s of searchShowcases(q)) if (!hits.some((h) => h.slug === s.slug)) hits.unshift(s);
   if (demoMatch) hits.push(DEMO);
   return NextResponse.json({ hits });
 }

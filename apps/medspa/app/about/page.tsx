@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { APP_STORE_URL as APP_STORE, PLAY_STORE_URL as PLAY_STORE } from "@/lib/store-links";
 
 /**
  * CP-300 · public "MedSpa App" page (no sign-in). Google's OAuth branding check needs a home page that
@@ -10,9 +11,6 @@ export const metadata: Metadata = {
   description:
     "MedSpa App is the patient app for med spas that use Atlas Engine: rewards, memberships, treatment history, offers and booking for your clinic.",
 };
-
-const APP_STORE = "https://apps.apple.com/us/app/medspa-app/id6839151949";
-const PLAY_STORE = "https://play.google.com/store/apps/details?id=com.atlasengine.medspa";
 
 const FEATURES: [string, string][] = [
   ["Rewards", "Earn points on visits and purchases and unlock rewards at your clinic."],
