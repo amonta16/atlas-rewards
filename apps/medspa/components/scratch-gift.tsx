@@ -174,6 +174,10 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
   const moves = useRef(0);
   const [phase, setPhase] = useState<Phase>("covered");
   const [started, setStarted] = useState(false);
+  // Read by the ResizeObserver below. A ref, not `started` in the effect's deps: the first touch
+  // would re-run the effect, and paint() resizes (clears) the canvas and repaints only after the
+  // art loads, so the wrap blinked blank and the first stroke was painted over.
+  const startedRef = useRef(false);
   // The wrapping fades and lifts off after the reveal instead of vanishing in one frame; then it unmounts.
   const [wrapGone, setWrapGone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -226,10 +230,10 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
     const w = wrap.current;
     if (!w || typeof ResizeObserver === "undefined") return;
     let first = true;
-    const ro = new ResizeObserver(() => { if (first) { first = false; return; } if (!started) paint(); });
+    const ro = new ResizeObserver(() => { if (first) { first = false; return; } if (!startedRef.current) paint(); });
     ro.observe(w);
     return () => ro.disconnect();
-  }, [phase, paint, started]);
+  }, [phase, paint]);
 
   const reveal = useCallback(() => {
     if (!demo) rememberScratched(gift);
@@ -327,7 +331,7 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
             aria-label={`Gift wrapped for ${tagName}. Scratch to unwrap.`}
             className={`absolute inset-0 h-full w-full cursor-grab touch-none transition-[opacity,transform] duration-[450ms] ease-out motion-reduce:transition-none ${covered ? "" : "pointer-events-none scale-[1.06] opacity-0"}`}
             onTransitionEnd={(e) => { if (!covered && e.propertyName === "opacity") setWrapGone(true); }}
-            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = true; last.current = null; setStarted(true); scratchTo(point(e)); }}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = true; last.current = null; startedRef.current = true; setStarted(true); scratchTo(point(e)); }}
             onPointerMove={(e) => { if (drawing.current) scratchTo(point(e)); }}
             onPointerUp={() => { drawing.current = false; last.current = null; if (clearedShare() >= CLEAR_AT) reveal(); }}
             onPointerCancel={() => { drawing.current = false; last.current = null; }}
