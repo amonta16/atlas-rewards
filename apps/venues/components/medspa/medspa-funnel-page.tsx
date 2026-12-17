@@ -516,7 +516,7 @@ function Faq() {
 function Closing({ onStart }: { onStart: () => void }) {
   return (
     <section className="s-ocean relative overflow-hidden" aria-labelledby="close-title">
-      <OceanBackground />
+      <OceanBackground variant="deep" />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#06318F]/60 to-transparent" />
       <div className="s-wrap relative py-28 text-center sm:py-40">
         <h2 id="close-title" className="s-display mx-auto max-w-[14ch] text-[clamp(2.4rem,1.5rem+4vw,5rem)] text-white">Some of your patients are due this week.</h2>

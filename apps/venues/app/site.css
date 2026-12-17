@@ -49,9 +49,7 @@
 .s-ocean .s-h2, .s-ocean .s-h3, .s-ocean .s-display { color: #fff; }
 .s-ocean .s-lead, .s-ocean .s-body { color: #D3E6FF; }
 .s-ocean .s-small { color: #DCEBFF; }
-/* CP-194: blue-lines artwork on every ocean band (desktop showcase, desk, reviews, closing) */
-.s-ocean-img { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,49,143,.28), rgba(6,49,143,.12) 45%, rgba(6,49,143,.3)), url("/landing/blue-lines.jpg") center / cover no-repeat; }
-/* CP-230: the animated background's styles (.s-ocean-vid) live in app/globals.css so every page can use it. */
+/* CP-305: the still grain gradient (.s-grain in app/globals.css) replaced the blue-lines artwork and the loop video. */
 .s-rule { height: 1px; background: linear-gradient(90deg, var(--s-ocean), transparent); }
 
 /* Motion */

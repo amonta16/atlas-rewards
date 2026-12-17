@@ -95,7 +95,7 @@ function QuoteRow({ topic, skip }: { topic: "recall" | "pricing" | "setup"; skip
 /* CP-255: med spa only. Product (a menu of the features, each opening its tab in the showcase), Reviews, Help.
    No venues link, no Pricing link; the button opens the app preview builder. */
 const PRODUCT_LINKS: { id: string; t: string }[] = [
-  { id: "recall", t: "Recall reminders" }, { id: "members", t: "Memberships" }, { id: "rewards", t: "Rewards" },
+  { id: "recall", t: "Automated offers" }, { id: "members", t: "Memberships" }, { id: "rewards", t: "Rewards" },
   { id: "financing", t: "Patient financing" }, { id: "desk", t: "Front desk" },
 ];
 const LINKS = [{ href: "#reviews", t: "Reviews" }, { href: "/support", t: "Help" }];
@@ -458,7 +458,7 @@ function Team() {
 function Closing({ onStart }: { onStart: () => void }) {
   return (
     <section className="s-ocean relative overflow-hidden" aria-labelledby="close-title">
-      <OceanBackground />
+      <OceanBackground variant="deep" />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#06318F]/60 to-transparent" />
       <div className="s-wrap relative py-28 text-center sm:py-40">
         <h2 id="close-title" className="s-display mx-auto max-w-[14ch] text-[clamp(2.4rem,1.5rem+4vw,5rem)] text-white">Some of your patients are due this week.</h2>

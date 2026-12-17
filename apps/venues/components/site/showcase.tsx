@@ -1,13 +1,13 @@
 "use client";
 /**
  * components/site/showcase.tsx — the Dermis-style product showcase: "Sell more treatments & memberships",
- * a rail of features (Recall reminders, Memberships, Rewards, Patient financing, Front desk) and a phone
+ * a rail of features (Automated offers, Memberships, Rewards, Patient financing, Front desk) and a phone
  * whose screen changes with the tab; it rotates every 4.5 s, a tap holds a tab.
  * CP-258: moved out of site-page.tsx so the /medspa/app funnel can show it too (`embedded`), under the team
  * section. /med-spas uses it as its top. The nav's Product menu picks a tab with the "atlas:feature" event.
  */
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowRight, Check, Star } from "lucide-react";
+import { ArrowDown, ArrowRight, BookOpen, Check, Clock, Landmark, ListChecks, MessageSquareText, Send, Star, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/landing/analytics";
 import { MEDSPA_OFFER_COPY } from "@/lib/landing/medspa-offer";
@@ -15,20 +15,21 @@ import { Gulls } from "@/components/landing/gulls";
 import { OceanBackground } from "@/components/site/ocean-background";
 import { DeskListMock, PhoneShell } from "./site-mocks";
 import { IconDesk, IconFinancing, IconMembership, IconRecall, IconRewards } from "./feature-icons";
+import { FactMark, type Mark } from "./fact-marks";
 
 /* ───────────── showcase (Dermis-style top): headline, "See how", a rail of features, the phone changes ───────────── */
-type Feature = { id: string; label: string; Icon: (p: { on?: boolean; className?: string }) => React.ReactElement; blurb: string; title: string; facts: [string, string][]; status?: string; screen: React.ReactNode };
+type Feature = { id: string; label: string; Icon: (p: { on?: boolean; className?: string }) => React.ReactElement; blurb: string; title: string; facts: [string, string, Mark][]; status?: string; screen: React.ReactNode };
 const DWELL = 4500;
 
 export function Showcase({ onStart, embedded = false }: { onStart: () => void; embedded?: boolean }) {
   // CP-258: `embedded` = inside another page (the /medspa/app funnel): an h2, no nav offset, its own anchor.
   const H = (embedded ? "h2" : "h1") as "h1";
   const features: Feature[] = [
-    { id: "recall", label: "Recall reminders", Icon: IconRecall, title: "She comes back on time, not when she remembers.", blurb: "Every treatment carries how long results last. Her app shows the countdown; she hears from you before she forgets you.", facts: [["Per treatment", "Each treatment on your menu carries its own recall window."], ["One tap", "The desk logs today's treatment; her app updates on the spot."]], screen: <AppShot src="/landing/app-screens/shop.jpg" alt="A practice's app with a treatment package to rebook" /> },
-    { id: "members", label: "Memberships", Icon: IconMembership, title: "Revenue on the first of the month.", blurb: "Sold in the app, billed through your own Stripe, banking a monthly credit toward treatments.", facts: [["Your Stripe", "Dues settle in the practice's own account, never ours."], ["Banked credit", "A monthly credit toward treatments, shown on her card."]], screen: <AppShot src="/landing/app-screens/membership.jpg" alt="The membership tab in a practice's app" /> },
-    { id: "rewards", label: "Rewards", Icon: IconRewards, title: "Points for the things that grow a practice.", blurb: "Points for visits, reviews and referrals, redeemed on add-ons and treatments you choose.", facts: [["Reviews + referrals", "The two actions worth paying for, rewarded automatically."], ["Your catalog", "Redeemed on add-ons and treatments you pick and price."]], screen: <AppShot src="/landing/app-screens/rewards.jpg" alt="The rewards tab in a practice's app" /> },
-    { id: "financing", label: "Patient financing", Icon: IconFinancing, title: "A $720 treatment becomes a yes today.", blurb: "Clients pay over time with Klarna, right in your app's shop, so a $720 treatment is a yes today.", facts: [["Klarna built in", "Clients split a treatment or package into payments at checkout in your app."], ["Your Stripe", "Runs on the practice's own Stripe account. Affirm can be switched on too."]], screen: <AppShot src="/landing/app-screens/shop.jpg" alt="The shop tab with packages and member pricing" /> },
-    { id: "desk", label: "Front desk", Icon: IconDesk, title: "A list, not a dashboard.", blurb: "Who is due, who is overdue, who already booked. Open her, log the treatment, or text the reminder you wrote.", facts: [["Who's due", "Overdue, due within two weeks, coming up: one screen."], ["Text or open", "Send the reminder you wrote, or log the treatment, from the list."]], screen: <div className="relative flex h-full items-center justify-center p-3"><DeskListMock className="!w-full scale-[.92]" /></div> },
+    { id: "recall", label: "Automated offers", Icon: IconRecall, title: "She comes back on time, not when she remembers.", blurb: "Every treatment carries how long results last. As they start to fade, her app sends her an offer to come back in, on its own.", facts: [["Per treatment", "Each treatment on your menu carries its own timing.", Clock], ["Sends itself", "The offer goes out on time. The desk logs today's treatment and the clock restarts.", Send]], screen: <AppShot src="/landing/app-screens/shop.jpg" alt="A practice's app with a treatment package to rebook" /> },
+    { id: "members", label: "Memberships", Icon: IconMembership, title: "Revenue on the first of the month.", blurb: "Sold in the app, billed through your own Stripe, banking a monthly credit toward treatments.", facts: [["Your Stripe", "Dues settle in the practice's own account, never ours.", "stripe"], ["Banked credit", "A monthly credit toward treatments, shown on her card.", Landmark]], screen: <AppShot src="/landing/app-screens/membership.jpg" alt="The membership tab in a practice's app" /> },
+    { id: "rewards", label: "Rewards", Icon: IconRewards, title: "Points for the things that grow a practice.", blurb: "Points for visits, reviews and referrals, redeemed on add-ons and treatments you choose.", facts: [["Reviews + referrals", "The two actions worth paying for, rewarded automatically.", [Star, UserPlus]], ["Your catalog", "Redeemed on add-ons and treatments you pick and price.", BookOpen]], screen: <AppShot src="/landing/app-screens/rewards.jpg" alt="The rewards tab in a practice's app" /> },
+    { id: "financing", label: "Patient financing", Icon: IconFinancing, title: "A $720 treatment becomes a yes today.", blurb: "Clients pay over time with Klarna, right in your app's shop, so a $720 treatment is a yes today.", facts: [["Klarna built in", "Clients split a treatment or package into payments at checkout in your app.", "klarna"], ["Your Stripe", "Runs on the practice's own Stripe account. Affirm can be switched on too.", "stripe"]], screen: <AppShot src="/landing/app-screens/shop.jpg" alt="The shop tab with packages and member pricing" /> },
+    { id: "desk", label: "Front desk", Icon: IconDesk, title: "A list, not a dashboard.", blurb: "Who is due, who is overdue, who already booked. Open her, log the treatment, or text the reminder you wrote.", facts: [["Who's due", "Overdue, due within two weeks, coming up: one screen.", ListChecks], ["Text or open", "Send the reminder you wrote, or log the treatment, from the list.", MessageSquareText]], screen: <div className="relative flex h-full items-center justify-center p-3"><DeskListMock className="!w-full scale-[.92]" /></div> },
   ];
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -98,10 +99,10 @@ export function Showcase({ onStart, embedded = false }: { onStart: () => void; e
             </div>
             <div aria-hidden />
             <dl key={`f-${i}`} className="s-load-2 relative z-[1] flex flex-col justify-center gap-9 pl-6">
-              {features[i].facts.map(([big, small]) => (
+              {features[i].facts.map(([big, small, mark]) => (
                 <div key={big} className="border-l-2 border-[#9BD0FF] pl-6">
-                  <dt className="text-[1.6rem] font-extrabold leading-none text-white">{big}</dt>
-                  <dd className="mt-2 max-w-[22rem] text-[15px] leading-snug text-white/85">{small}</dd>
+                  <dt className="flex items-center gap-3.5 text-[1.6rem] font-extrabold leading-none text-white"><FactMark mark={mark} /><span>{big}</span></dt>
+                  <dd className="mt-2.5 max-w-[22rem] text-[15px] leading-snug text-white/85">{small}</dd>
                 </div>
               ))}
             </dl>
@@ -177,6 +178,14 @@ export function Showcase({ onStart, embedded = false }: { onStart: () => void; e
 
         <div className="col-span-2 lg:col-span-1">
           <p className="s-body max-w-[36rem] text-[15px] sm:hidden">{features[i].blurb}</p>
+          {/* CP-305: the two facts as small marked lines on phones and tablets (the desktop band shows them big) */}
+          <ul key={`m-${i}`} className="s-load-1 mt-4 flex flex-wrap gap-2" aria-label={`${features[i].label}: details`}>
+            {features[i].facts.map(([big, , mark]) => (
+              <li key={big} className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3.5 text-[13px] font-bold text-[var(--s-ink)] shadow-[0_6px_18px_-10px_rgba(6,49,143,.35)] ring-1 ring-[var(--s-line)]">
+                <FactMark mark={mark} tone="light" size="sm" />{big}
+              </li>
+            ))}
+          </ul>
           {/* CP-259: on the funnel the sticky bar is the CTA, so no button row here */}
           {!embedded && <div className="s-load-4 mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:mt-2">
             <button type="button" onClick={onStart} className="s-btn s-btn-primary s-focus">Build my app <ArrowRight className="h-4 w-4" /></button>

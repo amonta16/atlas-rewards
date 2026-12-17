@@ -261,7 +261,7 @@ function Closing({ onBook }: { onBook: () => void }) {
     <section className="s-section !pt-0" aria-labelledby="close-title">
       <div className="s-wrap">
         <div className="s-ocean relative overflow-hidden rounded-[36px] px-6 py-16 text-center sm:py-24">
-          <OceanBackground />
+          <OceanBackground variant="deep" />
           <div className="relative">
             <h2 id="close-title" className="s-h2 mx-auto max-w-[16ch] text-white">Your regulars deserve your app.</h2>
             <p className="s-lead mx-auto mt-4 max-w-[32rem]">20 minutes on video. You&apos;ll see your own app and exactly what it costs. Month to month, no contract.</p>

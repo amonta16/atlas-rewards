@@ -98,7 +98,7 @@ export function ClientResults() {
             <div key={`c-${r.id}`} className="s-load-1 relative aspect-[4/3] overflow-hidden rounded-[18px] bg-[var(--s-ocean-deep)] shadow-[0_30px_60px_-36px_rgba(6,49,143,.55)] sm:aspect-[16/9] lg:aspect-[930/510]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img ref={imgRef} src={r.image} alt="" className="absolute inset-0 h-full w-full object-cover will-change-transform" style={{ objectPosition: r.focus ?? "center" }} />
-              {r.placeholder && r.image.includes("blue-lines") && (
+              {r.placeholder && r.image.includes("grain-ocean") && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src="/landing/apps/spa-upright.webp" alt="" className="absolute right-[8%] top-[10%] h-[120%] w-auto rotate-[6deg] drop-shadow-[0_30px_40px_rgba(6,20,60,.45)]" />
               )}

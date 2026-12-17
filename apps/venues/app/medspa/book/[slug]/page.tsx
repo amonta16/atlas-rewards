@@ -55,8 +55,8 @@ export default async function Page({ params, searchParams }: { params: { slug: s
       <MetaPixel />
       <div className={siteFontClass}>
         <div className="site s-ocean relative min-h-screen overflow-x-clip">
-          {/* CP-284: still, not the video loop: one ~100 KB image, so the page is up at once. */}
-          <div aria-hidden className="pointer-events-none fixed inset-0 bg-[#0B5FD6] bg-cover bg-center" style={{ backgroundImage: "url(/landing/atlas-bg-loop-poster.jpg)" }} />
+          {/* CP-305: the still grain gradient, pure CSS, so the page is up at once. */}
+          <div aria-hidden className="s-grain pointer-events-none !fixed" />
           <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#06318F]/10 via-transparent to-[#06318F]/45" />
           <header className="relative z-10">
             <div className="s-wrap flex h-[52px] items-center justify-between sm:h-[68px]">
