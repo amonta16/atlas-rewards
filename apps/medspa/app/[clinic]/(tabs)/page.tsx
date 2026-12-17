@@ -8,7 +8,7 @@ import "@fontsource/caveat/600.css";
 import { optimizedUrl } from "@atlas/core/img";
 import { activeTreatments, DEMO_SLUG, getClinic, skinScanOn } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
-import { bookingOptions, FINANCING_LIMITS, type FinancingMethod } from "@/lib/medspa";
+import { bookingOptions, FINANCING_LIMITS, LENDER_BRAND, type FinancingMethod } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
 import { TopBar, Wordmark } from "@/components/chrome";
 import { ActionButton } from "@/components/action-sheet";
@@ -79,7 +79,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
       {/* Pay later */}
       {payLater.length > 0 && (
         <Link href={`${base}/shop?tab=browse`} className="mx-4 mt-7 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
-          <span className="shrink-0 rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-bold" style={{ background: payLater[0] === "klarna" ? "#FFB3C7" : "#fff", color: "#111" }}>{FINANCING_LIMITS[payLater[0]].label}</span>
+          <span className="shrink-0 rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-bold" style={{ background: payLater[0] === "klarna" ? LENDER_BRAND.klarna.bg : "#fff", color: "#111" }}>{FINANCING_LIMITS[payLater[0]].label}</span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14.5px] font-semibold leading-tight">Treat today. Pay later. Earn rewards.</span>
             <span className="mt-0.5 block text-[12.5px] leading-snug text-sub">Split your treatment into monthly payments.</span>

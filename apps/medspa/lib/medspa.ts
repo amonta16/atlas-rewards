@@ -148,8 +148,40 @@ export const FINANCING_LIMITS: Record<FinancingMethod, { min: number; max: numbe
   affirm: { min: 5_000, max: 3_000_000, label: "Affirm" },
 };
 
-/** Interest-free "pay in 4" applies up to about this total (Klarna's US cap). */
-export const PAY_IN_4_MAX = 200_000;
+/** Klarna's interest-free "Pay in 4" in the US, through Stripe: up to $10,000 (docs.stripe.com/payments/klarna). */
+export const PAY_IN_4_MAX = 1_000_000;
+
+/** Affirm's interest-free "Pay in 4" (every 2 weeks) in the US, through Stripe: $50 to $500 (docs.stripe.com/payments/affirm). */
+export const AFFIRM_PAY_IN_4 = { min: 5_000, max: 50_000 };
+
+/** Brand colours for the lender badges: Klarna Pink (brand.klarna.com) and Affirm's checkout-button blue. */
+export const LENDER_BRAND: Record<FinancingMethod, { bg: string; fg: string; mark: string }> = {
+  klarna: { bg: "#FFA8CD", fg: "#0B051D", mark: "Klarna." },
+  affirm: { bg: "#4A4AF4", fg: "#FFFFFF", mark: "affirm" },
+};
+
+/**
+ * What a lender's checkout button promises for this total. Only plans the lender
+ * actually offers at this amount get a dollar figure: interest-free Pay in 4.
+ * Monthly plans carry a rate we don't know (it depends on the patient and the
+ * practice's Stripe financing settings), so they get no "as low as" figure.
+ */
+export function payLaterPlan(m: FinancingMethod, totalCents: number): { line: string; sub: string } {
+  const quarter = Math.ceil(totalCents / 4);
+  if (m === "klarna") {
+    return totalCents <= PAY_IN_4_MAX
+      ? { line: `4 interest-free payments of ${centsLabel(quarter)}`, sub: "Pay with Klarna" }
+      : { line: "Monthly financing", sub: "Pay over time with Klarna" };
+  }
+  return totalCents >= AFFIRM_PAY_IN_4.min && totalCents <= AFFIRM_PAY_IN_4.max
+    ? { line: `4 interest-free payments of ${centsLabel(quarter)}`, sub: "Every 2 weeks with Affirm" }
+    : { line: "Monthly payments", sub: "Pay over time with Affirm" };
+}
+
+function centsLabel(c: number): string {
+  const v = c / 100;
+  return Number.isInteger(v) ? `$${v.toLocaleString("en-US")}` : `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 export function financingFits(m: FinancingMethod, totalCents: number): boolean {
   const l = FINANCING_LIMITS[m];

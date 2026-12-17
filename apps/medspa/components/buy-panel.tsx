@@ -8,11 +8,11 @@
  */
 import { useState } from "react";
 import { optimizedUrl } from "@atlas/core/img";
-import { financingFits, FINANCING_LIMITS, type FinancingMethod, type MedspaShopItem } from "@/lib/medspa";
+import { financingFits, LENDER_BRAND, payLaterPlan, type FinancingMethod, type MedspaShopItem } from "@/lib/medspa";
 import { priceLabel } from "@/lib/plans";
 import type { ClinicReward } from "@/lib/clinic";
 import { useGate } from "./gate";
-import { IcBack, IcGift } from "./icons";
+import { IcBack, IcGift, IcNext } from "./icons";
 import { Portal } from "./portal";
 
 type Props = {
@@ -155,18 +155,37 @@ export function BuyPanel({ slug, item, itemName, image, pickupNote, isMember, ta
               <button type="button" className="btn-ink" disabled={!!busy} onClick={() => buy("card")}>
                 {busy === "card" ? (takesCards ? "Opening secure checkout…" : "Reserving…") : takesCards ? "Checkout now" : "Reserve"}
               </button>
-              {payLater.map((m) => (
-                <button key={m} type="button" className="btn-ghost" disabled={!!busy} onClick={() => buy(m)}>
-                  {busy === m ? "Opening…" : `Pay over time with ${FINANCING_LIMITS[m].label}`}
-                </button>
-              ))}
-              <p className="text-center text-[12px] text-faint">
+              {payLater.map((m) => {
+                const plan = payLaterPlan(m, total);
+                return (
+                  <button key={m} type="button" disabled={!!busy} onClick={() => buy(m)} aria-label={`${plan.sub}: ${plan.line}`}
+                    className="flex h-[60px] w-full items-center gap-3 rounded-[16px] bg-white pl-2.5 pr-3 text-left ring-1 ring-line transition active:scale-[0.99] disabled:opacity-60">
+                    <LenderBadge m={m} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14.5px] font-semibold leading-tight tracking-[-0.01em]">{busy === m ? "Opening…" : plan.line}</span>
+                      <span className="mt-0.5 block truncate text-[12.5px] leading-tight text-sub">{plan.sub}</span>
+                    </span>
+                    <IcNext className="h-4 w-4 shrink-0 text-faint" strokeWidth={2.2} />
+                  </button>
+                );
+              })}
+              <p className="text-center text-[12px] leading-snug text-faint">
                 {takesCards ? "Card, Apple Pay or Google Pay · Secure checkout by Stripe" : "Nothing to pay now. Pay at the front desk on your next visit."}
+                {payLater.length > 0 && <><br />Pay later plans are subject to approval.</>}
               </p>
             </div>
           </div>
         </Portal>
       )}
     </>
+  );
+}
+
+/** Klarna's pink badge / Affirm's blue badge, as styled text in each brand's colours. */
+function LenderBadge({ m }: { m: FinancingMethod }) {
+  const b = LENDER_BRAND[m];
+  return (
+    <span aria-hidden className="grid h-[38px] w-[74px] shrink-0 place-items-center rounded-[10px] text-[15.5px] font-extrabold tracking-[-0.03em]"
+      style={{ background: b.bg, color: b.fg }}>{b.mark}</span>
   );
 }
