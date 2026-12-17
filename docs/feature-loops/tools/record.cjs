@@ -153,7 +153,7 @@ const TAKES = {
     await r.start(r.out("paylater")); await sleep(900);
     await r.swipe(260); await sleep(800);
     await r.tapOn(p.getByRole("button", { name: /Add to cart/ })); await sleep(1400);
-    r.mark("cart"); await sleep(2600);
+    r.mark("cart"); await sleep(3800); // long enough to read both lender rows
     await r.tapOn(p.getByRole("button", { name: "Back", exact: true }).last()); await sleep(700);
     await r.swipe(-260); await sleep(1000);
     r.mark("end"); return r.stop();

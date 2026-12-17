@@ -54,7 +54,8 @@ def main():
     a = ap.parse_args()
 
     meta = json.load(open(os.path.join(a.rec, "frames.json")))
-    frames = meta["frames"]
+    # the screencast can deliver frames slightly out of order; hold the one painted last
+    frames = sorted(meta["frames"], key=lambda f: f["t"])
     # Frames only arrive when the screen repaints, so a still ending leaves no frames: the
     # recording runs until the "end" mark, which can be well after the last repaint.
     end = max(frames[-1]["t"], meta.get("marks", {}).get("end", 0) - 0.05)
