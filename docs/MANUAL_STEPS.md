@@ -169,5 +169,5 @@ Med spa rules for the listing (text, screenshots, graphic): **no toxin/filler br
 
 - /medspa/book/<slug> is a 4-step quiz, one question per screen: role → practice today → name (email only if the preview has none) → mobile + optional SMS boxes. Then the calendar opens on the same page.
 - Above every step, the 3 launch bonuses show as small prize icons with their value and the deadline. They come from LAUNCH_BONUS.items, which is sync-tested against apps/medspa/lib/offer.ts.
-- The background is a still image (atlas-bg-loop-poster.jpg), not the video. On a computer, a still phone of the owner's own app (their logo, photo, color and treatments) sits beside the quiz.
+- The background is the still grain gradient (CSS, CP-305), not a video. On a computer, a still phone of the owner's own app (their logo, photo, color and treatments) sits beside the quiz.
 - New funnel stages in Admin → Funnels: Opened the booking page, Answered the 2 questions, Gave their name, Gave their mobile. They are preview_events book_opened, book_answered and book_named, applied in prod (db/history/checkpoint-284-booking-quiz, rollback included). Counting starts with CP-284.

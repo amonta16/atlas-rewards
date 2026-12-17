@@ -1,7 +1,7 @@
 "use client";
 /**
  * components/medspa/medspa-start-page.tsx — CP-202 · the funnel on its own page, in the brand ocean.
- * Animated ocean background (components/site/ocean-background.tsx: the atlas-bg-loop video of the same artwork as
+ * Grain-gradient ocean background (components/site/ocean-background.tsx, CP-305; still, same blues as
  * atlas-engine.app's bands), white logo, one white card holding the funnel.
  *
  * A/B: the arm is saved on the lead —
