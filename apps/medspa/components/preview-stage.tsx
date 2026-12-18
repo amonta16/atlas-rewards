@@ -60,7 +60,16 @@ export function PreviewStage({ slug, businessName, logoUrl, primary, apiOrigin, 
         </button>
       </div>
       <div className="relative">
-        <PhoneFrame key={frameKey} src={`/${slug}`} title={`${businessName} app preview`} />
+        <PhoneFrame key={frameKey} src={`/${slug}`} title={`${businessName} app preview`}
+          overlay={enriching ? (
+            // CP-315: photos + treatments still landing: cover the example stand-ins instead of showing them, then swap once.
+            <div className="absolute inset-0 z-20 grid place-items-center bg-white/80 backdrop-blur-xl" role="status">
+              <div className="flex flex-col items-center gap-4 text-center">
+                <span className="h-10 w-10 animate-spin rounded-full border-[3px] border-[#D7DEE8] border-t-[#0B5FD6]" aria-hidden />
+                <p className="text-[19px] font-semibold text-ink">Adding your photos<br />and treatments&hellip;</p>
+              </div>
+            </div>
+          ) : undefined} />
       </div>
       {enriching && <p className="mt-3 text-center text-[13px] font-medium text-sub" role="status">Adding your treatments and photos… the app updates by itself.</p>}
       {fixOpen && <BrandFix slug={slug} primary={primary} apiOrigin={apiOrigin} onClose={() => setFixOpen(false)} onSaved={() => { setFixOpen(false); reload(); }} />}

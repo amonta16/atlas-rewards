@@ -47,7 +47,7 @@ import { SkinScansView } from "./skin-scans-view";
 import { ContentView } from "./content-view";
 import { EngineLockProvider } from "./engine-lock";
 import { previewEvent } from "@/lib/preview-event";
-import { FirstLoginVideo, ImportCard, InstallNudge, loadImported, PatientImport, TurnOnBar, usePreviewProgress, type Imported, type PortalConfig } from "./preview-portal";
+import { FirstLoginVideo, ImportCard, loadImported, PatientImport, TurnOnBar, usePreviewProgress, type Imported, type PortalConfig } from "./preview-portal";
 import type { BuilderData } from "@/lib/builder-data";
 
 const Scanner = dynamic(() => import("@yudiel/react-qr-scanner").then((m) => m.Scanner), { ssr: false });
@@ -93,11 +93,9 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   useEffect(() => { if (clinic.portal) setImported(loadImported(clinic.slug)); }, [clinic.portal, clinic.slug]);
   const api = useMemo<DeskApi>(() => (clinic.demo ? demoDeskApi(clinic.rewards, clinic.treatments, clinic.slug, imported) : liveDeskApi(clinic.id, clinic.slug, clinic.pointsPerDollar)), [clinic, imported]);
   const portal = clinic.portal ?? null;
-  const { progress, firstVisit, visits, mark } = usePreviewProgress(clinic.slug, portal);
+  const { progress, firstVisit, mark } = usePreviewProgress(clinic.slug, portal);
   const [videoOff, setVideoOff] = useState(false);
-  const nudgeKey = `pv-install-nudge-off:${clinic.slug}`;
-  const [nudgeOff, setNudgeOff] = useState(true);
-  useEffect(() => { try { setNudgeOff(window.sessionStorage.getItem(nudgeKey) === "1"); } catch { setNudgeOff(false); } }, [nudgeKey]);
+  // CP-315: no "Put the app on your phone" nudge. The app lives in the MedSpa App, not on the web.
   // The skip-ahead ("Turn it on now") only once they're verified, imported and installed.
   const ready = progress.verified && progress.csv && progress.installed;
   const goLive = portal ? { ...clinic.goLive, activateUrl: ready ? clinic.goLive.activateUrl : null, walkthroughHidden: !!imported } : clinic.goLive;
@@ -292,10 +290,6 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
           <>
             {firstVisit && portal.vsl && !videoOff && <FirstLoginVideo src={portal.vsl.src} captions={portal.vsl.captions} onClose={() => setVideoOff(true)} onPlay={() => previewEvent(portal.apiOrigin, clinic.slug, "vsl_played")} />}
             {!imported && <ImportCard onOpen={() => setImportOpen(true)} />}
-            {visits >= 2 && !progress.installed && !nudgeOff && (
-              <InstallNudge clinicName={clinic.name} appUrl={typeof window !== "undefined" ? `${window.location.origin}/${clinic.slug}` : `/${clinic.slug}`}
-                onClose={() => { setNudgeOff(true); try { window.sessionStorage.setItem(nudgeKey, "1"); } catch { /* fine */ } }} />
-            )}
           </>
         )}
         {(view === "checkin" || view === "patients") && (
