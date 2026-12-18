@@ -28,6 +28,7 @@ import { track } from "@/lib/landing/analytics";
 import { BOOKING_TOOLS, CHALLENGES, MIN_OFFERED, OFFER_GROUPS, PICK, PRIORITIES } from "@/lib/preview/quiz";
 import QRCode from "react-qr-code";
 import { TrioVideo } from "@/components/landing/trio-video";
+import { OceanBackground } from "@/components/site/ocean-background"; // CP-307
 import { detectPlatform, e164, type Platform } from "@/lib/preview/sms";
 import { SMS_CONSENT_PAGE, SMS_INFO_CONSENT_TEXT, SMS_MARKETING_CONSENT_TEXT, SMS_PRIVACY_URL, SMS_TERMS_URL } from "@/lib/preview/consent";
 
@@ -118,10 +119,10 @@ function Progress({ step, light = false }: { step: Step; light?: boolean }) {
 function StepShell({ step, title, sub, onBack, children, footer }: {
   step: Step; title: string; sub?: React.ReactNode; onBack?: () => void; children: React.ReactNode; footer?: React.ReactNode;
 }) {
-  // CP-280: the same brand-blue look as the search page (ocean, faint grid, white logo), content on a white card.
+  // CP-280: the same look as the search page (white logo, content on a white card). CP-307: dark fluted glass + grain.
   return (
     <div className="site s-ocean relative min-h-[100dvh] overflow-x-clip">
-      <div aria-hidden className="s-gridbg-dark" />
+      <OceanBackground eager style={{ position: "fixed" }} />
       <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-5 pb-8 pt-6">
         <header className="flex h-10 items-center justify-between">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -440,13 +441,10 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
         {/* CP-257: the hero in brand blue (inverted from CP-252/256's white). Ocean gradient, a faint white grid,
             white gulls and type, "patient app" in light chrome, and the white search box popping off the blue with
             a white light travelling round it. The 3 phones sit in the white section below (their video is white +
-            multiply, which only blends on white). */}
+            multiply, which only blends on white). CP-307: the hero is now the dark fluted glass + grain like the
+            rest of the site (Andrew, 2026-12-17); the grid and the light blobs are gone. */}
         <div className="s-ocean relative overflow-hidden">
-          <div aria-hidden className="pointer-events-none absolute inset-0">
-            <div className="s-blob absolute -right-[14%] -top-[30%] h-[760px] w-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(143,200,255,.35),transparent)]" />
-            <div className="absolute -left-[18%] bottom-[-30%] h-[640px] w-[640px] rounded-full bg-[radial-gradient(closest-side,rgba(6,49,143,.45),transparent)]" />
-          </div>
-          <div aria-hidden className="s-gridbg-dark" />
+          <OceanBackground eager />
           {/* CP-265: the half-circle and payment notifications (was the paper birds) */}
           <SalesArc />
           <header className="s-wrap relative z-10 flex h-[72px] items-center justify-between">
