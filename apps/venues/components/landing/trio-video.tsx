@@ -21,6 +21,11 @@
  *   · the fallback no longer fires just because a slow connection hasn't finished the video: it needs
  *     a refusal, or a video that has data and still isn't playing. On a phone it's the 640 px
  *     version (1.3 MB, was 2.9 MB).
+ *
+ * CP-312: clip="scan" plays loop A instead (public/landing/medspa-scan, Claude Resolve Editor/projects/medspa-scan-3d):
+ *   Med Spa SLO's real website on a floating browser is scanned, its logo, menu, photo and brand colour fly
+ *   into a phone, and the phone builds into their real Atlas app (med.atlas-engine.app/medspa-slo) and scrolls.
+ *   Same file set and sizes as the trio; 9 s loop.
  */
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -28,8 +33,14 @@ import { cn } from "@/lib/utils";
 const BASE = "/landing/medspa-trio";
 const PHONE = "(max-width: 767px)";
 
-export function TrioVideo({ className = "", backdrop = "glass" }: { className?: string; backdrop?: "glass" | "swirl" }) {
-  const DIR = `${BASE}/${backdrop === "swirl" ? "swirl" : "fluted"}`;
+const CLIPS = {
+  trio: { name: "trio", label: "Three med spa apps on phones: a rewards card, a membership page and a treatment menu" },
+  scan: { name: "scan", label: "A med spa's website being scanned, its logo, menu, photos and brand color flying into a phone that builds into the spa's own app" },
+} as const;
+
+export function TrioVideo({ className = "", backdrop = "glass", clip = "trio" }: { className?: string; backdrop?: "glass" | "swirl"; clip?: keyof typeof CLIPS }) {
+  const DIR = clip === "scan" ? "/landing/medspa-scan" : `${BASE}/${backdrop === "swirl" ? "swirl" : "fluted"}`;
+  const N = CLIPS[clip].name;
   const ref = useRef<HTMLVideoElement>(null);
   const [fallback, setFallback] = useState<null | "phone" | "wide">(null);
 
@@ -62,23 +73,23 @@ export function TrioVideo({ className = "", backdrop = "glass" }: { className?: 
 
   const cls = "block h-auto w-full";
   const card = cn("overflow-hidden rounded-[22px] bg-[#03060F] ring-1 ring-white/10 shadow-[0_40px_80px_-36px_rgba(2,8,30,.7)]", className);
-  const label = "Three med spa apps on phones: a rewards card, a membership page and a treatment menu";
+  const label = CLIPS[clip].label;
   if (fallback) {
     const phone = fallback === "phone";
     return (
       <div className={card}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`${DIR}/${phone ? "trio-anim-640.webp" : "trio-anim.webp"}`} alt={label} width={phone ? 640 : 960} height={phone ? 394 : 590} className={cls} />
+        <img src={`${DIR}/${N}${phone ? "-anim-640.webp" : "-anim.webp"}`} alt={label} width={phone ? 640 : 960} height={phone ? 394 : 590} className={cls} />
       </div>
     );
   }
   return (
     <div className={card}>
-      <video ref={ref} muted loop playsInline preload="none" poster={`${DIR}/trio-poster-720.webp`} width={1280} height={788} aria-label={label} className={cls}>
-        <source src={`${DIR}/trio-720.webm`} type="video/webm" media={PHONE} />
-        <source src={`${DIR}/trio-720.mp4`} type="video/mp4" media={PHONE} />
-        <source src={`${DIR}/trio.webm`} type="video/webm" />
-        <source src={`${DIR}/trio.mp4`} type="video/mp4" />
+      <video ref={ref} muted loop playsInline preload="none" poster={`${DIR}/${N}-poster-720.webp`} width={1280} height={788} aria-label={label} className={cls}>
+        <source src={`${DIR}/${N}-720.webm`} type="video/webm" media={PHONE} />
+        <source src={`${DIR}/${N}-720.mp4`} type="video/mp4" media={PHONE} />
+        <source src={`${DIR}/${N}.webm`} type="video/webm" />
+        <source src={`${DIR}/${N}.mp4`} type="video/mp4" />
       </video>
     </div>
   );
