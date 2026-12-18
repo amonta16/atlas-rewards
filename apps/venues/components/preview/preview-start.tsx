@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Loader2, MapPin, RotateCcw, Search, WifiOff } from "lucide-react";
-import { PhoneToasts, SalesArc } from "@/components/landing/sales-arc"; // CP-265
+import { SalesArc } from "@/components/landing/sales-arc"; // CP-265
 import { ReviewStrip } from "@/components/landing/review-strip"; // CP-239
 import { TeamProof } from "@/components/landing/team-proof"; // CP-251
 import { ResultsShowcase } from "@/components/landing/results-showcase"; // CP-268
@@ -541,8 +541,9 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
           <div className="s-wrap pb-6 text-center">
             <figure className="s-rise relative z-[1] mx-auto -mt-24 w-full max-w-[920px] rounded-[28px] bg-[#060A14] p-2 pb-3 shadow-[0_40px_90px_-40px_rgba(2,8,30,.75)] ring-1 ring-white/12 sm:-mt-32" style={{ ["--d" as string]: ".36s" }}>
               {/* CP-265: no guarantee here, the page's only job is the search box; it's on the preview page. */}
-              <div className="relative"><TrioVideo backdrop="swirl" className="rounded-[20px]" /><PhoneToasts /></div>
-              <figcaption className="mt-2.5 text-[13px] text-white/60">Real med spa apps. Each one built from the spa&apos;s own website.</figcaption>
+              {/* CP-312: loop A, a real med spa's website scanned and built into its real Atlas app (no sale pop-ups over it). */}
+              <TrioVideo clip="scan" className="rounded-[20px]" />
+              <figcaption className="mt-2.5 text-[13px] text-white/60">A real med spa&apos;s website, built into their own app.</figcaption>
             </figure>
           </div>
         </section>
