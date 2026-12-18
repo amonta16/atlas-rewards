@@ -4,7 +4,6 @@ import QRCode from "react-qr-code";
 import { getPreviewRow, getPreviewState, PREVIEW_SLUG_RE } from "@/lib/preview";
 import { AutoRefresh, PreviewActions } from "@/components/preview-actions";
 import { CtaBar, PreviewStage } from "@/components/preview-stage";
-import { PreviewGate } from "@/components/preview-gate";
 import { BonusDetails, BookCard, PreviewTopBar, type OwnerMode } from "@/components/launch-bonus";
 import { CallOffer, Mechanism, PostScript, ProofRow, TeamProof } from "@/components/preview-close";
 
@@ -19,8 +18,8 @@ import { CallOffer, Mechanism, PostScript, ProofRow, TeamProof } from "@/compone
  * (CP-313: the 3 bonuses run 72 hours.)
  * CP-245: a launch bonus (book the walkthrough in time, get 3 bonuses): a countdown bar on
  * top and the bonus stack under the pitch, gone when the window ends.
- * Step 3: the lead is asked for here, after the app is on screen (PreviewGate: email + zip,
- * on scroll-past or 45 s). Nothing is asked before this page.
+ * CP-316: no email pop-up ("Your app is ready. Unlock it." is gone, Andrew's call). The one ask
+ * on this page is Book my free call; the booking page takes their details.
  * noindex/nofollow. Expired, missing, still-building and lookup-failure states
  * each get a friendly page.
  */
@@ -133,7 +132,6 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
         {/* The real app, in a phone frame, with the logo fix. CP-314: the bonus tiles moved into the Book card. */}
         <div>
           <PreviewStage slug={slug} businessName={row.business_name} logoUrl={logoUrl} primary={primary} apiOrigin={SITE} owner={!!ownerKey} />
-          {!ownerKey && <PreviewGate slug={slug} businessName={row.business_name} primary={ATLAS} apiOrigin={SITE} />}
         </div>
 
         {/* The pitch */}
