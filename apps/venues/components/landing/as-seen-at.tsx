@@ -14,6 +14,7 @@ import { ArrowUpRight } from "lucide-react";
 import { AS_SEEN_AT, JUDGE_REACTIONS } from "@/lib/landing/medspa-funnel";
 import { YouTubeLite } from "@/components/landing/youtube-lite";
 import { cn } from "@/lib/utils";
+import { OceanBackground } from "@/components/site/ocean-background";
 
 const approved = () => JUDGE_REACTIONS.videos.filter((v) => v.approved && v.youtube && v.quote.trim());
 
@@ -118,34 +119,36 @@ export function AsSeenAtSection() {
 }
 
 /* ───────────── /medspa/app: the small stamp ───────────── */
-export function AsSeenAtStamp() {
+export function AsSeenAtStamp({ dark = false }: { dark?: boolean } = {}) {
+  // CP-310: `dark` = a liquid-glass stamp on the grain band.
   return (
-    <div className="bg-white pb-2 pt-2 sm:pt-4">
-      <RecapLink className="group mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl border border-[#0B1B2B]/10 bg-white/80 px-5 py-3 shadow-[0_18px_40px_-30px_rgba(11,95,214,.6)] backdrop-blur transition-colors hover:border-[#0B5FD6]/30">
-        <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0B5FD6]">As seen at</span>
-        <Logo className="h-5" />
-        <span className="text-[13.5px] font-medium text-[#3A4A5C]">{AS_SEEN_AT.short} · {AS_SEEN_AT.month}</span>
-        <ArrowUpRight className="h-3.5 w-3.5 text-[#5B6878] transition-colors group-hover:text-[#0B5FD6]" aria-hidden />
+    <div className={dark ? "pb-2 pt-10 sm:pt-14" : "bg-white pb-2 pt-2 sm:pt-4"}>
+      <RecapLink className={cn("group mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl px-5 py-3 backdrop-blur transition-colors", dark ? "bg-white/[0.08] ring-1 ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,.22)] hover:bg-white/[0.13]" : "border border-[#0B1B2B]/10 bg-white/80 shadow-[0_18px_40px_-30px_rgba(11,95,214,.6)] hover:border-[#0B5FD6]/30")}>
+        <span className={cn("text-[11.5px] font-bold uppercase tracking-[0.14em]", dark ? "text-[#9BD0FF]" : "text-[#0B5FD6]")}>As seen at</span>
+        <Logo className="h-5" light={dark} />
+        <span className={cn("text-[13.5px] font-medium", dark ? "text-white/80" : "text-[#3A4A5C]")}>{AS_SEEN_AT.short} · {AS_SEEN_AT.month}</span>
+        <ArrowUpRight className={cn("h-3.5 w-3.5 transition-colors", dark ? "text-white/60 group-hover:text-white" : "text-[#5B6878] group-hover:text-[#0B5FD6]")} aria-hidden />
       </RecapLink>
     </div>
   );
 }
 
 /* ───────────── /medspa/app: "What the judges said", at the end ───────────── */
-export function JudgeReactions() {
+export function JudgeReactions({ dark = false }: { dark?: boolean } = {}) {
   const videos = approved();
   if (videos.length === 0 && !JUDGE_REACTIONS.showSlots) return null;
   return (
-    <section aria-labelledby="judges-h" className="relative overflow-hidden border-t border-[#0B1B2B]/8 bg-[#F6F9FD] py-16 sm:py-24">
-      <div aria-hidden className="pointer-events-none absolute -right-48 -top-48 h-[560px] w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(59,163,255,.16),transparent)]" />
+    <section aria-labelledby="judges-h" className={cn("relative overflow-hidden py-16 sm:py-24", !dark && "border-t border-[#0B1B2B]/8 bg-[#F6F9FD]")}>
+      {/* CP-310: `dark` = on the grain band (the funnel alternates dark and soft white); the white card stays. */}
+      {dark ? <OceanBackground variant="deep" /> : <div aria-hidden className="pointer-events-none absolute -right-48 -top-48 h-[560px] w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(59,163,255,.16),transparent)]" />}
       <div className="s-wrap relative">
         <div className="mx-auto max-w-[44rem] text-center">
           <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-            <span className="text-[12.5px] font-bold uppercase tracking-[0.14em] text-[#0B5FD6]">{AS_SEEN_AT.short}</span>
-            <Logo className="h-5" />
+            <span className={cn("text-[12.5px] font-bold uppercase tracking-[0.14em]", dark ? "text-[#9BD0FF]" : "text-[#0B5FD6]")}>{AS_SEEN_AT.short}</span>
+            <Logo className="h-5" light={dark} />
           </p>
-          <h2 id="judges-h" className="mt-5 text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em] text-[#0B1B2B]">What the judges said.</h2>
-          <p className="mx-auto mt-4 max-w-[34rem] text-[17px] leading-relaxed text-[#3A4A5C]">
+          <h2 id="judges-h" className={cn("mt-5 text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]", dark ? "text-white" : "text-[#0B1B2B]")}>What the judges said.</h2>
+          <p className={cn("mx-auto mt-4 max-w-[34rem] text-[17px] leading-relaxed", dark ? "text-white/80" : "text-[#3A4A5C]")}>
             We demoed our AI live for the judges and mentors at the {AS_SEEN_AT.event}. {videos.length ? "Here it is in their own words." : "Their reaction, on camera and in their own words, is coming soon."}
           </p>
         </div>
@@ -171,7 +174,7 @@ export function JudgeReactions() {
         </div>
 
         <p className="mt-8 text-center">
-          <RecapLink className="inline-flex items-center gap-1.5 rounded-full text-[15px] font-semibold text-[#0B5FD6] hover:underline">
+          <RecapLink className={cn("inline-flex items-center gap-1.5 rounded-full text-[15px] font-semibold hover:underline", dark ? "text-[#9BD0FF]" : "text-[#0B5FD6]")}>
             See the event recap <ArrowUpRight className="h-4 w-4" aria-hidden />
           </RecapLink>
         </p>

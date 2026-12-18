@@ -4,16 +4,17 @@
  * across on a computer, stacked on a phone. On /medspa/app and /med-spas, right before the reviews.
  * Styled like posts but deliberately NOT fake ones: no X/LinkedIn mark, no like or view counts. If Andrew
  * publishes a real post, link that card to it and the platform mark can go in.
+ * CP-310: `dark` = on a grain band (the funnel alternates dark and soft white); the cards stay white.
  * Server-safe (no hooks); photos are lazy so they never compete with the top of the page.
  */
 import { TEAM_PROOF } from "@/lib/landing/medspa-funnel";
 import { YouTubeLite } from "@/components/landing/youtube-lite"; // CP-252
 
-export function TeamProof() {
+export function TeamProof({ dark = false }: { dark?: boolean } = {}) {
   return (
-    <section aria-label={TEAM_PROOF.eyebrow} className="border-t border-[#0B1B2B]/8 bg-[var(--s-soft)] py-14 sm:py-20">
+    <section aria-label={TEAM_PROOF.eyebrow} className={dark ? "py-14 sm:py-20" : "border-t border-[#0B1B2B]/8 bg-[var(--s-soft)] py-14 sm:py-20"}>
       <div className="s-wrap">
-        <p className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#0B5FD6]">{TEAM_PROOF.eyebrow}</p>
+        <p className={`text-center text-[13px] font-semibold uppercase tracking-[0.12em] ${dark ? "text-[#9BD0FF]" : "text-[#0B5FD6]"}`}>{TEAM_PROOF.eyebrow}</p>
         <div className="mx-auto mt-6 grid max-w-[1180px] items-start gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
           {TEAM_PROOF.posts.map((p) => (
             <article key={p.id} aria-labelledby={`proof-${p.id}`} className="rounded-2xl border border-[#E3E6EA] bg-white p-5 sm:p-6">
