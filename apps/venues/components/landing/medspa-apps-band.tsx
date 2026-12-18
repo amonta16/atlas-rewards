@@ -14,7 +14,7 @@ export function MedspaAppsBand({ where }: { where: string }) {
     window.location.assign(withQuery("/medspa/app", { from: where }));
   };
   return (
-    <section className="s-section overflow-x-clip bg-white" aria-labelledby={`${where}-apps-title`}>
+    <section className="s-section overflow-x-clip bg-[var(--s-soft)]" aria-labelledby={`${where}-apps-title`}>
       <div className="s-wrap grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
         <div>
           <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-[var(--s-ocean)]">Real med spa apps</p>

@@ -436,7 +436,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
   /* ───────────── search (landing) ───────────── */
   if (step === "search") {
     return (
-      <div className="site min-h-[100dvh] overflow-x-clip bg-white">
+      <div className="site min-h-[100dvh] overflow-x-clip bg-[var(--s-soft)]">
         {honeypot}
         {/* CP-257: the hero in brand blue (inverted from CP-252/256's white). Ocean gradient, a faint white grid,
             white gulls and type, "patient app" in light chrome, and the white search box popping off the blue with
@@ -534,14 +534,15 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
           </main>
         </div>
 
-        {/* CP-259: the 3 phones in a white card lifted over the bottom of the blue hero, so they're in view
-            without scrolling. CP-306/308: the phones sit on the fluted swirl (the hero above is the plain glass), framed by the white card. */}
-        <section className="relative flow-root bg-white">
+        {/* CP-259: the 3 phones in a card lifted over the bottom of the hero, so they're in view without scrolling.
+            CP-306/308: the phones sit on the fluted swirl (the hero above is the plain glass).
+            CP-309: a thin dark glass frame instead of the white card, so the brightest thing on the page isn't a frame. */}
+        <section className="relative flow-root bg-[var(--s-soft)]">
           <div className="s-wrap pb-6 text-center">
-            <figure className="s-rise relative z-[1] mx-auto -mt-24 w-full max-w-[920px] rounded-[28px] bg-white px-3 pb-3 pt-4 shadow-[0_40px_90px_-40px_rgba(2,20,70,.55)] ring-1 ring-black/5 sm:-mt-32" style={{ ["--d" as string]: ".36s" }}>
+            <figure className="s-rise relative z-[1] mx-auto -mt-24 w-full max-w-[920px] rounded-[28px] bg-[#060A14] p-2 pb-3 shadow-[0_40px_90px_-40px_rgba(2,8,30,.75)] ring-1 ring-white/12 sm:-mt-32" style={{ ["--d" as string]: ".36s" }}>
               {/* CP-265: no guarantee here, the page's only job is the search box; it's on the preview page. */}
               <div className="relative"><TrioVideo backdrop="swirl" className="rounded-[20px]" /><PhoneToasts /></div>
-              <figcaption className="mt-1 text-[13px] text-[#5B6878]">Real med spa apps. Each one built from the spa&apos;s own website.</figcaption>
+              <figcaption className="mt-2.5 text-[13px] text-white/60">Real med spa apps. Each one built from the spa&apos;s own website.</figcaption>
             </figure>
           </div>
         </section>

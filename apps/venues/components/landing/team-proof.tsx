@@ -11,7 +11,7 @@ import { YouTubeLite } from "@/components/landing/youtube-lite"; // CP-252
 
 export function TeamProof() {
   return (
-    <section aria-label={TEAM_PROOF.eyebrow} className="border-t border-[#0B1B2B]/8 bg-white py-14 sm:py-20">
+    <section aria-label={TEAM_PROOF.eyebrow} className="border-t border-[#0B1B2B]/8 bg-[var(--s-soft)] py-14 sm:py-20">
       <div className="s-wrap">
         <p className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#0B5FD6]">{TEAM_PROOF.eyebrow}</p>
         <div className="mx-auto mt-6 grid max-w-[1180px] items-start gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">

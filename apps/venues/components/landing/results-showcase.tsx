@@ -77,7 +77,7 @@ export function ResultsShowcase() {
   const muted = c.placeholder;
 
   return (
-    <section aria-labelledby="results-h" className="border-t border-[#0B1B2B]/8 bg-white py-14 sm:py-20"
+    <section aria-labelledby="results-h" className="border-t border-[#0B1B2B]/8 bg-[var(--s-soft)] py-14 sm:py-20"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div className="s-wrap">
         <p className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#0B5FD6]">Results</p>

@@ -189,9 +189,12 @@ body[data-atlas-offline="1"]::before {
 .s-grain { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background-color: #03060F;
   background-image: url("/landing/bg/fluted-1920.webp"); background-size: cover; background-position: 70% 50%; background-repeat: no-repeat; }
 .s-grain-deep { background-image: url("/landing/bg/swirl-1920.webp"); background-position: 60% 50%; }
+/* CP-309: the glass mirrored, dark on both sides with the blue only in the middle (the showcase band: text left and right, phone centre) */
+.s-grain-center { background-image: url("/landing/bg/center-1920.webp"); background-position: 50% 50%; }
 @media (max-width: 767px) {
   .s-grain { background-image: url("/landing/bg/fluted-1000.webp"); background-position: 46% 50%; }
   .s-grain-deep { background-image: url("/landing/bg/swirl-1000.webp"); background-position: 50% 50%; }
+  .s-grain-center { background-image: url("/landing/bg/center-1000.webp"); background-position: 50% 50%; }
 }
 /* heavy film grain: white and black specks around zero, so it adds texture without lifting the blacks */
 .s-grain::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
