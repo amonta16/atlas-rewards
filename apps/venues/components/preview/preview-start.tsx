@@ -26,10 +26,8 @@ import { OwnerVideos } from "@/components/landing/owner-videos"; // CP-258
 import { AsSeenAtStamp, JudgeReactions } from "@/components/landing/as-seen-at"; // CP-277
 import { track } from "@/lib/landing/analytics";
 import { BOOKING_TOOLS, CHALLENGES, MIN_OFFERED, OFFER_GROUPS, PICK, PRIORITIES } from "@/lib/preview/quiz";
-import QRCode from "react-qr-code";
 import { TrioVideo } from "@/components/landing/trio-video";
 import { OceanBackground } from "@/components/site/ocean-background"; // CP-307
-import { detectPlatform, e164, type Platform } from "@/lib/preview/sms";
 import { SMS_CONSENT_PAGE, SMS_INFO_CONSENT_TEXT, SMS_MARKETING_CONSENT_TEXT, SMS_PRIVACY_URL, SMS_TERMS_URL } from "@/lib/preview/consent";
 
 type Suggestion = { placeId: string; main: string; secondary: string };
@@ -45,6 +43,8 @@ const SCAN_MS = 3_500;
 /** What the build found on their site (from /api/preview/status once ready). */
 type Found = { site: string | null; logo: string | null; color: string | null; treatments: number; treatmentNames: string[]; photos: number; team: number; font: string | null };
 const GIVE_UP_MS = 220_000;
+/** CP-315: after the brand is live, how long to wait for photos + treatments before opening the app anyway. */
+const ENRICH_WAIT_MS = 30_000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function newSession(): string {
@@ -145,10 +145,8 @@ function StepShell({ step, title, sub, onBack, children, footer }: {
   );
 }
 
-export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string | null } = {}) {
-  // CP-237: the A2P number for "Take your app on the go" (PREVIEW_SMS_NUMBER, read on the server).
-  const smsNumber = e164(rawSms);
-  const [platform, setPlatform] = useState<Platform>("desktop");
+export function PreviewStart() {
+  // CP-315: "Take your app on the go" is gone (the app opens a few seconds later anyway).
   const [sad, setSad] = useState(false);
   const [qualified, setQualified] = useState<boolean | null>(null);
   const [step, setStep] = useState<Step>("search");
@@ -191,7 +189,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
   const hp = useRef<HTMLInputElement>(null);
   const listId = useId();
 
-  useEffect(() => { session.current = newSession(); attr.current = attribution(); setPlatform(detectPlatform(navigator.userAgent)); }, []);
+  useEffect(() => { session.current = newSession(); attr.current = attribution(); }, []);
 
   // CP-237: "Don't leave me!" while the app finishes: when they switch away and come back,
   // or (desktop) move the mouse up to the tab bar.
@@ -244,6 +242,7 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
     const started = Date.now();
     let misses = 0;
     let first = true;
+    let readyAt: number | null = null;
     (async () => {
       while (!stop) {
         // First check right away: a preview that's already built (same spa searched before) answers at once.
@@ -256,8 +255,12 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
           if (r.ok && (j.status === "ready" || j.status === "expired")) {
             setFound(j.found ?? null);
             setEnriching(!!j.enriching);
-            setBuilt(true);
-            return;
+            // CP-315: wait for their photos and treatments too (phase 2, ~8 s, 22 s at worst), so the
+            // phone never opens on the example menu and then swaps. Capped so nobody waits forever.
+            readyAt ??= Date.now();
+            if (!j.enriching || j.status === "expired" || Date.now() - readyAt > ENRICH_WAIT_MS) { setBuilt(true); return; }
+            misses = 0;
+            continue;
           }
           misses = r.ok ? 0 : misses + 1;
         } catch { misses++; }
@@ -523,10 +526,10 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                 </p>
               )}
             </div>
-            <ul className="s-rise mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14.5px] text-white/90" style={{ ["--d" as string]: ".32s" }}>
+            <ul className="s-rise mt-5 flex flex-nowrap justify-center gap-x-3 whitespace-nowrap text-[12.5px] text-white/90 sm:flex-wrap sm:gap-x-6 sm:gap-y-2 sm:text-[14.5px]" style={{ ["--d" as string]: ".32s" }}>
               {/* CP-246: one timing claim across the page (the title says "about a minute" too). */}
               {["Free", "No card needed", "Ready in about a minute"].map((t) => (
-                <li key={t} className="flex items-center gap-2"><Check className="h-4 w-4 text-[#BFE0FF]" aria-hidden />{t}</li>
+                <li key={t} className="flex items-center gap-1 sm:gap-2"><Check className="h-3 w-3 shrink-0 text-[#BFE0FF] sm:h-4 sm:w-4" aria-hidden />{t}</li>
               ))}
             </ul>
             <div className="flex justify-center"><BuiltThisWeek light /></div>
@@ -774,9 +777,6 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
     const name = spa?.main ?? ""; // their spa, not a first name (no form before the app since step 3)
     const optimizing = pct < 14;
     const secsLeft = Math.max(1, Math.ceil((SCAN_MS * (96 - Math.min(pct, 96))) / 96 / 1000));
-    const spaName = spa?.main ?? "my spa";
-    const smsBody = preview ? `Hi! I'm waiting on my ${spaName} app (${preview.slug}).` : "";
-    const sms = smsNumber && preview && platform !== "desktop" ? `sms:${smsNumber}${platform === "ios" ? "&" : "?"}body=${encodeURIComponent(smsBody)}` : null;
     const phone = (
       <div className="relative">
         {sad && (
@@ -829,20 +829,6 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
                 </p>
                 <p className="mt-1 min-h-[20px] truncate text-[13.5px] text-white/65">{pct < 96 ? `${isDone(stage) ? items[stage].done : items[stage].doing}…` : ""}</p>
               </div>
-              {smsNumber && preview && pct < 100 && (
-                <>
-                  <div className="my-6 flex w-full items-center gap-4 text-[13px] font-semibold text-white/70"><span className="h-px flex-1 bg-white/25" />OR<span className="h-px flex-1 bg-white/25" /></div>
-                  {sms ? (
-                    <a href={sms} onClick={() => track("preview_on_the_go", { platform })} className="s-focus grid h-14 w-full place-items-center rounded-2xl bg-white text-[17px] font-semibold text-[#0B5FD6]">Take your app on the go</a>
-                  ) : (
-                    <div className="flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left shadow-[0_24px_50px_-24px_rgba(2,20,70,.6)]">
-                      <div className="shrink-0 rounded-lg bg-white p-1.5 ring-1 ring-black/5"><QRCode value={`SMSTO:${smsNumber}:${smsBody}`} size={92} level="M" /></div>
-                      <p className="text-[14px] leading-snug text-[#3A4A5C]"><b className="text-[#0B1B2B]">Take your app on the go.</b> Scan with your phone&apos;s camera: it opens a text to us with your app&apos;s code filled in. Hit send and we&apos;ll text your app back.</p>
-                    </div>
-                  )}
-                  <p className="mt-3 text-[12px] leading-snug text-white/65">Opens a text to Atlas Engine at {prettyPhone(smsNumber)}. We reply with your app link. Msg &amp; data rates may apply. Reply STOP to opt out.</p>
-                </>
-              )}
             </>
           )}
         </div>

@@ -32,8 +32,8 @@ export default function Page() {
       {/* CP-238: counts the visit for Admin → Lead funnel. */}
       <VisitBeacon path="/medspa/app" />
       <div className={`${siteFontClass} ${instrumentSerifItalic.variable}`}>
-        {/* CP-237: the A2P number, for "Take your app on the go" on the finishing step. */}
-        <PreviewStart smsNumber={process.env.PREVIEW_SMS_NUMBER ?? null} />
+        {/* CP-315: no "Take your app on the go" any more (the app opens in seconds). */}
+        <PreviewStart />
       </div>
     </>
   );

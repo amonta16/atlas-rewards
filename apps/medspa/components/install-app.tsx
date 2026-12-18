@@ -121,9 +121,13 @@ function StoreSheet({ clinicName, device, onClose }: { clinicName: string; devic
   );
 }
 
-/** Home, phones only. `store`: point to the MedSpa App in the stores (showcase clinics). */
+/**
+ * Home, phones only, showcase clinics only (`store`): point to the MedSpa App in the stores.
+ * CP-315: no "Keep {spa} on your phone / Add to Home Screen" card for anyone else. The app lives
+ * in the MedSpa App from the stores, not on the web.
+ */
 export function InstallCard({ clinicName, slug, reportTo, store = false }: { clinicName: string; slug: string; reportTo?: string; store?: boolean }) {
-  const { ready, installed, device, prompt, clearPrompt } = useInstall();
+  const { ready, installed, device } = useInstall();
   // Lead-magnet audit, step 4: an instant preview's app running from the Home Screen counts as
   // "installed" for the owner's skip-ahead button. Once per phone.
   useEffect(() => {
@@ -134,11 +138,7 @@ export function InstallCard({ clinicName, slug, reportTo, store = false }: { cli
       .then((r) => { if (r.ok) { try { localStorage.setItem(k, "1"); } catch { /* fine */ } } })
       .catch(() => {});
   }, [installed, reportTo, slug]);
-  const key = `ms_install_dismissed_${slug}`;
-  const [hidden, setHidden] = useState(true);
   const [open, setOpen] = useState(false);
-  useEffect(() => { try { setHidden(localStorage.getItem(key) === "1"); } catch { setHidden(false); } }, [key]);
-  const dismiss = () => { setHidden(true); try { localStorage.setItem(key, "1"); } catch { /* fine */ } };
   // Store mode: open the download sheet by itself, once per visit (a closed sheet stays closed until the next visit).
   useEffect(() => {
     if (!store || !ready || installed || device === "computer") return;
@@ -146,40 +146,20 @@ export function InstallCard({ clinicName, slug, reportTo, store = false }: { cli
     try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* still show it */ }
     setOpen(true);
   }, [store, ready, installed, device, slug]);
-  if (!ready || installed || device === "computer") return null;
-  if (store) {
-    return (
-      <>
-        <section className="relative mx-4 mt-5 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/medspa-app-icon.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-[12px]" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold leading-tight">Get the MedSpa App</span>
-            <span className="mt-0.5 block text-[13px] leading-snug text-sub">Then search “{clinicName}”.</span>
-          </span>
-          <a href={storeLinks(device)[0][1]} className="h-9 shrink-0 rounded-[10px] bg-black px-4 text-[13.5px] font-semibold leading-9 text-white">Download</a>
-        </section>
-        {open && <StoreSheet clinicName={clinicName} device={device} onClose={() => setOpen(false)} />}
-      </>
-    );
-  }
-  if (hidden) return null;
-
-  async function add() {
-    if (!prompt) { setOpen(true); return; }
-    await prompt.prompt();
-    await prompt.userChoice.catch(() => null);
-    clearPrompt();
-  }
-
+  if (!store || !ready || installed || device === "computer") return null;
   return (
-    <section className="relative mx-4 mt-5 rounded-[14px] bg-[#F4F5F6] p-4 pr-11">
-      <button type="button" aria-label="Not now" onClick={dismiss} className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full"><IcClose className="h-3.5 w-3.5" /></button>
-      <p className="text-[15px] font-semibold leading-tight">Keep {clinicName} on your phone</p>
-      <p className="mt-1 text-[13px] leading-snug text-sub">Add the app to your Home Screen for your points, offers and reminders.</p>
-      <button type="button" onClick={add} className="mt-3 h-9 rounded-[10px] bg-black px-4 text-[13.5px] font-semibold text-white">{prompt ? "Install" : "Show me how"}</button>
-      {open && <Sheet clinicName={clinicName} slug={slug} device={device} onClose={() => setOpen(false)} />}
-    </section>
+    <>
+      <section className="relative mx-4 mt-5 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/medspa-app-icon.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-[12px]" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold leading-tight">Get the MedSpa App</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-sub">Then search “{clinicName}”.</span>
+        </span>
+        <a href={storeLinks(device)[0][1]} className="h-9 shrink-0 rounded-[10px] bg-black px-4 text-[13.5px] font-semibold leading-9 text-white">Download</a>
+      </section>
+      {open && <StoreSheet clinicName={clinicName} device={device} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 

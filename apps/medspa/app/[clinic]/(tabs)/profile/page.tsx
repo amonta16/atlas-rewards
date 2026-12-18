@@ -9,7 +9,6 @@ import { BookNext } from "@/components/book-next";
 import { NotifyRow } from "@/components/notifications";
 import { CheckinCode } from "@/components/checkin-code";
 import { bookFor, planFirstTreatment } from "@/lib/booking";
-import { InstallRow } from "@/components/install-app";
 import { getStaff } from "@/lib/staff";
 import { DeleteAccountRow } from "@/components/delete-account";
 import { AddEmail } from "@/components/add-email"; // CP-272
@@ -90,7 +89,6 @@ export default async function Profile({ params, searchParams }: { params: { clin
         {patient.signedIn && patient.memberCode && <li><CheckinCode variant="row" code={patient.memberCode} name={patient.fullName} clinic={clinic.name} /></li>}
         {patient.signedIn && clinic.cfg.shop.enabled && <Row href={`${base}/orders`} Icon={IcBag} label="My purchases" />}
         {patient.signedIn && <NotifyRow clinicId={clinic.id} clinicName={clinic.name} demo={clinic.isExample && clinic.id === "example"} />}
-        <InstallRow clinicName={clinic.name} slug={clinic.slug} />
         {isStaff && <Row href={`${base}/desk`} Icon={IcQr} label="Open the front desk" />}
         {clinic.phone && <Row href={`tel:${clinic.phone}`} Icon={IcPhone} label={`Call ${clinic.name}`} />}
         <Row href="/find?change=1" Icon={IcSwap} label="Change location" />
