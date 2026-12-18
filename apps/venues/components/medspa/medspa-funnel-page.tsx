@@ -99,7 +99,7 @@ function HeroVideo({ onStart }: { onStart: () => void }) {
   return (
     <section className="s-ocean relative -mt-[68px] overflow-hidden pb-20 pt-[104px] sm:pt-[124px] lg:pb-24" aria-labelledby="hero-title">
       <OceanBackground eager />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent to-[#06318F]/45" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent to-[#02050D]/45" />
       <div className="s-wrap relative text-center">
         <p className="s-load-1 mx-auto inline-flex items-center gap-2.5 rounded-full bg-white/12 py-1.5 pl-2 pr-4 text-[14px] font-semibold text-white ring-1 ring-white/30 backdrop-blur">
           <span className="relative h-2 w-2 rounded-full bg-white s-ping" aria-hidden />For med spas and aesthetic practices
@@ -283,7 +283,7 @@ function Calculator({ onStart }: { onStart: () => void }) {
   const touch = () => { if (!touched.current) { touched.current = true; track("interactive_demo_used", { demo: "medspa_calculator" }); } };
   return (
     <section className="s-ocean relative overflow-hidden" aria-labelledby="calc-title">
-      <OceanBackground className="opacity-70" />
+      <OceanBackground />
       <div className="s-wrap relative py-24 lg:py-32">
         <div className="max-w-2xl">
           <h2 id="calc-title" className="s-h2">Put your own numbers on it.</h2>
@@ -517,7 +517,7 @@ function Closing({ onStart }: { onStart: () => void }) {
   return (
     <section className="s-ocean relative overflow-hidden" aria-labelledby="close-title">
       <OceanBackground variant="deep" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#06318F]/60 to-transparent" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#02050D]/60 to-transparent" />
       <div className="s-wrap relative py-28 text-center sm:py-40">
         <h2 id="close-title" className="s-display mx-auto max-w-[14ch] text-[clamp(2.4rem,1.5rem+4vw,5rem)] text-white">Some of your patients are due this week.</h2>
         <p className="s-lead mx-auto mt-6 max-w-[32rem]">Make sure they hear from you before they hear from someone else. We take one med spa per area, and checking yours takes 10 seconds.</p>

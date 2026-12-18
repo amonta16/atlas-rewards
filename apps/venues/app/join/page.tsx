@@ -481,7 +481,7 @@ function AtlasBackdrop() {
   return (
     <div aria-hidden className="absolute inset-0 pointer-events-none">
       <OceanBackground eager tint={false} />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#06318F]/25 via-transparent to-[#06318F]/35" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#02050D]/25 via-transparent to-[#02050D]/35" />
     </div>
   );
 }

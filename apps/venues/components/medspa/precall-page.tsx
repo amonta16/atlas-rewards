@@ -159,7 +159,7 @@ function PrecallVideo({ token, embed }: { token: string; embed: string | null })
         <iframe ref={frame} src={src} title="Before your call" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen className="absolute inset-0 h-full w-full" />
       ) : (
         <button type="button" onClick={() => { setPlaying(true); post(token, "video", { pct: 1 }); track("precall_video", { source: "medspa_precall", pct: 0 }); }} className="s-ocean s-focus absolute inset-0 grid place-items-center" aria-label="Play the video">
-          <span className="s-grain s-grain-tint opacity-70" aria-hidden />
+          <span className="s-grain s-grain-tint" aria-hidden />
           <span className="relative grid h-16 w-16 place-items-center rounded-full bg-white text-[var(--s-ocean)] shadow-xl"><Play className="ml-1 h-7 w-7 fill-current" aria-hidden /></span>
         </button>
       )}

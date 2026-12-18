@@ -29,7 +29,7 @@ export function MedspaStartPage() {
   return (
     <div className="site s-ocean relative min-h-screen overflow-x-clip">
       <OceanBackground eager style={{ position: "fixed" }} />
-      <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-transparent via-transparent to-[#06318F]/40" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-transparent via-transparent to-[#02050D]/40" />
       <header className="relative z-10">
         <div className="s-wrap flex h-[68px] items-center justify-between">
           <a href="/med-spas" className="s-focus rounded-md" aria-label="Atlas Engine for med spas">

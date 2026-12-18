@@ -538,12 +538,12 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
         </div>
 
         {/* CP-259: the 3 phones in a white card lifted over the bottom of the blue hero, so they're in view
-            without scrolling (their video is white + multiply, so it needs the white card). */}
+            without scrolling. CP-306: the phones now sit on the dark fluted glass, framed by the white card. */}
         <section className="relative flow-root bg-white">
           <div className="s-wrap pb-6 text-center">
             <figure className="s-rise relative z-[1] mx-auto -mt-24 w-full max-w-[920px] rounded-[28px] bg-white px-3 pb-3 pt-4 shadow-[0_40px_90px_-40px_rgba(2,20,70,.55)] ring-1 ring-black/5 sm:-mt-32" style={{ ["--d" as string]: ".36s" }}>
               {/* CP-265: no guarantee here, the page's only job is the search box; it's on the preview page. */}
-              <div className="relative"><TrioVideo /><PhoneToasts /></div>
+              <div className="relative"><TrioVideo backdrop="glass" className="rounded-[20px]" /><PhoneToasts /></div>
               <figcaption className="mt-1 text-[13px] text-[#5B6878]">Real med spa apps. Each one built from the spa&apos;s own website.</figcaption>
             </figure>
           </div>

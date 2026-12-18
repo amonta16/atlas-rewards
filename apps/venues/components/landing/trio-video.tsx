@@ -2,8 +2,10 @@
 /**
  * TrioVideo — CP-237 · three real med spa previews on 3D phones (Rewards / Memberships / Treatments),
  * a seamless 6 s loop rendered in Blender (Claude Resolve Editor/projects/medspa-trio-3d).
- * WebM + MP4 + poster in public/landing/medspa-trio. White background, so it's drawn with
- * mix-blend-mode: multiply and its edge disappears into any white or near-white section.
+ * CP-306: the same render composited over the dark fluted-glass backdrops (Blender, see
+ * public/landing/bg): backdrop="glass" → medspa-trio/fluted, backdrop="swirl" → medspa-trio/swirl.
+ * Each folder has the WebM + MP4 + poster + animated WebP set; the grain is baked into the backdrop only, so the
+ * phone screens stay crisp. Drawn as a rounded dark card.
  * The three practices OK'd for public use by Andrew, 2026-11-08. Reduced motion → the still poster.
  *
  * Always moves: a muted <video> is refused autoplay in iPhone Low Power Mode, data-saver modes and
@@ -21,11 +23,13 @@
  *     version (1.3 MB, was 2.9 MB).
  */
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
-const DIR = "/landing/medspa-trio";
+const BASE = "/landing/medspa-trio";
 const PHONE = "(max-width: 767px)";
 
-export function TrioVideo({ className = "" }: { className?: string }) {
+export function TrioVideo({ className = "", backdrop = "glass" }: { className?: string; backdrop?: "glass" | "swirl" }) {
+  const DIR = `${BASE}/${backdrop === "swirl" ? "swirl" : "fluted"}`;
   const ref = useRef<HTMLVideoElement>(null);
   const [fallback, setFallback] = useState<null | "phone" | "wide">(null);
 
@@ -56,19 +60,26 @@ export function TrioVideo({ className = "" }: { className?: string }) {
     };
   }, []);
 
-  const cls = `block h-auto w-full mix-blend-multiply ${className}`;
+  const cls = "block h-auto w-full";
+  const card = cn("overflow-hidden rounded-[22px] bg-[#03060F] ring-1 ring-white/10 shadow-[0_40px_80px_-36px_rgba(2,8,30,.7)]", className);
   const label = "Three med spa apps on phones: a rewards card, a membership page and a treatment menu";
   if (fallback) {
     const phone = fallback === "phone";
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`${DIR}/${phone ? "trio-anim-640.webp" : "trio-anim.webp"}`} alt={label} width={phone ? 640 : 960} height={phone ? 394 : 591} className={cls} />;
+    return (
+      <div className={card}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${DIR}/${phone ? "trio-anim-640.webp" : "trio-anim.webp"}`} alt={label} width={phone ? 640 : 960} height={phone ? 394 : 590} className={cls} />
+      </div>
+    );
   }
   return (
-    <video ref={ref} muted loop playsInline preload="none" poster={`${DIR}/trio-poster-720.webp`} width={1280} height={788} aria-label={label} className={cls}>
-      <source src={`${DIR}/trio-720.webm`} type="video/webm" media={PHONE} />
-      <source src={`${DIR}/trio-720.mp4`} type="video/mp4" media={PHONE} />
-      <source src={`${DIR}/trio.webm`} type="video/webm" />
-      <source src={`${DIR}/trio.mp4`} type="video/mp4" />
-    </video>
+    <div className={card}>
+      <video ref={ref} muted loop playsInline preload="none" poster={`${DIR}/trio-poster-720.webp`} width={1280} height={788} aria-label={label} className={cls}>
+        <source src={`${DIR}/trio-720.webm`} type="video/webm" media={PHONE} />
+        <source src={`${DIR}/trio-720.mp4`} type="video/mp4" media={PHONE} />
+        <source src={`${DIR}/trio.webm`} type="video/webm" />
+        <source src={`${DIR}/trio.mp4`} type="video/mp4" />
+      </video>
+    </div>
   );
 }
