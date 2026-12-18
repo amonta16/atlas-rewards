@@ -453,14 +453,14 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
             <a href="/med-spas" className="text-[14px] font-semibold text-white/85 hover:text-white">How it works</a>
           </header>
           <main className="s-wrap relative pb-32 pt-3 text-center sm:pb-40 sm:pt-6">
-            {/* CP-308: direct, starts with the verb; the power words in Instrument Serif italic with the chrome sweep.
+            {/* CP-308: direct, starts with the verb (CP-309: the subhead is one short line; the checklist under the box carries Free / no card / a minute); the power words in Instrument Serif italic with the chrome sweep.
                 The pill ("Free · For med spas") is gone: the checklist below already says Free. */}
             <h1 className="s-rise mx-auto mt-6 max-w-[14ch] text-[clamp(2.4rem,1.5rem+3.4vw,4.3rem)] font-bold leading-[1.02] tracking-[-0.035em] text-white lg:max-w-[18ch]" style={{ ["--d" as string]: ".08s" }}>
               Build your med spa&apos;s 24/7{" "}
               <span className="s-chrome-light whitespace-nowrap font-[family-name:var(--font-site-display)] text-[1.16em] font-normal italic leading-[0.9] tracking-[-0.01em]">sales machine</span>.
             </h1>
-            <p className="s-rise mx-auto mt-5 max-w-[32rem] text-[17px] leading-snug text-white/85 [text-wrap:balance]" style={{ ["--d" as string]: ".16s" }}>
-              Your own patient app, built from your spa&apos;s name in about a minute: your logo, your colors, your real treatments. No call. No card.
+            <p className="s-rise mx-auto mt-5 max-w-[32rem] text-[18px] leading-snug text-white/80" style={{ ["--d" as string]: ".16s" }}>
+              Build your own patient app.
             </p>
 
             <div className="s-rise relative mx-auto mt-7 w-full max-w-[560px] text-left" style={{ ["--d" as string]: ".24s" }}>
