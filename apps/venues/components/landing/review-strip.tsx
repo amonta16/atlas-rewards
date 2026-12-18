@@ -61,7 +61,7 @@ export function ReviewStrip({ title = "What practice owners say", on = "medspa",
           {[0, 1].map((p) => (
             <div key={p} className="flex gap-4" aria-hidden={p === 1}>
               {pass.map((r, i) => (
-                <figure key={`${r.id}-${i}`} className="flex w-[320px] shrink-0 flex-col justify-between rounded-3xl bg-white p-6 text-left shadow-[0_18px_40px_-30px_rgba(11,27,43,.45)] ring-1 ring-[#0B1B2B]/6 sm:w-[360px]">
+                <figure key={`${r.id}-${i}`} className={`flex w-[320px] shrink-0 flex-col justify-between rounded-3xl p-6 text-left sm:w-[360px] ${dark ? "bg-white/[0.9] ring-1 ring-white/40 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,.6),0_30px_60px_-40px_rgba(0,0,0,.8)]" : "bg-white shadow-[0_18px_40px_-30px_rgba(11,27,43,.45)] ring-1 ring-[#0B1B2B]/6"}`}>
                   <div>
                     <Stars n={r.rating} />
                     {r.title && <p className="mt-3 text-[16px] font-bold leading-snug text-[#0B1B2B]">{r.title}</p>}

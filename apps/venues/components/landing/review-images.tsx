@@ -69,7 +69,7 @@ export function ReviewImageMarquee({ images, tone = "light", className = "" }: {
               {pass.map((img, i) => (
                 <button
                   key={`${img.id}-${i}`} type="button" tabIndex={p === 1 ? -1 : 0} onClick={() => setOpen(img)}
-                  className={`group shrink-0 overflow-hidden rounded-3xl p-2 text-left transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 ${tone === "dark" ? "bg-white/95 shadow-[0_30px_60px_-40px_rgba(6,24,58,.9)] focus-visible:ring-white/60" : "bg-white shadow-[0_18px_40px_-28px_rgba(11,27,43,.5)] ring-1 ring-[#0B1B2B]/6 focus-visible:ring-[#0B5FD6]/30"}`}
+                  className={`group shrink-0 overflow-hidden rounded-3xl p-2 text-left transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 ${tone === "dark" ? "bg-gradient-to-br from-white/[0.16] to-white/[0.05] ring-1 ring-white/20 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_30px_60px_-40px_rgba(0,0,0,.8)] focus-visible:ring-white/60" : "bg-white shadow-[0_18px_40px_-28px_rgba(11,27,43,.5)] ring-1 ring-[#0B1B2B]/6 focus-visible:ring-[#0B5FD6]/30"}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img

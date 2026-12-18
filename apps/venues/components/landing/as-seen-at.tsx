@@ -153,7 +153,7 @@ export function JudgeReactions({ dark = false }: { dark?: boolean } = {}) {
           </p>
         </div>
 
-        <div className="mx-auto mt-10 max-w-[1080px] rounded-[32px] bg-white p-4 shadow-[0_40px_90px_-50px_rgba(2,20,70,.45)] ring-1 ring-black/5 sm:p-7">
+        <div className={cn("mx-auto mt-10 max-w-[1080px] rounded-[32px] p-4 sm:p-7", dark ? "bg-white/[0.9] ring-1 ring-white/45 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_40px_90px_-50px_rgba(0,0,0,.8)]" : "bg-white shadow-[0_40px_90px_-50px_rgba(2,20,70,.45)] ring-1 ring-black/5")}>
           {videos.length > 0 ? (
             <div className="grid gap-10">{videos.map((v) => <JudgeQuote key={v.youtube} v={v} />)}</div>
           ) : (
