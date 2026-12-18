@@ -1,6 +1,9 @@
 /* Brand site (atlas-engine.app) — CP-188 "white glass & ocean blue". Scoped to .site */
 .site {
   --s-white: #FFFFFF;
+  /* CP-309: the page itself is a soft cool white, so pure-white cards still pop and the jump
+     from the dark fluted-glass bands is gentler (Stripe/Apple style). Cards keep #FFF. */
+  --s-soft: #F3F5F9;
   --s-paper: #F6F9FD;
   --s-ink: #0B1B2B;
   --s-ink-2: #3A4A5C;
@@ -13,7 +16,7 @@
   --s-glass: rgba(255, 255, 255, 0.62);
   --s-glass-line: rgba(255, 255, 255, 0.85);
   --s-radius: 28px;
-  background: var(--s-white);
+  background: var(--s-soft);
   color: var(--s-ink);
   font-family: var(--font-site-body), system-ui, sans-serif;
   font-size: 16px;

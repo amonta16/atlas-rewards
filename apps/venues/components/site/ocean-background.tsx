@@ -4,8 +4,9 @@
  * fanning-lines video (CP-230) and the blue-lines artwork. No video, no JavaScript: pure CSS (.s-grain in
  * app/globals.css), so it paints with the first frame and never moves.
  *
- *   variant "ocean" (default): the artwork's blues, sky top-left into navy bottom-right.
- *   variant "deep": navy-led with a sky glow at the top, for closing bands.
+ *   variant "ocean" (default): fluted glass on near-black, the blue light to the right (CP-306).
+ *   variant "deep": the fluted swirl, for closing bands.
+ *   variant "center": the glass mirrored, dark both sides, blue only behind the middle (showcase band).
  *
  * `eager` is kept so older call sites still compile; it no longer changes anything.
  */
@@ -19,7 +20,7 @@ export function OceanBackground({ className, style, tint = true, variant = "ocea
   eager?: boolean;
   /** A light navy wash on top, so white text reads the same as before. */
   tint?: boolean;
-  variant?: "ocean" | "deep";
+  variant?: "ocean" | "deep" | "center";
 }) {
-  return <div aria-hidden className={cn("s-grain", variant === "deep" && "s-grain-deep", tint && "s-grain-tint", className)} style={style} />;
+  return <div aria-hidden className={cn("s-grain", variant === "deep" && "s-grain-deep", variant === "center" && "s-grain-center", tint && "s-grain-tint", className)} style={style} />;
 }

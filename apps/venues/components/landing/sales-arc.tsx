@@ -44,22 +44,26 @@ const PINGS: Ping[] = [
 // opacity, so the feed looks organic rather than a conveyor belt.
 const STREAM = { perSide: 6, every: 2.4 };
 const FEEL = [
-  { x: 0, k: 1, o: 0.62 }, { x: -14, k: 0.92, o: 0.5 }, { x: -4, k: 1, o: 0.6 },
-  { x: -18, k: 0.88, o: 0.46 }, { x: -8, k: 0.96, o: 0.56 }, { x: -12, k: 0.9, o: 0.5 },
+  { x: 0, k: 1, o: 0.9 }, { x: -14, k: 0.92, o: 0.74 }, { x: -4, k: 1, o: 0.86 },
+  { x: -18, k: 0.88, o: 0.68 }, { x: -8, k: 0.96, o: 0.82 }, { x: -12, k: 0.9, o: 0.74 },
 ];
 
-function Card({ p, compact = false }: { p: Ping; compact?: boolean }) {
+/* CP-309: `glass` = iOS-style liquid glass for the cards floating on the dark hero (a faint white fill,
+   a strong blur, a bright hairline on top). The toasts over the phone video stay solid white. */
+const GLASS = "bg-gradient-to-br from-white/[0.16] to-white/[0.05] ring-1 ring-white/20 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_18px_40px_-18px_rgba(0,0,0,.65)]";
+
+function Card({ p, compact = false, glass = false }: { p: Ping; compact?: boolean; glass?: boolean }) {
   return (
-    <div className={`flex items-center gap-2.5 rounded-2xl bg-white/95 text-left shadow-[0_18px_40px_-18px_rgba(2,20,70,.6)] ring-1 ring-white/60 backdrop-blur ${compact ? "p-2 pr-2.5" : "p-2.5 pr-3"}`}>
+    <div className={`flex items-center gap-2.5 rounded-2xl text-left ${glass ? GLASS : "bg-white/95 shadow-[0_18px_40px_-18px_rgba(2,20,70,.6)] ring-1 ring-white/60 backdrop-blur"} ${compact ? "p-2 pr-2.5" : "p-2.5 pr-3"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/landing/pings/${p.img}.webp`} alt="" width={96} height={96} loading="lazy" decoding="async" className={`shrink-0 rounded-[10px] object-cover ring-1 ring-black/5 ${compact ? "h-9 w-9" : "h-10 w-10"}`} />
+      <img src={`/landing/pings/${p.img}.webp`} alt="" width={96} height={96} loading="lazy" decoding="async" className={`shrink-0 rounded-[10px] object-cover ${glass ? "ring-1 ring-white/15" : "ring-1 ring-black/5"} ${compact ? "h-9 w-9" : "h-10 w-10"}`} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-[10.5px] font-semibold" style={{ color: SENDER.color }}>{SENDER.name} <span className="font-medium text-[#5B6878]">· now</span></span>
-          <span className="shrink-0 text-[13px] font-semibold leading-tight text-[#0E7A4F]">+{p.amount}</span>
+          <span className="truncate text-[10.5px] font-semibold" style={{ color: glass ? "rgba(255,255,255,.72)" : SENDER.color }}>{SENDER.name} <span className={`font-medium ${glass ? "text-white/45" : "text-[#5B6878]"}`}>· now</span></span>
+          <span className={`shrink-0 text-[13px] font-semibold leading-tight ${glass ? "text-[#6EE7B0]" : "text-[#0E7A4F]"}`}>+{p.amount}</span>
         </span>
-        <span className="block truncate text-[13px] font-semibold leading-tight text-[#0B1B2B]">{p.item}</span>
-        <span className="block text-[11px] leading-snug text-[#5B6878]">Paid in the app</span>
+        <span className={`block truncate text-[13px] font-semibold leading-tight ${glass ? "text-white" : "text-[#0B1B2B]"}`}>{p.item}</span>
+        <span className={`block text-[11px] leading-snug ${glass ? "text-white/55" : "text-[#5B6878]"}`}>Paid in the app</span>
       </span>
     </div>
   );
@@ -85,7 +89,7 @@ export function SalesArc() {
                   ["--x" as string]: `${side === "l" ? f.x : -f.x}px`,
                   ["--k" as string]: String(f.k), ["--o" as string]: String(f.o), ["--rise" as string]: "-320px",
                 }}>
-                <div className="-translate-y-1/2"><Card p={p} /></div>
+                <div className="-translate-y-1/2"><Card p={p} glass /></div>
               </div>
             );
           }),
@@ -102,10 +106,10 @@ export function SalesArc() {
           ][i % 4];
           return (
             <div key={i} className="s-chipflow absolute" style={{ top: lane.top, [lane.side]: lane.inset, ["--d" as string]: `${i * 2.5}s` }}>
-              <div className="flex -translate-y-1/2 items-center gap-1.5 rounded-full bg-white/95 py-1 pl-1 pr-2.5 shadow-[0_10px_24px_-12px_rgba(2,20,70,.6)]">
+              <div className="flex -translate-y-1/2 items-center gap-1.5 rounded-full bg-white/[0.1] py-1 pl-1 pr-2.5 ring-1 ring-white/20 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_10px_24px_-12px_rgba(0,0,0,.6)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/landing/pings/${p.img}.webp`} alt="" width={96} height={96} loading="lazy" decoding="async" className="h-6 w-6 rounded-full object-cover" />
-                <span className="text-[11.5px] font-semibold text-[#0E7A4F]">+{p.amount}</span>
+                <span className="text-[11.5px] font-semibold text-[#6EE7B0]">+{p.amount}</span>
               </div>
             </div>
           );
