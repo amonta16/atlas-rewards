@@ -184,7 +184,7 @@ function Desk() {
   const v = useInView<HTMLDivElement>({ threshold: 0.3 });
   return (
     <section id="desk" className="s-ocean relative overflow-hidden scroll-mt-16" aria-labelledby="desk-title">
-      <OceanBackground className="opacity-70" />
+      <OceanBackground />
       <div ref={v.ref} className={cn("s-wrap relative grid items-center gap-14 py-24 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-36", v.inView && "s-in")}>
         <div>
           <h2 id="desk-title" className="s-h2 s-reveal max-w-[16ch]">Your front desk gets a list, not a dashboard.</h2>
@@ -459,7 +459,7 @@ function Closing({ onStart }: { onStart: () => void }) {
   return (
     <section className="s-ocean relative overflow-hidden" aria-labelledby="close-title">
       <OceanBackground variant="deep" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#06318F]/60 to-transparent" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#02050D]/60 to-transparent" />
       <div className="s-wrap relative py-28 text-center sm:py-40">
         <h2 id="close-title" className="s-display mx-auto max-w-[14ch] text-[clamp(2.4rem,1.5rem+4vw,5rem)] text-white">Some of your patients are due this week.</h2>
         <p className="s-lead mx-auto mt-6 max-w-[32rem]">See what your practice&apos;s app looks like. It takes a minute, and nobody has to install anything.</p>

@@ -89,7 +89,7 @@ export function Showcase({ onStart, embedded = false }: { onStart: () => void; e
 
         {/* Ocean band: full-bleed, the phone hangs into it */}
         <div className="s-ocean relative">
-          <OceanBackground className="opacity-80" />
+          <OceanBackground />
           <div className="s-wrap relative grid min-h-[560px] grid-cols-[1fr_380px_1fr] gap-10 py-20">
             <Guides light />
             <div key={`t-${i}`} className="s-load-1 relative z-[1] self-center pr-6">

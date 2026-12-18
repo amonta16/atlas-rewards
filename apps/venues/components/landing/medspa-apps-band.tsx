@@ -31,7 +31,7 @@ export function MedspaAppsBand({ where }: { where: string }) {
           <button type="button" onClick={go} className="s-btn s-btn-primary s-focus mt-8">See my app <ArrowRight className="h-4 w-4" aria-hidden /></button>
         </div>
         <figure className="mx-auto w-full max-w-[640px] lg:max-w-none">
-          <TrioVideo />
+          <TrioVideo backdrop="swirl" />
         </figure>
       </div>
     </section>

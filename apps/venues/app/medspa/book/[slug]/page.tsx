@@ -55,9 +55,9 @@ export default async function Page({ params, searchParams }: { params: { slug: s
       <MetaPixel />
       <div className={siteFontClass}>
         <div className="site s-ocean relative min-h-screen overflow-x-clip">
-          {/* CP-305: the still grain gradient, pure CSS, so the page is up at once. */}
+          {/* CP-305/306: the still fluted-glass backdrop + grain (one small image), so the page is up at once. */}
           <div aria-hidden className="s-grain pointer-events-none !fixed" />
-          <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#06318F]/10 via-transparent to-[#06318F]/45" />
+          <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#02050D]/10 via-transparent to-[#02050D]/45" />
           <header className="relative z-10">
             <div className="s-wrap flex h-[52px] items-center justify-between sm:h-[68px]">
               <a href="/med-spas" className="s-focus rounded-md" aria-label="Atlas Engine for med spas">

@@ -191,9 +191,9 @@ export default function LoginPage() {
   // brand's animated ocean background (CP-230); the form sits on plain white.
   return (
     <main className={`${interClass} min-h-[100dvh] bg-white antialiased lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]`}>
-      <aside className="relative isolate overflow-hidden bg-[#0B5FD6] lg:flex">
+      <aside className="relative isolate overflow-hidden bg-[#03060F] lg:flex">
         <OceanBackground eager tint={false} className="-z-10" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#06318F]/45 via-transparent to-transparent" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#02050D]/45 via-transparent to-transparent" />
         {/* Phones: a short blue strip with the mark */}
         <div className="flex h-36 items-center justify-center gap-3 lg:hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
