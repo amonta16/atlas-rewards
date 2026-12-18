@@ -3,6 +3,7 @@ import { PreviewStart } from "@/components/preview/preview-start";
 import { MetaPixel } from "@/components/venues/meta-pixel";
 import { VisitBeacon } from "@/components/landing/visit-beacon";
 import { siteBodyFontClass as siteFontClass } from "@/lib/landing/site-font-body"; // CP-251: no display serif on funnel pages
+import { instrumentSerifItalic } from "@/lib/landing/site-font-accent"; // CP-308: the headline's italic accent only
 import "../../site.css";
 
 /**
@@ -30,7 +31,7 @@ export default function Page() {
       <MetaPixel />
       {/* CP-238: counts the visit for Admin → Lead funnel. */}
       <VisitBeacon path="/medspa/app" />
-      <div className={siteFontClass}>
+      <div className={`${siteFontClass} ${instrumentSerifItalic.variable}`}>
         {/* CP-237: the A2P number, for "Take your app on the go" on the finishing step. */}
         <PreviewStart smsNumber={process.env.PREVIEW_SMS_NUMBER ?? null} />
       </div>
