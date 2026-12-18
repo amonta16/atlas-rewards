@@ -117,6 +117,21 @@ function Progress({ step, light = false }: { step: Step; light?: boolean }) {
   );
 }
 
+/** CP-318: tiny cycling status words under the build bar, like Claude's "thinking" line. */
+const BUILD_WORDS = ["Scanning", "Parsing", "Extracting", "Vectorizing", "Meshing", "Tokenizing", "Compiling", "Stitching", "Rendering", "Calibrating", "Assembling", "Polishing"];
+function BuildTicker() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => (n + 1) % BUILD_WORDS.length), 1300);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <p aria-hidden className="mt-2 h-4 text-[12px] font-medium tracking-[0.02em]">
+      <span key={i} className="pv-tick inline-block">{BUILD_WORDS[i]}&hellip;</span>
+    </p>
+  );
+}
+
 function StepShell({ step, title, sub, onBack, children, footer }: {
   step: Step; title: string; sub?: React.ReactNode; onBack?: () => void; children: React.ReactNode; footer?: React.ReactNode;
 }) {
@@ -352,7 +367,7 @@ export function PreviewStart() {
     if (!(d.length === 10 || (d.length === 11 && d.startsWith("1")))) return setStepError("Please enter a US mobile number.");
     setBusy(true); setStepError(null);
     const r = await post("/api/preview/unlock", {
-      slug: preview.slug, email: contact.email.trim(), phone: contact.phone, sms_consent: contact.consent, sms_marketing_consent: contact.marketing,
+      slug: preview.slug, email: contact.email.trim(), phone: contact.phone, sms_consent: contact.consent, sms_marketing_consent: false, // CP-318: one box here
       hp: hp.current?.value || undefined,
     });
     if (!r.ok && r.json.error !== "This preview has expired. Please build a new one.") { setBusy(false); return setStepError(String(r.json.error ?? "Something went wrong. Please try again.")); }
@@ -829,7 +844,7 @@ export function PreviewStart() {
     return (
       <div className="site s-ocean relative min-h-[100dvh] overflow-x-clip">
         <div aria-hidden className="s-gridbg-dark" />
-        <style>{`@keyframes pvscan{0%{transform:translateY(-10%)}100%{transform:translateY(520%)}}@keyframes pvpulse{0%,100%{opacity:.55}50%{opacity:1}}`}</style>
+        <style>{`@keyframes pvscan{0%{transform:translateY(-10%)}100%{transform:translateY(520%)}}@keyframes pvpulse{0%,100%{opacity:.55}50%{opacity:1}}@keyframes pvtick{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes pvshine{to{background-position:-200% 0}}.pv-tick{background:linear-gradient(90deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.42) 35%,#fff 50%,rgba(255,255,255,.42) 65%,rgba(255,255,255,.42) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pvtick .35s ease-out,pvshine 1.8s linear infinite}@media (prefers-reduced-motion:reduce){.pv-tick{animation:none}}`}</style>
         <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col items-center justify-center px-5 py-10 text-center" role="status" aria-live="polite">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="absolute left-5 top-6 h-6 w-auto brightness-0 invert" />
@@ -837,6 +852,7 @@ export function PreviewStart() {
             <>
               {phone}
               <p className="mt-6 text-[17px] text-white/80">Optimizing&hellip; <span className="tabular-nums">{pct}%</span></p>
+              <BuildTicker />
             </>
           ) : (
             <>
@@ -852,6 +868,7 @@ export function PreviewStart() {
                   {pct >= 100 ? "Done" : pct >= 96 ? "Finishing touches…" : `Est. time remaining: ${secsLeft} sec`}
                 </p>
                 <p className="mt-1 min-h-[20px] truncate text-[13.5px] text-white/65">{pct < 96 ? `${isDone(stage) ? items[stage].done : items[stage].doing}…` : ""}</p>
+                {pct < 100 && <BuildTicker />}
               </div>
             </>
           )}
@@ -859,56 +876,57 @@ export function PreviewStart() {
       </div>
     );
   }
-  /* ───────────── claim (CP-317) ───────────── */
+  /* ───────────── claim (CP-317, tightened CP-318) ───────────── */
+  // The whole ask fits on one phone screen with "See my app" in view, no scrolling: a short title
+  // (the spa's name goes in the line under it, so long names don't wrap to 3 lines), a small peek
+  // of their own app, two fields, ONE short optional text box (informational only; the marketing
+  // box isn't asked here), then the button.
   if (step === "claim" && preview) {
     const still = found?.still;
-    const name = spa?.main ?? "your spa";
+    const name = spa?.main ?? "Your spa";
+    const small = "block text-[12.5px] font-semibold text-[#0B1B2B]";
+    const tight = field.replace("h-[52px]", "h-12");
     return (
       <div className="site s-ocean relative min-h-[100dvh] overflow-x-clip">
         <div aria-hidden className="s-gridbg-dark" />
-        <div className="relative mx-auto w-full max-w-[460px] px-5 pb-12 pt-6">
+        <div className="relative mx-auto w-full max-w-[440px] px-4 pb-8 pt-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-6 w-auto brightness-0 invert" />
-          <div className="mt-7 text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[13px] font-semibold text-white ring-1 ring-white/25"><Check className="h-3.5 w-3.5 text-[#BFE0FF]" aria-hidden />Built</span>
-            <h1 className="mt-3 text-[27px] font-bold leading-[1.12] tracking-[-0.025em] text-white sm:text-[30px]">Done! Where should we send {name}&apos;s app?</h1>
-            <p className="mt-2 text-[15px] text-white/80">It opens right after, and we&apos;ll email you the link.</p>
+          <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-5 w-auto brightness-0 invert" />
+          <div className="mt-4 text-center">
+            <h1 className="text-[25px] font-bold leading-[1.12] tracking-[-0.025em] text-white sm:text-[30px]">
+              <Check className="mb-1 mr-1 inline h-6 w-6 text-[#BFE0FF]" aria-hidden />Done! Where should we send it?
+            </h1>
+            <p className="mt-1.5 flex justify-center text-[14px] text-white/80"><span className="min-w-0 truncate">{name}</span><span className="shrink-0">&apos;s app opens right after.</span></p>
           </div>
-          <div className="relative mt-5">
-            {/* Their own app (logo, photo, color, treatments), soft-blurred behind the form: it's real and it's theirs. */}
+          <div className="relative mt-3">
+            {/* Their own app (logo, photo, color), soft-blurred behind the form: it's real and it's theirs. */}
             {still && (
-              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex justify-center opacity-90 blur-[4px] [mask-image:linear-gradient(to_bottom,#000_40%,transparent_75%)]">
-                <AppPhoneStill {...still} label={false} tilt={false} />
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex h-[150px] justify-center overflow-hidden opacity-90 blur-[3px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)]">
+                <div className="origin-top scale-[.8]"><AppPhoneStill {...still} label={false} tilt={false} /></div>
               </div>
             )}
-            <form onSubmit={submitClaim} noValidate className={`relative ${still ? "pt-[170px]" : ""}`} aria-label={`Where should we send ${name}'s app?`}>
+            <form onSubmit={submitClaim} noValidate className={`relative ${still ? "pt-[72px]" : ""}`} aria-label="Where should we send your app?">
               {honeypot}
-              <div className="rounded-[26px] bg-white p-5 text-left shadow-[0_30px_70px_-30px_rgba(2,10,40,.9)] ring-1 ring-black/5">
-                <label className="block text-[14px] font-semibold text-[#0B1B2B]" htmlFor="pv-claim-email">Email</label>
-                <input id="pv-claim-email" className={`${field} mt-1.5`} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              <div className="rounded-[24px] bg-white p-4 text-left shadow-[0_30px_70px_-30px_rgba(2,10,40,.9)] ring-1 ring-black/5">
+                <label className={small} htmlFor="pv-claim-email">Email</label>
+                <input id="pv-claim-email" className={`${tight} mt-1`} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next"
                   placeholder="you@yourspa.com" value={contact.email} onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))} />
-                <label className="mt-3.5 block text-[14px] font-semibold text-[#0B1B2B]" htmlFor="pv-claim-mobile">Mobile</label>
-                <input id="pv-claim-mobile" className={`${field} mt-1.5`} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(555) 555-0123"
-                  aria-describedby="pv-claim-sms" value={contact.phone} onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))} />
-                <fieldset className="mt-3.5 space-y-2.5 rounded-2xl bg-[#F4F7FB] p-3.5">
-                  <legend className="sr-only">Text messages (optional)</legend>
-                  <p id="pv-claim-sms" className="text-[12px] font-medium text-[#5B6878]">Texts are optional. We only text you if you tick a box.</p>
-                  <label className="flex items-start gap-2.5 text-[11.5px] leading-snug text-[#3A4A5C]">
-                    <input type="checkbox" name="sms_consent" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" checked={contact.consent} onChange={(e) => setContact((c) => ({ ...c, consent: e.target.checked }))} />
-                    <span>{SMS_INFO_CONSENT_TEXT}</span>
-                  </label>
-                  <label className="flex items-start gap-2.5 text-[11.5px] leading-snug text-[#3A4A5C]">
-                    <input type="checkbox" name="sms_marketing_consent" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" checked={contact.marketing} onChange={(e) => setContact((c) => ({ ...c, marketing: e.target.checked }))} />
-                    <span>{SMS_MARKETING_CONSENT_TEXT}</span>
-                  </label>
-                  <p className="pl-[26px] text-[11.5px] text-[#5B6878]"><a href={SMS_TERMS_URL} target="_blank" className="underline">Terms</a> · <a href={SMS_PRIVACY_URL} target="_blank" className="underline">Privacy Policy</a></p>
-                </fieldset>
-                {stepError && <p role="alert" className="mt-3 text-[14px] font-medium text-rose-600">{stepError}</p>}
-                <button type="submit" disabled={busy} className={`${primaryBtn} mt-4`}>
+                <label className={`${small} mt-3`} htmlFor="pv-claim-mobile">Mobile</label>
+                <input id="pv-claim-mobile" className={`${tight} mt-1`} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(555) 555-0123" enterKeyHint="go"
+                  value={contact.phone} onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))} />
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl bg-[#F4F7FB] px-3 py-2.5">
+                  <input type="checkbox" name="sms_consent" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" checked={contact.consent} onChange={(e) => setContact((c) => ({ ...c, consent: e.target.checked }))} />
+                  <span className="text-[12.5px] leading-snug text-[#3A4A5C]">
+                    <b className="font-semibold text-[#0B1B2B]">Text me my app link and call reminders</b> from Atlas Engine. Optional.
+                    <span className="mt-0.5 block text-[10.5px] leading-snug text-[#6B7889]">Msg &amp; data rates may apply. Msg frequency varies. Reply STOP to opt out, HELP for help. <a href={SMS_TERMS_URL} target="_blank" className="underline">Terms</a> · <a href={SMS_PRIVACY_URL} target="_blank" className="underline">Privacy</a></span>
+                  </span>
+                </label>
+                {stepError && <p role="alert" className="mt-2.5 text-[14px] font-medium text-rose-600">{stepError}</p>}
+                <button type="submit" disabled={busy} className={`${primaryBtn} mt-3 !h-[52px]`}>
                   {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}See my app <ArrowRight className="h-5 w-5" aria-hidden />
                 </button>
-                <p className="mt-2.5 text-center text-[12px] text-[#5B6878]">Free. We never sell or share your info.</p>
               </div>
+              <p className="mt-3 text-center text-[12px] text-white/70">Free. We never sell or share your info.</p>
             </form>
           </div>
         </div>
