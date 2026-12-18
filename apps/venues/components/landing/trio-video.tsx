@@ -16,7 +16,7 @@
  * CP-251 · load speed (most ad traffic is a phone on cellular):
  *   · phones get 720 px files (trio-720.webm 220 KB / .mp4 200 KB, poster 22 KB) instead of 1280 px
  *     (667 / 502 / 53 KB); computers keep the 1280 px video. Chosen by <source media>.
- *   · the video doesn't start downloading until the page has loaded (preload="none", play() after the
+ *   · (CP-313: replaced, it starts right away now) the video didn't start downloading until the page had loaded (preload="none", play() after the
  *     load event), so the search box, fonts and code get the bandwidth first. The poster shows meanwhile.
  *   · the fallback no longer fires just because a slow connection hasn't finished the video: it needs
  *     a refusal, or a video that has data and still isn't playing. On a phone it's the 640 px
@@ -26,6 +26,9 @@
  *   Med Spa SLO's real website on a floating browser is scanned, its logo, menu, photo and brand colour fly
  *   into a phone, and the phone builds into their real Atlas app (med.atlas-engine.app/medspa-slo) and scrolls.
  *   Same file set and sizes as the trio; 9 s loop.
+ * CP-313: starts right away (no waiting for the whole page's load event: on an ad click that wait was seconds of
+ *   still poster), the posters are the loop's first frame (no jump when it starts), preload="auto", and the video
+ *   ignores taps (no iOS play button / fullscreen / stall when someone taps it).
  */
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -61,17 +64,15 @@ export function TrioVideo({ className = "", backdrop = "glass", clip = "trio" }:
     };
     v.addEventListener("playing", ok);
     v.addEventListener("canplay", check);
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
+    start();
     return () => {
       if (t) clearTimeout(t);
-      window.removeEventListener("load", start);
       v.removeEventListener("playing", ok);
       v.removeEventListener("canplay", check);
     };
   }, []);
 
-  const cls = "block h-auto w-full";
+  const cls = "pointer-events-none block h-auto w-full select-none";
   const card = cn("overflow-hidden rounded-[22px] bg-[#03060F] ring-1 ring-white/10 shadow-[0_40px_80px_-36px_rgba(2,8,30,.7)]", className);
   const label = CLIPS[clip].label;
   if (fallback) {
@@ -85,7 +86,7 @@ export function TrioVideo({ className = "", backdrop = "glass", clip = "trio" }:
   }
   return (
     <div className={card}>
-      <video ref={ref} muted loop playsInline preload="none" poster={`${DIR}/${N}-poster-720.webp`} width={1280} height={788} aria-label={label} className={cls}>
+      <video ref={ref} muted loop playsInline disablePictureInPicture preload="auto" poster={`${DIR}/${N}-poster-720.webp`} width={1280} height={788} aria-label={label} className={cls}>
         <source src={`${DIR}/${N}-720.webm`} type="video/webm" media={PHONE} />
         <source src={`${DIR}/${N}-720.mp4`} type="video/mp4" media={PHONE} />
         <source src={`${DIR}/${N}.webm`} type="video/webm" />

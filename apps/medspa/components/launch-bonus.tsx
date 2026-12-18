@@ -1,6 +1,8 @@
 "use client";
 /**
- * CP-245 · the launch bonus on /p/<slug> (LAUNCH_BONUS.hours, 72 since CP-245.5).
+ * CP-245 · the launch bonus on /p/<slug> (LAUNCH_BONUS.hours: 72 since CP-313).
+ * CP-313: the site's current look: a dark glass top bar, the bonus stack on the dark swirl grain with liquid-glass rows,
+ * blue (#9BD0FF) accents instead of gold. The loop pictures ignore taps (the tile link takes them, no iOS video UI).
  *
  *   PreviewTopBar  the sticky top bar: "3 launch bonuses end in 03:59:12 →"
  *   BonusTiles     right under the phone, small: three pictures with a shine (a real app video,
@@ -98,8 +100,8 @@ export function hms(ms: number) {
   const t = `${pad(Math.floor((s % 86400) / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   return d > 0 ? `${d}d ${t}` : t;
 }
-/** CP-281: the window in words: "30 days" (whole days from 2 days up), else "72 hours". */
-const WINDOW = LAUNCH_BONUS.hours >= 48 && LAUNCH_BONUS.hours % 24 === 0 ? `${LAUNCH_BONUS.hours / 24} days` : `${LAUNCH_BONUS.hours} hours`;
+/** The window in words: "72 hours" up to 3 days (CP-313), whole days beyond that ("30 days"). */
+const WINDOW = LAUNCH_BONUS.hours > 72 && LAUNCH_BONUS.hours % 24 === 0 ? `${LAUNCH_BONUS.hours / 24} days` : `${LAUNCH_BONUS.hours} hours`;
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 export const BONUS_TOTAL = LAUNCH_BONUS.bonuses.reduce((a, b) => a + b.value, 0);
 
@@ -118,14 +120,14 @@ export function PreviewTopBar({ apiOrigin, slug, enabled, owner = null }: { apiO
   if (left === null) return null;
   const n = LAUNCH_BONUS.bonuses.length;
   return (
-    <a href="#pv-bonus" className="pv-bar sticky top-0 z-40 block overflow-hidden bg-[#06286F] text-white">
+    <a href="#pv-bonus" className="pv-bar sticky top-0 z-40 block overflow-hidden border-b border-white/10 bg-[#03060F]/90 text-white backdrop-blur-xl">
       <style>{SHINE_CSS}</style>
       <span className="mx-auto flex max-w-6xl items-center justify-center gap-2 px-3 py-2.5 text-[13.5px] font-semibold sm:gap-2.5 sm:text-[14.5px]">
-        <GiftIcon className="h-[18px] w-[18px] shrink-0 text-[#FFC94D]" />
-        <span><span className="text-[#FFC94D]">{n}</span> launch bonuses end in</span>
-        <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[14px] tabular-nums tracking-tight text-[#FFC94D] sm:text-[15px]" role="timer" aria-live="off">{hms(left)}</span>
+        <GiftIcon className="h-[18px] w-[18px] shrink-0 text-[#9BD0FF]" />
+        <span><span className="text-[#9BD0FF]">{n}</span> launch bonuses end in</span>
+        <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[14px] tabular-nums tracking-tight text-white ring-1 ring-white/15 sm:text-[15px]" role="timer" aria-live="off">{hms(left)}</span>
         <span className="hidden text-white/70 sm:inline">· book your call to claim {usd(BONUS_TOTAL)} in bonuses</span>
-        <span aria-hidden className="text-[#FFC94D]">→</span>
+        <span aria-hidden className="text-[#9BD0FF]">→</span>
       </span>
     </a>
   );
@@ -147,17 +149,17 @@ export function BonusTiles({ apiOrigin, slug, enabled, brand, owner = null }: { 
       <style>{SHINE_CSS}</style>
       <div className="flex items-center justify-between gap-2 px-1">
         <h2 id="pv-bonus-tiles-h" className="flex items-center gap-1.5 text-[15px] font-semibold">
-          <GiftIcon className="h-4 w-4" style={{ color: brand.primary }} />Book in {WINDOW}, all {LAUNCH_BONUS.bonuses.length} free
+          <GiftIcon className="h-4 w-4 text-[#0B5FD6]" />Book in {WINDOW}, all {LAUNCH_BONUS.bonuses.length} free
         </h2>
-        <span className="shrink-0 rounded-full bg-[#111318] px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums text-[#FFC94D]">{hms(left)}</span>
+        <span className="shrink-0 rounded-full bg-[#03060F] px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums text-[#9BD0FF]">{hms(left)}</span>
       </div>
       <ul className="mt-2.5 grid grid-cols-3 gap-2">
         {LAUNCH_BONUS.bonuses.map((b, i) => (
           <li key={b.id}>
-            <a href="#pv-bonus-details" className="block rounded-[16px] bg-white p-1.5 shadow-soft ring-1 ring-line active:scale-[.98]">
+            <a href="#pv-bonus-details" className="block rounded-[16px] bg-white p-1.5 shadow-[0_10px_24px_-16px_rgba(2,8,30,.45)] ring-1 ring-[#E3E8EF] active:scale-[.98]">
               <span className="pv-shine block aspect-[4/5] overflow-hidden rounded-[12px]" style={{ ["--d" as string]: `${i * 0.9}s` }}>
                 <BonusPicture kind={b.icon} brand={brand} />
-                <span className="absolute left-1.5 top-1.5 z-[2] rounded-full bg-[#111318]/85 px-1.5 py-px text-[10px] font-bold text-[#FFC94D]">#{i + 1}</span>
+                <span className="absolute left-1.5 top-1.5 z-[2] rounded-full bg-[#03060F]/85 px-1.5 py-px text-[10px] font-bold text-[#9BD0FF]">#{i + 1}</span>
               </span>
               <span className="mt-1.5 block px-0.5 text-[12.5px] font-semibold leading-tight">{b.short}</span>
               <span className="mt-0.5 flex items-baseline gap-1 px-0.5 pb-0.5 text-[11.5px]">
@@ -211,13 +213,12 @@ export function BonusDetails({ apiOrigin, slug, walkthroughUrl, enabled, brand, 
     setEnds(whenLabel(Date.now() + left));
   }, [left === null]); // eslint-disable-line react-hooks/exhaustive-deps
   if (left === null) return null;
-  const primary = brand.primary;
   return (
-    <section id="pv-bonus-details" aria-labelledby="pv-bonus-h" className="mx-auto mt-12 max-w-[640px] scroll-mt-16 overflow-hidden rounded-[26px] bg-[#111318] text-white shadow-card">
+    <section id="pv-bonus-details" aria-labelledby="pv-bonus-h" className="relative isolate mx-auto mt-12 max-w-[640px] scroll-mt-16 overflow-hidden rounded-[26px] bg-[#03060F] text-white shadow-[0_40px_90px_-40px_rgba(2,8,30,.75)] ring-1 ring-white/10">
       <style>{SHINE_CSS}</style>
+      <div aria-hidden className="pv-grain pv-grain-deep -z-10" />
       <div className="relative px-5 pb-5 pt-6 sm:px-7">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-40 blur-3xl" style={{ background: primary }} />
-        <p className="relative inline-flex items-center gap-1.5 rounded-full bg-[#FFC94D] px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#111318]">
+        <p className="relative inline-flex items-center gap-1.5 rounded-full bg-white/[0.1] px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.08em] text-[#9BD0FF] ring-1 ring-white/20 backdrop-blur-xl">
           <GiftIcon className="h-3.5 w-3.5" />Your {LAUNCH_BONUS.bonuses.length} launch bonuses
         </p>
         <h2 id="pv-bonus-h" className="relative mt-3 text-[25px] font-semibold leading-[1.12] tracking-[-0.02em] sm:text-[28px]">
@@ -230,12 +231,12 @@ export function BonusDetails({ apiOrigin, slug, walkthroughUrl, enabled, brand, 
 
       <ol className="space-y-2.5 px-3 sm:px-5">
         {LAUNCH_BONUS.bonuses.map((b, i) => (
-          <li key={b.id} className="flex gap-3.5 rounded-[18px] bg-white/[.06] p-3 ring-1 ring-white/10">
+          <li key={b.id} className="flex gap-3.5 rounded-[18px] bg-gradient-to-br from-white/[0.14] to-white/[0.05] p-3 ring-1 ring-white/20 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,.22)]">
             <span className="pv-shine block h-[104px] w-[84px] shrink-0 overflow-hidden rounded-[12px] bg-white" style={{ ["--d" as string]: `${i * 0.9}s` }}>
               <BonusPicture kind={b.icon} brand={brand} />
             </span>
             <span className="min-w-0 flex-1 py-0.5">
-              <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-[#FFC94D]">Bonus #{i + 1}</span>
+              <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-[#9BD0FF]">Bonus #{i + 1}</span>
               <span className="mt-0.5 block text-[15.5px] font-semibold leading-snug">{b.title}</span>
               <span className="mt-1 block text-[13px] leading-snug text-white/65">{b.detail}</span>
               <span className="mt-1.5 flex items-baseline gap-2 text-[13px]">
@@ -248,13 +249,13 @@ export function BonusDetails({ apiOrigin, slug, walkthroughUrl, enabled, brand, 
       </ol>
 
       <div className="px-5 pb-6 pt-5 sm:px-7">
-        <div className="flex items-baseline justify-between gap-3 border-t border-white/10 pt-4">
+        <div className="flex items-baseline justify-between gap-3 border-t border-white/15 pt-4">
           <span className="text-[14px] text-white/70">Total bonus value</span>
           <span className="text-[15px]"><span className="mr-2 text-white/45 line-through">{usd(BONUS_TOTAL)}</span><b className="text-[22px] text-white">$0</b></span>
         </div>
-        <a href={walkthroughUrl} className="mt-4 flex h-[58px] w-full flex-col items-center justify-center rounded-2xl text-center leading-tight text-white active:scale-[.99]" style={{ background: primary, boxShadow: `0 14px 30px -14px ${primary}` }}>
+        <a href={walkthroughUrl} className="mt-4 flex h-[58px] w-full flex-col items-center justify-center rounded-2xl bg-white text-center leading-tight text-[#03060F] shadow-[0_14px_30px_-14px_rgba(155,208,255,.6)] active:scale-[.99]">
           <span className="text-[16.5px] font-semibold">Book my free {LAUNCH_CALL.minutes}-min call</span>
-          <span className="text-[12.5px] font-medium opacity-90">bonuses end in <span className="font-mono tabular-nums">{hms(left)}</span></span>
+          <span className="text-[12.5px] font-medium text-[#0B5FD6]">bonuses end in <span className="font-mono tabular-nums">{hms(left)}</span></span>
         </a>
         <p className="mt-2.5 text-center text-[12px] text-white/50">Book inside the window and all {LAUNCH_BONUS.bonuses.length} are locked in for your launch.</p>
       </div>
@@ -269,7 +270,8 @@ function BonusPicture({ kind, brand, still = false }: { kind: "film" | "banner" 
   if (kind === "film" && still) return <img src="/bonus/app-videos.jpg" alt="" className="block h-full w-full object-cover" />;
   if (kind === "film") {
     // A real app on a real phone render (the medspa-trio loop, MedSpa SLO's membership screen).
-    return <video className="block h-full w-full object-cover" src="/bonus/app-videos.mp4" poster="/bonus/app-videos.jpg" autoPlay muted loop playsInline preload="metadata" aria-label="A launch video of a med spa app" />;
+    // pointer-events-none: a tap goes to the tile's link, never to the video (no iOS play/fullscreen UI, no stall).
+    return <video className="pointer-events-none block h-full w-full object-cover" src="/bonus/app-videos.mp4" poster="/bonus/app-videos.jpg" autoPlay muted loop playsInline disablePictureInPicture preload="auto" aria-label="A launch video of a med spa app" />;
   }
   if (kind === "banner") return <BannerMock brand={brand} />;
   return <AuditMock />;
