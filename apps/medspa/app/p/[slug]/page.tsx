@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { GuaranteeTerms } from "@/components/guarantee-seal"; // CP-265
 import QRCode from "react-qr-code";
-import { getPreviewRow, getPreviewState, pitchFor, PREVIEW_SLUG_RE } from "@/lib/preview";
+import { getPreviewRow, getPreviewState, PREVIEW_SLUG_RE } from "@/lib/preview";
 import { AutoRefresh, PreviewActions } from "@/components/preview-actions";
 import { CtaBar, PreviewStage } from "@/components/preview-stage";
 import { PreviewGate } from "@/components/preview-gate";
-import { BonusDetails, BonusTiles, PreviewTopBar, type OwnerMode } from "@/components/launch-bonus";
+import { BonusDetails, BookCard, PreviewTopBar, type OwnerMode } from "@/components/launch-bonus";
 import { CallOffer, Mechanism, PostScript, ProofRow, TeamProof } from "@/components/preview-close";
 
 /**
@@ -100,7 +100,6 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
   const primary = /^#[0-9a-f]{6}$/i.test(row.colors?.primary ?? "") ? row.colors!.primary! : "#4A3F38";
   const pageUrl = `${SELF}/p/${slug}`;
   const expires = new Date(row.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  const pitch = pitchFor(row.priorities);
 
   const logoUrl = !row.logo_is_monogram && row.logo_url ? row.logo_url : null;
   // CP-282: no "area taken" state any more (the one-med-spa-per-area offer is retired): every owner gets Book + bonuses.
@@ -131,30 +130,19 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
       {ownerKey && <OwnerBar slug={slug} k={ownerKey} mode={owner} />}
     <Shell hero={hero}>
       <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-32 lg:grid-cols-[418px_1fr] lg:items-start lg:gap-16 lg:pb-20">
-        {/* The real app, in a phone frame, with the logo fix; the bonus tiles right under it */}
+        {/* The real app, in a phone frame, with the logo fix. CP-314: the bonus tiles moved into the Book card. */}
         <div>
           <PreviewStage slug={slug} businessName={row.business_name} logoUrl={logoUrl} primary={primary} apiOrigin={SITE} owner={!!ownerKey} />
           {!ownerKey && <PreviewGate slug={slug} businessName={row.business_name} primary={ATLAS} apiOrigin={SITE} />}
-          <BonusTiles apiOrigin={SITE} slug={slug} enabled brand={brand} owner={owner} />
         </div>
 
         {/* The pitch */}
-        <section className="rounded-[28px] bg-white p-5 shadow-[0_40px_90px_-40px_rgba(2,8,30,.45)] ring-1 ring-[#E3E8EF] sm:p-7 lg:mt-0">
+        <section className="min-w-0 rounded-[28px] bg-white p-5 shadow-[0_40px_90px_-40px_rgba(2,8,30,.45)] ring-1 ring-[#E3E8EF] sm:p-7 lg:mt-0">
           <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">Turn it on for real</h2>
-          <CtaBar walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=page`} primary={ATLAS} taken={false} bonus={{ apiOrigin: SITE, slug, owner }} />
-          <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-sub">
-            Your name, your colors and your treatments. {pitch.line}
-          </p>
-          <ul className="mt-5 max-w-[34rem] space-y-2.5">
-            {pitch.bullets.map((b) => (
-              <li key={b} className="flex items-start gap-3 text-[15.5px] text-ink">
-                <span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full text-white" style={{ background: ATLAS }} aria-hidden>
-                  <svg viewBox="0 0 12 12" className="h-3 w-3"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </span>
-                {b}
-              </li>
-            ))}
-          </ul>
+          {/* CP-314: the card is the Book button and what booking in time is worth (no pitch copy or bullets).
+              CtaBar is the phone's fixed bottom bar only. */}
+          <BookCard apiOrigin={SITE} slug={slug} href={`${SITE}/medspa/walkthrough/${slug}?src=page`} enabled brand={brand} owner={owner} />
+          <CtaBar walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=bar`} primary={ATLAS} taken={false} bonus={{ apiOrigin: SITE, slug, owner }} />
 
           {/* CP-246: problem → mechanism → proof → the call offer, before the quieter options */}
           <Mechanism primary={ATLAS} />

@@ -203,6 +203,89 @@ function BonusLine({ kind, at, brand }: { kind: "ended" | "claimed"; at?: number
   );
 }
 
+/* ───────────── the Book card (CP-314) ───────────── */
+
+/** A soft light sweep for the Book buttons (fainter than the picture shine). */
+const BTN_CSS = `.pv-btn{position:relative;overflow:hidden;isolation:isolate;transition:transform .15s ease,box-shadow .15s ease}.pv-btn::after{content:"";position:absolute;inset:-30%;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.32) 50%,transparent 60%);transform:translateX(-120%);animation:pvbtn 3.2s ease-in-out 1s infinite}.pv-btn>*{position:relative;z-index:1}@keyframes pvbtn{0%,62%{transform:translateX(-120%)}100%{transform:translateX(120%)}}@media (hover:hover){.pv-btn:hover{transform:translateY(-1px)}}@media (prefers-reduced-motion:reduce){.pv-btn::after{animation:none;display:none}}`;
+
+/** The main Book button, big and blue, with an arrow and a light sweep. `sub` is the small line under it. */
+export function BookButton({ href, sub, className = "", compact = false }: { href: string; sub: React.ReactNode; className?: string; compact?: boolean }) {
+  return (
+    <a href={href} className={`pv-btn flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-b from-[#2B7DF3] to-[#0B5FD6] py-3 pl-5 pr-3 text-left text-white shadow-[0_18px_36px_-14px_rgba(11,95,214,.8),inset_0_1px_0_rgba(255,255,255,.35)] ring-1 ring-[#0A4FB4] active:scale-[.985] ${className}`}>
+      {/* dangerouslySetInnerHTML: a {string} child is escaped differently on the server (quotes), which breaks hydration */}
+      <style dangerouslySetInnerHTML={{ __html: BTN_CSS }} />
+      <span className="min-w-0">
+        <span className={`block whitespace-nowrap font-bold leading-tight tracking-[-0.01em] ${compact ? "text-[16.5px]" : "text-[18px]"}`}>Book my free call</span>
+        <span className="mt-0.5 block text-[12.5px] font-medium leading-tight text-white/85">{sub}</span>
+      </span>
+      <span aria-hidden className={`grid shrink-0 place-items-center ${compact ? "h-9 w-9" : "h-10 w-10"} rounded-full bg-white text-[#0B5FD6] shadow-[0_6px_14px_-6px_rgba(0,0,0,.45)]`}>
+        <svg viewBox="0 0 20 20" className="h-5 w-5"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </span>
+    </a>
+  );
+}
+
+/**
+ * CP-314 · the "Turn it on for real" card is just the Book button now, and under it what booking in time is
+ * worth: the 3 bonuses with their value crossed out, the total crossed out to $0, the clock and a bar that
+ * empties over the 72 hours. The pitch copy and bullets that sat here are gone (Andrew: fluff).
+ * Ended or booked: the button and one quiet line (BonusLine).
+ */
+export function BookCard({ apiOrigin, slug, href, enabled, brand, owner = null }: { apiOrigin: string; slug: string; href: string; enabled: boolean; brand: Brand; owner?: OwnerMode }) {
+  const { left, endedAt, claimed } = useBonusState(apiOrigin, slug, enabled, owner);
+  const [ends, setEnds] = useState<string | null>(null);
+  useEffect(() => { if (left !== null) setEnds(whenLabel(Date.now() + left)); }, [left === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const live = left !== null;
+  const share = live ? Math.max(0.02, Math.min(1, left / (LAUNCH_BONUS.hours * 3_600_000))) : 0;
+  return (
+    <section id="pv-bonus" aria-label="Book your call" className="mt-5 scroll-mt-16">
+      <style dangerouslySetInnerHTML={{ __html: SHINE_CSS }} />
+      <BookButton href={href} sub={claimed ? "Your bonuses are locked in" : live ? `${LAUNCH_CALL.minutes} min · plus ${usd(BONUS_TOTAL)} in bonuses, free` : `${LAUNCH_CALL.minutes}-minute Launch Plan call`} />
+      {claimed && <BonusLine kind="claimed" brand={brand} />}
+      {endedAt !== null && <BonusLine kind="ended" at={endedAt} brand={brand} />}
+      {live && (
+        <div className="mt-4 overflow-hidden rounded-[20px] bg-[#F3F5F9] ring-1 ring-[#E3E8EF]">
+          <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3.5">
+            <p className="text-[14.5px] font-semibold leading-snug text-ink">Book in the next {WINDOW} and these are free:</p>
+            <span className="shrink-0 rounded-full bg-[#03060F] px-2.5 py-1 font-mono text-[12.5px] font-semibold tabular-nums text-[#9BD0FF]" role="timer" aria-live="off">{hms(left)}</span>
+          </div>
+          <ol className="space-y-1.5 px-2.5">
+            {LAUNCH_BONUS.bonuses.map((b, i) => (
+              <li key={b.id}>
+                <a href="#pv-bonus-details" className="flex items-center gap-3 rounded-[14px] bg-white p-2 pr-3.5 shadow-[0_6px_16px_-12px_rgba(2,8,30,.45)] ring-1 ring-[#E3E8EF]">
+                  <span className="pv-shine block h-[54px] w-[44px] shrink-0 overflow-hidden rounded-[9px] bg-white ring-1 ring-black/5" style={{ ["--d" as string]: `${i * 0.9}s` }}>
+                    <BonusPicture kind={b.icon} brand={brand} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-[#0B5FD6]">Bonus #{i + 1}</span>
+                    <span className="block text-[15px] font-semibold leading-tight text-ink">{b.title}</span>
+                  </span>
+                  <span className="shrink-0 text-right leading-tight">
+                    <span className="block text-[12.5px] text-sub line-through decoration-red-500/70">{usd(b.value)}</span>
+                    <span className="block text-[14px] font-bold text-emerald-600">FREE</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+          <div className="mx-4 mt-3 flex items-baseline justify-between gap-3 border-t border-[#DDE3EB] pt-3">
+            <span className="text-[14px] font-semibold text-ink">Total value</span>
+            <span className="flex items-baseline gap-2"><span className="text-[15px] text-sub line-through decoration-red-500/70">{usd(BONUS_TOTAL)}</span><b className="text-[26px] leading-none tracking-[-0.02em] text-ink">$0</b></span>
+          </div>
+          <div className="px-4 pb-4 pt-3">
+            <div className="h-1.5 overflow-hidden rounded-full bg-[#DDE3EB]" aria-hidden>
+              <div className="h-full rounded-full bg-gradient-to-r from-[#F5A524] to-[#E5484D]" style={{ width: `${share * 100}%` }} />
+            </div>
+            <p className="mt-2 text-[12.5px] leading-snug text-sub">
+              <b className="text-[#C2410C]">Gone {ends ?? "when the timer hits zero"}.</b> The call stays free after that. The bonuses don&apos;t.
+            </p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ───────────── full details at the bottom ───────────── */
 
 export function BonusDetails({ apiOrigin, slug, walkthroughUrl, enabled, brand, owner = null }: { apiOrigin: string; slug: string; walkthroughUrl: string; enabled: boolean; brand: Brand; owner?: OwnerMode }) {
