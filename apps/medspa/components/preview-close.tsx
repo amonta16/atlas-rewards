@@ -97,7 +97,7 @@ export function ProofRow({ builtThisWeek, reviews }: { builtThisWeek: number | n
         </p>
       )}
       {shown.length > 0 && (
-        <a href="#pv-reviews" className="mt-3 flex items-center gap-2.5" aria-label="See the real reviews">
+        <a href="#pv-reviews" className="mt-3 flex flex-wrap items-center gap-2.5" aria-label="See the real reviews">
           {shown.map((img) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={img.id} src={img.url} alt="" loading="lazy" decoding="async" className="h-[88px] w-auto max-w-[30%] rounded-[12px] bg-white object-cover object-top shadow-soft ring-1 ring-line" />

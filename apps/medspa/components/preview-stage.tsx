@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PhoneFrame } from "./phone-frame";
 import { previewEvent } from "@/lib/preview-event";
-import { useBonusState, type OwnerMode } from "./launch-bonus";
+import { BookButton, hms, useBonusState, type OwnerMode } from "./launch-bonus";
 import { LAUNCH_CALL } from "@/lib/offer";
 
 export function PreviewStage({ slug, businessName, logoUrl, primary, apiOrigin, owner = false }: {
@@ -163,19 +163,24 @@ export function CtaBar({ walkthroughUrl, primary, taken, bonus }: { walkthroughU
     el?.scrollIntoView({ behavior: "smooth", block: "start" });
     window.setTimeout(() => el?.querySelector("iframe")?.focus(), 450);
   };
-  const btn = "flex h-[58px] min-w-0 flex-col items-center justify-center rounded-2xl px-2 text-center leading-tight active:scale-[.98]";
+  // CP-314: on a phone the Book button takes most of the bar and looks like the main thing to tap (blue
+  // gradient, arrow, a light sweep, the bonus clock under it); "Look around" is the small second choice.
+  // On a computer the bar is gone: the Book card beside the phone has the button (BookCard).
+  if (taken) {
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom,0px))] pt-2.5 backdrop-blur sm:hidden">
+        <a href={walkthroughUrl} className="mx-auto flex h-[58px] max-w-md items-center justify-center rounded-2xl text-[15.5px] font-semibold text-white" style={{ background: primary }}>Join the waitlist</a>
+      </div>
+    );
+  }
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom,0px))] pt-2.5 backdrop-blur sm:static sm:mt-6 sm:max-w-[34rem] sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-      <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5 sm:mx-0">
-        <a href={walkthroughUrl} className={`${btn} text-white`} style={{ background: primary }}>
-          {taken ? <span className="text-[15.5px] font-semibold">Join the waitlist</span> : <>
-            <span className="text-[15.5px] font-semibold">Book my free call</span>
-            <span className="text-[12px] font-medium opacity-85">{claimed ? "bonuses locked in" : left !== null ? "+ 3 free launch bonuses" : `${LAUNCH_CALL.minutes} min · Launch Plan`}</span>
-          </>}
-        </a>
-        <button type="button" onClick={look} className={`${btn} bg-white text-ink ring-1 ring-line`}>
-          <span className="text-[15.5px] font-semibold">Just look around</span>
-          <span className="text-[12px] font-medium text-sub">tap through your app</span>
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom,0px))] pt-2.5 backdrop-blur sm:hidden">
+      <div className="mx-auto grid max-w-md grid-cols-[1fr_auto] items-stretch gap-2">
+        <BookButton href={walkthroughUrl} compact className="!gap-2 !py-2.5 !pl-4 !pr-2"
+          sub={claimed ? "bonuses locked in" : left !== null ? <><span className="max-[369px]:hidden">3 bonuses free · </span><span className="whitespace-nowrap font-mono tabular-nums">{hms(left)}</span></> : `${LAUNCH_CALL.minutes} min · Launch Plan`} />
+        <button type="button" onClick={look} className="flex w-[84px] flex-col items-center justify-center rounded-2xl bg-white px-1 text-center leading-tight text-ink ring-1 ring-line active:scale-[.98]">
+          <span className="text-[13.5px] font-semibold">Look around</span>
+          <span className="text-[11px] font-medium text-sub">your app</span>
         </button>
       </div>
     </div>
