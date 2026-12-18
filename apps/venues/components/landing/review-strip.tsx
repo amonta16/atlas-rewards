@@ -14,6 +14,7 @@ import { Star } from "lucide-react";
 import { partnerLine, realReviews, reviewFor, type ReviewTopic, type SiteReview } from "@/lib/landing/site-reviews";
 import { ReviewImageMarquee, useReviewImages } from "@/components/landing/review-images";
 import type { ReviewPlacement } from "@/lib/landing/review-images";
+import { OceanBackground } from "@/components/site/ocean-background";
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
@@ -38,7 +39,7 @@ function Who({ r }: { r: SiteReview }) {
   );
 }
 
-export function ReviewStrip({ title = "What practice owners say", on = "medspa" }: { title?: string; on?: ReviewPlacement }) {
+export function ReviewStrip({ title = "What practice owners say", on = "medspa", dark = false }: { title?: string; on?: ReviewPlacement; dark?: boolean }) {
   const reviews = realReviews();
   const { images } = useReviewImages(on);
   if (reviews.length === 0 && images.length === 0) return null;
@@ -46,13 +47,15 @@ export function ReviewStrip({ title = "What practice owners say", on = "medspa" 
   // Short lists repeat inside each pass so the loop never shows a gap on wide screens.
   const pass = reviews.length === 0 ? [] : reviews.length >= 5 ? reviews : Array.from({ length: Math.ceil(5 / reviews.length) }, () => reviews).flat();
   return (
-    <section aria-labelledby="pv-reviews" className="border-t border-[#0B1B2B]/8 bg-[#F6F9FD] py-14 sm:py-20">
-      <div className="s-wrap text-center">
-        <h2 id="pv-reviews" className="text-[clamp(1.7rem,1.2rem+1.8vw,2.6rem)] font-bold tracking-[-0.03em] text-[#0B1B2B]">{title}</h2>
-        {partner && <p className="mx-auto mt-3 max-w-[38rem] text-[15px] leading-relaxed text-[#3A4A5C]">{partner}</p>}
+    <section aria-labelledby="pv-reviews" className={dark ? "relative overflow-hidden py-14 sm:py-20" : "border-t border-[#0B1B2B]/8 bg-[#F6F9FD] py-14 sm:py-20"}>
+      {/* CP-310: `dark` = on the grain band (the funnel alternates dark and soft white); the review cards stay white. */}
+      {dark && <OceanBackground variant="center" />}
+      <div className="s-wrap relative text-center">
+        <h2 id="pv-reviews" className={`text-[clamp(1.7rem,1.2rem+1.8vw,2.6rem)] font-bold tracking-[-0.03em] ${dark ? "text-white" : "text-[#0B1B2B]"}`}>{title}</h2>
+        {partner && <p className={`mx-auto mt-3 max-w-[38rem] text-[15px] leading-relaxed ${dark ? "text-white/80" : "text-[#3A4A5C]"}`}>{partner}</p>}
       </div>
       {/* CP-240: uploaded review screenshots */}
-      <ReviewImageMarquee images={images} className="mt-10" />
+      <ReviewImageMarquee images={images} tone={dark ? "dark" : "light"} className="relative mt-10" />
       {pass.length > 0 && <div className="s-marquee-wrap relative mt-10 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]" tabIndex={0} aria-label="Client reviews, scrolling. Hover or focus to pause.">
         <div className="s-marquee s-marquee-slow flex w-max gap-4 px-2">
           {[0, 1].map((p) => (

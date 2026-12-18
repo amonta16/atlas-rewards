@@ -550,15 +550,19 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
         {/* CP-268: client results (placeholders until real case studies are in RESULTS) */}
         <ResultsShowcase />
         {/* CP-277: a small "As seen at" stamp, then "Why we built Atlas" */}
-        <AsSeenAtStamp />
-        <TeamProof />
+        {/* CP-310: down the page the bands alternate, dark grain then soft white: hero, phones + results,
+            the team (dark), how it works, reviews (dark), owner videos, the judges (dark). */}
+        <div className="relative overflow-hidden">
+          <OceanBackground />
+          <div className="relative"><AsSeenAtStamp dark /><TeamProof dark /></div>
+        </div>
         {/* CP-258: the /med-spas product showcase (tabs + changing phone), so owners see how it works in detail */}
         <Showcase embedded onStart={toSearch} />
-        <ReviewStrip />
+        <ReviewStrip dark />
         {/* CP-258: owner videos (placeholders until the first real ones) */}
         <OwnerVideos />
         {/* CP-277: "What the judges said" (marked placeholder until the judge's approved interview is in) */}
-        <JudgeReactions />
+        <JudgeReactions dark />
         {/* CP-259: the fine print, at the very bottom instead of under the phones (room for the sticky bar below it) */}
         <footer className="border-t border-[#0B1B2B]/8 bg-white pb-28 pt-8">
           <p className="s-wrap mx-auto max-w-[40rem] text-center text-[12.5px] leading-relaxed text-[#5B6878]">
