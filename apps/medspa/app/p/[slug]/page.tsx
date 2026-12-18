@@ -16,7 +16,8 @@ import { CallOffer, Mechanism, PostScript, ProofRow, TeamProof } from "@/compone
  * engine off" banner on top; two equal buttons always on screen on a phone
  * ([Book 15 min, turn it on live] [Just look around]); a one-tap logo/color fix;
  * a tappable test push. "Text me my app" and the QR code sit further down.
- * CP-245: a launch bonus (30 days since CP-281) (book the walkthrough in time, get 3 bonuses): a countdown bar on
+ * (CP-313: the 3 bonuses run 72 hours.)
+ * CP-245: a launch bonus (book the walkthrough in time, get 3 bonuses): a countdown bar on
  * top and the bonus stack under the pitch, gone when the window ends.
  * Step 3: the lead is asked for here, after the app is on screen (PreviewGate: email + zip,
  * on scroll-past or 45 s). Nothing is asked before this page.
@@ -38,15 +39,15 @@ const SELF = (process.env.NEXT_PUBLIC_MEDSPA_ORIGIN ?? "https://med.atlas-engine
 const ATLAS = "#0B5FD6";
 
 /**
- * CP-280: the same look as the lead magnet (www.atlas-engine.app/medspa/app): an ocean-blue band with a faint
- * white grid and the white logo, white type in it, the content below on a pale ice page.
+ * CP-280: the same look as the lead magnet (www.atlas-engine.app/medspa/app).
+ * CP-313: brought up to the site's current style: the dark fluted-glass grain band (.pv-grain, the site's
+ * .s-grain) with the white logo and white type, the content below on the soft white page (#F3F5F9).
  */
 function Shell({ children, hero }: { children: React.ReactNode; hero?: React.ReactNode }) {
   return (
-    <div className="min-h-[100dvh] bg-[#F4F8FD]">
-      <div className="relative overflow-hidden bg-[linear-gradient(160deg,#1E78F0_0%,#0B5FD6_45%,#06318F_100%)] text-white">
-        <div aria-hidden className="pointer-events-none absolute inset-0 [background-image:linear-gradient(rgba(255,255,255,.07)_1px,transparent_0),linear-gradient(90deg,rgba(255,255,255,.07)_1px,transparent_0)] [background-size:80px_80px] [mask-image:linear-gradient(#000_40%,transparent_95%)]" />
-        <div aria-hidden className="pointer-events-none absolute -right-[12%] -top-[40%] h-[620px] w-[620px] rounded-full bg-[radial-gradient(closest-side,rgba(143,200,255,.35),transparent)]" />
+    <div className="min-h-[100dvh] bg-[#F3F5F9]">
+      <div className="relative overflow-hidden bg-[#03060F] text-white">
+        <div aria-hidden className="pv-grain" />
         <header className="relative mx-auto flex h-16 max-w-6xl items-center px-5">
           <a href={`${SITE}/medspa/app`} aria-label="Atlas Engine">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -64,7 +65,7 @@ function Notice({ title, body, cta }: { title: string; body: string; cta?: { hre
   return (
     <Shell>
       <main className="mx-auto grid max-w-md place-items-center px-6 pb-24 text-center">
-        <div className="w-full rounded-[28px] bg-white p-8 shadow-[0_40px_90px_-40px_rgba(2,20,70,.55)]">
+        <div className="w-full rounded-[28px] bg-white p-8 shadow-[0_40px_90px_-40px_rgba(2,8,30,.6)]">
           <h1 className="text-[24px] font-semibold tracking-[-0.015em]">{title}</h1>
           <p className="mt-2 text-[15.5px] leading-relaxed text-sub">{body}</p>
           {cta && <a href={cta.href} className="mt-6 inline-flex h-12 items-center justify-center rounded-full px-6 text-[15px] font-semibold text-white" style={{ background: ATLAS }}>{cta.label}</a>}
@@ -112,14 +113,14 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
 
   const hero = (
     <div className="max-w-[40rem]">
-      <p className="inline-flex items-center gap-2 rounded-full bg-white/12 py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold ring-1 ring-white/30">
-        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#0B5FD6]">Built</span>
+      <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold ring-1 ring-white/20 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,.22)]">
+        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#03060F]">Built</span>
         Your app preview
       </p>
       <h1 className="mt-4 text-[34px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[46px]">
         {row.business_name}, this is your app.
       </h1>
-      <p className="mt-3 max-w-[34rem] text-[16.5px] leading-snug text-white/85">Tap through it below, then book your free call to turn it on.</p>
+      <p className="mt-3 max-w-[34rem] text-[16.5px] leading-snug text-white/80">Tap through it below, then book your free call to turn it on.</p>
     </div>
   );
 
@@ -138,7 +139,7 @@ export default async function PreviewPage({ params, searchParams }: { params: { 
         </div>
 
         {/* The pitch */}
-        <section className="rounded-[28px] bg-white p-5 shadow-[0_40px_90px_-40px_rgba(2,20,70,.45)] sm:p-7 lg:mt-0">
+        <section className="rounded-[28px] bg-white p-5 shadow-[0_40px_90px_-40px_rgba(2,8,30,.45)] ring-1 ring-[#E3E8EF] sm:p-7 lg:mt-0">
           <h2 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">Turn it on for real</h2>
           <CtaBar walkthroughUrl={`${SITE}/medspa/walkthrough/${slug}?src=page`} primary={ATLAS} taken={false} bonus={{ apiOrigin: SITE, slug, owner }} />
           <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-sub">

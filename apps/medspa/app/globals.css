@@ -169,3 +169,17 @@ input[type="range"]:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* CP-313: the site's dark grain (www.atlas-engine.app .s-grain, CP-305/306) for the preview page /p/<slug>:
+   the Blender fluted glass on near-black with film grain on top; .pv-grain-deep = the fluted swirl (the bonus card). */
+.pv-grain { position: absolute; inset: 0; overflow: hidden; isolation: isolate; pointer-events: none; background-color: #03060F;
+  background-image: url("/bg/fluted-1920.webp"); background-size: cover; background-position: 70% 50%; background-repeat: no-repeat; }
+.pv-grain-deep { background-image: url("/bg/swirl-1920.webp"); background-position: 60% 50%; }
+@media (max-width: 767px) {
+  .pv-grain { background-image: url("/bg/fluted-1000.webp"); background-position: 46% 50%; }
+  .pv-grain-deep { background-image: url("/bg/swirl-1000.webp"); background-position: 50% 50%; }
+}
+.pv-grain::before { content: ""; position: absolute; inset: 0; z-index: 1; background: url("/bg/grain.png") repeat; background-size: 180px 180px; opacity: .18; }
+@media (min-resolution: 2dppx) { .pv-grain::before { background-size: 120px 120px; } }
+.pv-grain::after { content: ""; position: absolute; inset: 0; z-index: 2;
+  background: radial-gradient(70% 80% at 30% 45%, rgba(2,5,13,.55) 0%, rgba(2,5,13,0) 70%), linear-gradient(180deg, rgba(2,5,13,.35), rgba(2,5,13,0) 35%, rgba(2,5,13,.4)); }

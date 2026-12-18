@@ -174,7 +174,7 @@ export const ONE_PER_AREA = false;
  */
 export const LAUNCH_BONUS = {
   active: true,
-  hours: 720, // CP-281: 30 days (the ads say a month). CP-245.5: was 4, then 72.
+  hours: 72, // CP-313 (Andrew, 2026-12-18): 72 hours. CP-281 had 30 days; CP-245.5: was 4, then 72.
   total: 2250, // CP-264: the medspa app's bonus values summed (sync-tested)
   // CP-284: the three prizes, shown small above every booking step (sync-tested against apps/medspa/lib/offer.ts).
   items: [
