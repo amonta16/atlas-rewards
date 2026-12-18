@@ -53,17 +53,17 @@ export async function POST(req: Request) {
   // The practice, the email from the unlock and the zip come from the preview, here on the server
   // (the page never sees the email).
   const pvSlugIn = typeof b.preview_slug === "string" && /^pv-[a-z0-9-]{3,64}$/.test(b.preview_slug) ? b.preview_slug : null;
-  type PvFill = { business_name: string; contact_email: string | null; area_zip: string | null };
+  type PvFill = { business_name: string; contact_email: string | null; contact_phone: string | null; area_zip: string | null };
   let pvFill: PvFill | null = null;
   if (pvSlugIn) {
-    const { data: p } = await supabase.from("app_previews").select("business_name, contact_email, area_zip").eq("slug", pvSlugIn).maybeSingle();
+    const { data: p } = await supabase.from("app_previews").select("business_name, contact_email, contact_phone, area_zip").eq("slug", pvSlugIn).maybeSingle();
     pvFill = (p as PvFill | null) ?? null;
   }
 
   const name = clean(b.name, 120) || held?.name || "";
   const business = clean(b.business, 160) || held?.business || pvFill?.business_name || "";
   const email = (clean(b.email, 200) || held?.email || pvFill?.contact_email || "").toLowerCase();
-  const phone = clean(b.phone, 40) || held?.phone || "";
+  const phone = clean(b.phone, 40) || held?.phone || pvFill?.contact_phone || ""; // CP-317: the funnel already asked
   const role = clean(b.role, 20);
   const stage = clean(b.stage, 20);
   const phoneDigits = phone.replace(/\D/g, "");

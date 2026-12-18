@@ -23,7 +23,7 @@ export const CLIENT_EVENTS: readonly PreviewEvent[] = ["app_rendered", "notif_pr
 
 export const EVENT_LABEL: Record<PreviewEvent, string> = {
   build_started: "Build started", app_rendered: "App on screen", brand_overridden: "Fixed logo or color",
-  notif_previewed: "Tried the test push", gate_submitted: "Unlocked (email + zip)", portal_login: "Opened the front desk",
+  notif_previewed: "Tried the test push", gate_submitted: "Gave email + mobile", portal_login: "Opened the front desk",
   vsl_played: "Played the desk video", csv_imported: "Imported patients", app_installed: "Installed the app",
   book_clicked: "Clicked Book",
   book_opened: "Opened the booking page", book_answered: "Answered the 2 booking questions", book_named: "Gave their name",

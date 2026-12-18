@@ -68,7 +68,7 @@ export default async function Page({ params, searchParams }: { params: { slug: s
           </header>
           <main className="relative z-10 pb-12 pt-1 sm:pb-16 sm:pt-6">
             <div className="s-wrap">
-              <PreviewBooker slug={slug} business={row.business_name} hasEmail={!!row.contact_email} lead={lead} bonusDeadline={deadline} src={src}
+              <PreviewBooker slug={slug} business={row.business_name} hasEmail={!!row.contact_email} hasPhone={!!row.contact_phone} lead={lead} bonusDeadline={deadline} src={src}
                 aside={<AppPhoneStill {...phone} />} />
             </div>
           </main>

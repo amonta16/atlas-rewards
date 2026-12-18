@@ -50,8 +50,8 @@ function step(slug: string, event: "book_answered" | "book_named") {
 // CP-282: with a 30-day window the weekday alone is ambiguous, so the date is in it ("Monday, Dec 14").
 const fmtWhen = (iso: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric" }).format(new Date(iso));
 
-export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, src, aside }: {
-  slug: string; business: string; hasEmail: boolean; lead: Lead; bonusDeadline: string | null; src: string;
+export function PreviewBooker({ slug, business, hasEmail, hasPhone = false, lead, bonusDeadline, src, aside }: {
+  slug: string; business: string; hasEmail: boolean; /** CP-317: the funnel already has their mobile: no phone step. */ hasPhone?: boolean; lead: Lead; bonusDeadline: string | null; src: string;
   /** Shown beside the quiz on a computer (a still phone of their app); gone once the calendar opens. */
   aside?: React.ReactNode;
 }) {
@@ -92,6 +92,7 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
     started.current = true;
   }, [phase, at]);
 
+  const steps = hasPhone ? STEPS - 1 : STEPS;
   const go = (n: Step) => { setErr(null); setAt(n); track("quiz_step", { source, step: n + 1 }); };
 
   function pickRole(id: string) {
@@ -108,6 +109,7 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
     if (!name.trim()) return setErr("Please add your name.");
     if (!hasEmail && !EMAIL_RE.test(email.trim())) return setErr("Please enter a valid email, so we can send the invite.");
     step(slug, "book_named");
+    if (hasPhone) { void send(); return; } // CP-317: email + mobile came from the funnel: straight to the calendar
     go(3);
   }
 
@@ -115,6 +117,10 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
     e.preventDefault();
     const hp = (new FormData(e.currentTarget).get("website_url_hp") as string | null) || undefined;
     if (phone.replace(/\D/g, "").length < 10) return setErr("Please enter a mobile number with area code.");
+    await send(hp);
+  }
+
+  async function send(hp?: string) {
     if (!role || !stage) { go(role ? 1 : 0); return setErr("Tap an answer to keep going."); }
     setBusy(true); setErr(null);
     track("lead_submitted", { source });
@@ -123,14 +129,14 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
       const r = await fetch("/api/landing/lead", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(), phone: phone.trim(), ...(hasEmail ? {} : { email: email.trim() }), role, stage, practice_type: "Med spa",
+          name: name.trim(), ...(hasPhone ? {} : { phone: phone.trim() }), ...(hasEmail ? {} : { email: email.trim() }), role, stage, practice_type: "Med spa",
           preview_slug: slug, source, path: window.location.pathname, website_url_hp: hp,
           utm_source: p.get("utm_source") ?? "", utm_campaign: p.get("utm_campaign") ?? "", utm_content: p.get("utm_content") ?? "", ...metaIds(),
         }),
       });
       const j = (await r.json().catch(() => ({}))) as { qualified?: boolean; lead_id?: string; event_id?: string; reason?: string; error?: string };
       if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
-      if ((info || marketing) && j.qualified !== undefined) {
+      if (!hasPhone && (info || marketing) && j.qualified !== undefined) {
         // Optional texts. A failure here never blocks booking.
         await fetch("/api/preview/sms-optin", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ slug, phone: phone.trim(), sms_consent: info, sms_marketing_consent: marketing }) }).catch(() => null);
@@ -180,12 +186,12 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
               {at > 0
                 ? <button type="button" onClick={() => go((at - 1) as Step)} className="s-focus -my-1 -ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-[var(--s-ink-2)] hover:bg-[var(--s-paper)]" aria-label="Back"><ArrowLeft className="h-[18px] w-[18px]" aria-hidden /></button>
                 : null}
-              <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={at + 1} aria-label={`Step ${at + 1} of ${STEPS}`}>
-                {Array.from({ length: STEPS }, (_, i) => (
+              <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={steps} aria-valuenow={at + 1} aria-label={`Step ${at + 1} of ${steps}`}>
+                {Array.from({ length: steps }, (_, i) => (
                   <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= at ? "bg-[var(--s-ocean)]" : "bg-[var(--s-line)]")} />
                 ))}
               </div>
-              <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-[var(--s-ink-3)]">{at + 1} of {STEPS}</span>
+              <span className="shrink-0 text-[12.5px] font-semibold tabular-nums text-[var(--s-ink-3)]">{at + 1} of {steps}</span>
             </div>
 
             <div key={at} className="animate-[s-up_.28s_cubic-bezier(.2,.8,.2,1)_both] motion-reduce:animate-none">
@@ -215,7 +221,9 @@ export function PreviewBooker({ slug, business, hasEmail, lead, bonusDeadline, s
                       <input ref={emailRef} value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" className={FIELD} placeholder="you@practice.com" /></label>}
                   </div>
                   {err && <p role="alert" className="mt-3 text-sm font-medium text-rose-600">{err}</p>}
-                  <button type="submit" className={cn("s-btn s-btn-primary s-focus mt-5 w-full", STICKY)}>Next <ArrowRight className="h-4 w-4" aria-hidden /></button>
+                  <button type="submit" disabled={busy} className={cn("s-btn s-btn-primary s-focus mt-5 w-full disabled:opacity-60", STICKY)}>
+                    {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}{hasPhone ? "See open times" : "Next"} <ArrowRight className="h-4 w-4" aria-hidden />
+                  </button>
                 </form>
               )}
 
