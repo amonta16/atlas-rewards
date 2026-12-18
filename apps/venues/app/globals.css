@@ -195,7 +195,7 @@ body[data-atlas-offline="1"]::before {
 }
 /* heavy film grain: white and black specks around zero, so it adds texture without lifting the blacks */
 .s-grain::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: url("/landing/bg/grain.png") repeat; background-size: 180px 180px; opacity: .3; }
+  background: url("/landing/bg/grain.png") repeat; background-size: 180px 180px; opacity: .18; }
 @media (min-resolution: 2dppx) { .s-grain::before { background-size: 120px 120px; } } /* finer specks on retina phones */
 /* a soft dark wash on the text side so white copy always reads, whatever the glass is doing behind it */
 .s-grain-tint::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;

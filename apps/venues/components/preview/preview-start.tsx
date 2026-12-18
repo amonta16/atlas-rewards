@@ -453,15 +453,14 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
             <a href="/med-spas" className="text-[14px] font-semibold text-white/85 hover:text-white">How it works</a>
           </header>
           <main className="s-wrap relative pb-32 pt-3 text-center sm:pb-40 sm:pt-6">
-            <p className="s-rise inline-flex items-center gap-2 rounded-full bg-white/12 py-1.5 pl-1.5 pr-3.5 text-[13px] font-semibold text-white ring-1 ring-white/30 backdrop-blur">
-              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#0B5FD6]">Free</span>
-              For med spas
-            </p>
-            <h1 className="s-rise mx-auto mt-5 max-w-[15ch] text-[clamp(2.3rem,1.5rem+3.2vw,4.1rem)] font-bold leading-[1.03] tracking-[-0.035em] text-white lg:max-w-[20ch]" style={{ ["--d" as string]: ".08s" }}>
-              Your med spa&apos;s own <span className="s-chrome-light">app</span>. Built in about a minute.
+            {/* CP-308: direct, starts with the verb; the power words in Instrument Serif italic with the chrome sweep.
+                The pill ("Free · For med spas") is gone: the checklist below already says Free. */}
+            <h1 className="s-rise mx-auto mt-6 max-w-[14ch] text-[clamp(2.4rem,1.5rem+3.4vw,4.3rem)] font-bold leading-[1.02] tracking-[-0.035em] text-white lg:max-w-[18ch]" style={{ ["--d" as string]: ".08s" }}>
+              Build your med spa&apos;s 24/7{" "}
+              <span className="s-chrome-light whitespace-nowrap font-[family-name:var(--font-site-display)] text-[1.16em] font-normal italic leading-[0.9] tracking-[-0.01em]">sales machine</span>.
             </h1>
-            <p className="s-rise mx-auto mt-4 max-w-[32rem] text-[17px] leading-snug text-white/85" style={{ ["--d" as string]: ".16s" }}>
-              Type your spa&apos;s name and watch it build itself: your logo, your colors, your real treatments. No call. No card.
+            <p className="s-rise mx-auto mt-5 max-w-[32rem] text-[17px] leading-snug text-white/85 [text-wrap:balance]" style={{ ["--d" as string]: ".16s" }}>
+              Your own patient app, built from your spa&apos;s name in about a minute: your logo, your colors, your real treatments. No call. No card.
             </p>
 
             <div className="s-rise relative mx-auto mt-7 w-full max-w-[560px] text-left" style={{ ["--d" as string]: ".24s" }}>
@@ -536,12 +535,12 @@ export function PreviewStart({ smsNumber: rawSms = null }: { smsNumber?: string 
         </div>
 
         {/* CP-259: the 3 phones in a white card lifted over the bottom of the blue hero, so they're in view
-            without scrolling. CP-306: the phones now sit on the dark fluted glass, framed by the white card. */}
+            without scrolling. CP-306/308: the phones sit on the fluted swirl (the hero above is the plain glass), framed by the white card. */}
         <section className="relative flow-root bg-white">
           <div className="s-wrap pb-6 text-center">
             <figure className="s-rise relative z-[1] mx-auto -mt-24 w-full max-w-[920px] rounded-[28px] bg-white px-3 pb-3 pt-4 shadow-[0_40px_90px_-40px_rgba(2,20,70,.55)] ring-1 ring-black/5 sm:-mt-32" style={{ ["--d" as string]: ".36s" }}>
               {/* CP-265: no guarantee here, the page's only job is the search box; it's on the preview page. */}
-              <div className="relative"><TrioVideo backdrop="glass" className="rounded-[20px]" /><PhoneToasts /></div>
+              <div className="relative"><TrioVideo backdrop="swirl" className="rounded-[20px]" /><PhoneToasts /></div>
               <figcaption className="mt-1 text-[13px] text-[#5B6878]">Real med spa apps. Each one built from the spa&apos;s own website.</figcaption>
             </figure>
           </div>
