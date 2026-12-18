@@ -8,16 +8,17 @@ import { newEventId } from "@/lib/landing/funnel-sign";
 import { checkAreaAt, lookupZip } from "@/lib/landing/territory";
 import { postGhlLead } from "@/lib/preview/ghl";
 import { sendWelcomeEmail } from "@/lib/preview/email";
+import { e164 } from "@/lib/preview/sms";
 import { deskUrl, getPreviewBySlug, isExpired, medspaOrigin, previewDb, previewUrl, SLUG_RE } from "@/lib/preview/store";
 
 /**
- * POST /api/preview/unlock — lead-magnet audit, step 3 · the gate, AFTER the app is on screen.
+ * POST /api/preview/unlock — the lead.
  *
- * The owner sees their app first (med.atlas-engine.app/p/<slug>). On scroll-past or 45 s the page
- * asks "Your app is ready. Unlock it." for two things only: email, and the zip we already have
- * from Google (prefilled, they can correct it). No name, no phone, no SMS boxes, no quiz.
+ * CP-317: asked on the funnel itself (/medspa/app), the moment the build hits 100%: "Done! Where
+ * should we send {spa}'s app?" Email + mobile (both required) and the two optional SMS boxes,
+ * then their app opens. Same origin. (Before: an email pop-up on the app page, removed in CP-316.)
  *
- * Body { slug, email, zip, hp } → { ok, event_id, area_open, desk_url }
+ * Body { slug, email, phone, sms_consent?, sms_marketing_consent?, zip?, hp } → { ok, event_id, area_open, desk_url }
  *
  * This is the lead now (it replaces /api/preview/contact in the funnel):
  *   · saved on the preview row (contact_email, contact_at, area_zip; area re-checked if the zip changed);
@@ -60,6 +61,11 @@ export async function POST(req: Request) {
   if (!SLUG_RE.test(slug)) return reply(404, { error: "Preview not found." });
   const email = clean(b.email, 200).toLowerCase();
   if (!EMAIL_RE.test(email)) return reply(400, { error: "Please enter a valid email." });
+  const phone = e164(clean(b.phone, 40));
+  if (!phone) return reply(400, { error: "Please enter a US mobile number." });
+  // Two separate, optional SMS consents (informational vs marketing), as on the booking page.
+  const smsInfo = b.sms_consent === true;
+  const smsMarketing = b.sms_marketing_consent === true;
   // CP-281: the unlock asks for email only. A zip is still accepted from older pages (cached tabs).
   const sentZip = clean(b.zip, 10).replace(/\D/g, "").slice(0, 5);
   if (sentZip && !ZIP_RE.test(sentZip)) return reply(400, { error: "Please enter your 5-digit zip code." });
@@ -82,7 +88,10 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
   const first = !row.contact_at;
   const { error } = await previewDb().from("app_previews")
-    .update({ contact_email: email, area_zip: zip || null, area_open: areaOpen, ...(first ? { contact_at: now } : {}) })
+    .update({
+      contact_email: email, contact_phone: phone, area_zip: zip || null, area_open: areaOpen, ...(first ? { contact_at: now } : {}),
+      ...(smsInfo ? { contact_consent_at: now } : {}), ...(smsMarketing ? { contact_marketing_consent_at: now } : {}),
+    })
     .eq("id", row.id);
   if (error) {
     console.error("[preview] unlock save failed", error.message);
@@ -97,18 +106,20 @@ export async function POST(req: Request) {
       name: "Lead",
       eventId,
       sourceUrl: url,
-      user: { email, ip: requestIp(req), userAgent: (req.headers.get("user-agent") ?? "").slice(0, 300), fbp: row.fbp, fbc: row.fbc, externalId: row.slug },
+      user: { email, phone, ip: requestIp(req), userAgent: (req.headers.get("user-agent") ?? "").slice(0, 300), fbp: row.fbp, fbc: row.fbc, externalId: row.slug },
       customData: { content_name: "app_preview", content_category: "medspa" },
     }),
     postGhlLead({
       event: "app_preview_contact",
       business_name: row.business_name, business_phone: row.phone, website: row.website, address: row.address,
-      slug: row.slug, preview_url: url, contact_email: email, zip: zip || null,
+      slug: row.slug, preview_url: url, contact_email: email, contact_phone: phone, zip: zip || null,
       area_open: areaOpen, source: row.source,
       utm_source: row.utm_source, utm_medium: row.utm_medium, utm_campaign: row.utm_campaign, utm_content: row.utm_content, utm_term: row.utm_term,
     }),
-    notifyLead(`App preview unlocked: ${row.business_name}`, [
+    notifyLead(`New app preview lead: ${row.business_name}`, [
       ["Email", email],
+      ["Mobile", phone],
+      ["Texts OK", [smsInfo && "updates", smsMarketing && "marketing"].filter(Boolean).join(" + ") || "no"],
       ["Zip", !zip ? null : zip === row.area_zip ? zip : `${zip} (corrected from ${row.area_zip ?? "none"})`],
       ["Practice", row.business_name],
       ["Website", row.website],

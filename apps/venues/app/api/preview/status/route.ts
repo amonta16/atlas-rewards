@@ -14,6 +14,8 @@ import { getPreviewBySlug, isExpired, medspaOrigin, previewUrl, progressOf, SLUG
  * `unlocked` (the gate was already answered). Never the email. Step 4 adds `progress`
  * ({ verified, csv, installed }: the skip-ahead button needs all three) and `desk_seen`.
  */
+const hosted = (u: unknown): string | null => (typeof u === "string" && /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)\//.test(u) ? u : null);
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // Next caches server fetch() GETs by default, and supabase-js reads with GET: without this,
@@ -56,6 +58,14 @@ export async function GET(req: Request) {
         photos: ts.filter((t) => t.image_url).length + (row.hero_url ? 1 : 0),
         team: (row.team ?? []).length,
         font: row.font_family,
+        // CP-317: their own app, drawn behind the "where should we send it?" step (hosted images only).
+        still: {
+          business: row.business_name,
+          logoUrl: row.logo_is_monogram ? null : hosted(row.logo_url),
+          heroUrl: hosted(row.hero_url),
+          primary: /^#[0-9a-f]{6}$/i.test((row.colors as { primary?: string } | null)?.primary ?? "") ? (row.colors as { primary: string }).primary : "#4A3F38",
+          treatments: row.treatments_are_examples ? [] : ts.slice(0, 6).map((t) => ({ name: t.name, image: hosted(t.image_url) })),
+        },
       };
     }
     const enriching = status === "ready" && !row.built_at && !isStale({ status: "building", updated_at: row.updated_at });

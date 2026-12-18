@@ -28,10 +28,11 @@ import { track } from "@/lib/landing/analytics";
 import { BOOKING_TOOLS, CHALLENGES, MIN_OFFERED, OFFER_GROUPS, PICK, PRIORITIES } from "@/lib/preview/quiz";
 import { TrioVideo } from "@/components/landing/trio-video";
 import { OceanBackground } from "@/components/site/ocean-background"; // CP-307
+import { AppPhoneStill, type AppPhoneStillProps } from "@/components/medspa/app-phone-still"; // CP-317
 import { SMS_CONSENT_PAGE, SMS_INFO_CONSENT_TEXT, SMS_MARKETING_CONSENT_TEXT, SMS_PRIVACY_URL, SMS_TERMS_URL } from "@/lib/preview/consent";
 
 type Suggestion = { placeId: string; main: string; secondary: string };
-type Step = "search" | "contact" | "code" | "booking" | "offer" | "challenges" | "priorities" | "finishing" | "ready" | "error";
+type Step = "search" | "contact" | "code" | "booking" | "offer" | "challenges" | "priorities" | "finishing" | "claim" | "ready" | "error";
 
 const POLL_MS = 2500;
 /**
@@ -41,7 +42,7 @@ const POLL_MS = 2500;
 const SCAN_MS = 3_500;
 
 /** What the build found on their site (from /api/preview/status once ready). */
-type Found = { site: string | null; logo: string | null; color: string | null; treatments: number; treatmentNames: string[]; photos: number; team: number; font: string | null };
+type Found = { site: string | null; logo: string | null; color: string | null; treatments: number; treatmentNames: string[]; photos: number; team: number; font: string | null; still?: AppPhoneStillProps };
 const GIVE_UP_MS = 220_000;
 /** CP-315: after the brand is live, how long to wait for photos + treatments before opening the app anyway. */
 const ENRICH_WAIT_MS = 30_000;
@@ -80,7 +81,7 @@ const primaryBtn = "s-btn s-btn-primary s-focus h-14 w-full text-[17px] disabled
 /** Which of the 3 progress segments a step belongs to, and how far into it. */
 const PROGRESS: Record<Step, [number, number]> = {
   search: [0, 0.2], contact: [0, 0.6], code: [0, 0.9], booking: [1, 0.3], offer: [1, 0.75],
-  challenges: [2, 0.35], priorities: [2, 0.75], finishing: [2, 0.95], ready: [2, 1], error: [0, 0],
+  challenges: [2, 0.35], priorities: [2, 0.75], finishing: [2, 0.95], claim: [2, 0.98], ready: [2, 1], error: [0, 0],
 };
 
 /** CP-246: a real count of med spas that built their app this week (GET /api/preview/stats). Hidden under 3 or on any failure. */
@@ -167,6 +168,7 @@ export function PreviewStart() {
   const [built, setBuilt] = useState(false);
   const [found, setFound] = useState<Found | null>(null);
   const [enriching, setEnriching] = useState(false);
+  const [unlocked, setUnlocked] = useState(false); // CP-317: they already gave email + mobile for this spa
   // contact + code
   const [contact, setContact] = useState({ first: "", last: "", email: "", phone: "", consent: false, marketing: false });
   const [code, setCode] = useState("");
@@ -251,10 +253,11 @@ export function PreviewStart() {
         if (stop) return;
         try {
           const r = await fetch(`/api/preview/status?slug=${encodeURIComponent(preview.slug)}`, { cache: "no-store" });
-          const j = (await r.json().catch(() => ({}))) as { status?: string; found?: Found | null; enriching?: boolean };
+          const j = (await r.json().catch(() => ({}))) as { status?: string; found?: Found | null; enriching?: boolean; unlocked?: boolean };
           if (r.ok && (j.status === "ready" || j.status === "expired")) {
             setFound(j.found ?? null);
             setEnriching(!!j.enriching);
+            setUnlocked(!!j.unlocked);
             // CP-315: wait for their photos and treatments too (phase 2, ~8 s, 22 s at worst), so the
             // phone never opens on the example menu and then swaps. Capped so nobody waits forever.
             readyAt ??= Date.now();
@@ -285,13 +288,16 @@ export function PreviewStart() {
     if (step !== "finishing" || !built || pct < 96) return;
     setPct(100);
     const t = setTimeout(() => {
+      track("preview_ready", { contact: unlocked });
+      // CP-317: "Done! Where should we send it?" (email + mobile) before their app opens. Skipped when
+      // they already gave it for this spa, or when the build didn't finish (nothing to send).
+      if (preview && found && !unlocked) { setStep("claim"); return; }
       setStep("ready");
-      track("preview_ready", { contact: false });
       // Straight into their app: the "ready" screen below only shows while the page loads.
       if (preview) window.location.assign(preview.url);
     }, 900);
     return () => clearTimeout(t);
-  }, [step, built, pct, preview]);
+  }, [step, built, pct, preview, found, unlocked]);
 
   const start = useCallback(async (s: Suggestion) => {
     setSuggestions([]);
@@ -335,6 +341,24 @@ export function PreviewStart() {
     } catch {
       return { ok: false, json: { error: offline() ? "You seem to be offline. Check your connection." : "We couldn't reach our server. Please try again." } };
     }
+  }
+
+  // CP-317: the lead. Email + mobile (+ the two optional SMS boxes) → /api/preview/unlock, then their app.
+  async function submitClaim(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || !preview) return;
+    const d = digits(contact.phone);
+    if (!EMAIL_RE.test(contact.email.trim())) return setStepError("Please enter a valid email.");
+    if (!(d.length === 10 || (d.length === 11 && d.startsWith("1")))) return setStepError("Please enter a US mobile number.");
+    setBusy(true); setStepError(null);
+    const r = await post("/api/preview/unlock", {
+      slug: preview.slug, email: contact.email.trim(), phone: contact.phone, sms_consent: contact.consent, sms_marketing_consent: contact.marketing,
+      hp: hp.current?.value || undefined,
+    });
+    if (!r.ok && r.json.error !== "This preview has expired. Please build a new one.") { setBusy(false); return setStepError(String(r.json.error ?? "Something went wrong. Please try again.")); }
+    if (r.json.event_id) track("preview_contact", { event_id: String(r.json.event_id) });
+    setStep("ready");
+    window.location.assign(preview.url);
   }
 
   async function submitContact(e: React.FormEvent) {
@@ -831,6 +855,62 @@ export function PreviewStart() {
               </div>
             </>
           )}
+        </div>
+      </div>
+    );
+  }
+  /* ───────────── claim (CP-317) ───────────── */
+  if (step === "claim" && preview) {
+    const still = found?.still;
+    const name = spa?.main ?? "your spa";
+    return (
+      <div className="site s-ocean relative min-h-[100dvh] overflow-x-clip">
+        <div aria-hidden className="s-gridbg-dark" />
+        <div className="relative mx-auto w-full max-w-[460px] px-5 pb-12 pt-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-6 w-auto brightness-0 invert" />
+          <div className="mt-7 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[13px] font-semibold text-white ring-1 ring-white/25"><Check className="h-3.5 w-3.5 text-[#BFE0FF]" aria-hidden />Built</span>
+            <h1 className="mt-3 text-[27px] font-bold leading-[1.12] tracking-[-0.025em] text-white sm:text-[30px]">Done! Where should we send {name}&apos;s app?</h1>
+            <p className="mt-2 text-[15px] text-white/80">It opens right after, and we&apos;ll email you the link.</p>
+          </div>
+          <div className="relative mt-5">
+            {/* Their own app (logo, photo, color, treatments), soft-blurred behind the form: it's real and it's theirs. */}
+            {still && (
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 flex justify-center opacity-90 blur-[4px] [mask-image:linear-gradient(to_bottom,#000_40%,transparent_75%)]">
+                <AppPhoneStill {...still} label={false} tilt={false} />
+              </div>
+            )}
+            <form onSubmit={submitClaim} noValidate className={`relative ${still ? "pt-[170px]" : ""}`} aria-label={`Where should we send ${name}'s app?`}>
+              {honeypot}
+              <div className="rounded-[26px] bg-white p-5 text-left shadow-[0_30px_70px_-30px_rgba(2,10,40,.9)] ring-1 ring-black/5">
+                <label className="block text-[14px] font-semibold text-[#0B1B2B]" htmlFor="pv-claim-email">Email</label>
+                <input id="pv-claim-email" className={`${field} mt-1.5`} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  placeholder="you@yourspa.com" value={contact.email} onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))} />
+                <label className="mt-3.5 block text-[14px] font-semibold text-[#0B1B2B]" htmlFor="pv-claim-mobile">Mobile</label>
+                <input id="pv-claim-mobile" className={`${field} mt-1.5`} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(555) 555-0123"
+                  aria-describedby="pv-claim-sms" value={contact.phone} onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))} />
+                <fieldset className="mt-3.5 space-y-2.5 rounded-2xl bg-[#F4F7FB] p-3.5">
+                  <legend className="sr-only">Text messages (optional)</legend>
+                  <p id="pv-claim-sms" className="text-[12px] font-medium text-[#5B6878]">Texts are optional. We only text you if you tick a box.</p>
+                  <label className="flex items-start gap-2.5 text-[11.5px] leading-snug text-[#3A4A5C]">
+                    <input type="checkbox" name="sms_consent" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" checked={contact.consent} onChange={(e) => setContact((c) => ({ ...c, consent: e.target.checked }))} />
+                    <span>{SMS_INFO_CONSENT_TEXT}</span>
+                  </label>
+                  <label className="flex items-start gap-2.5 text-[11.5px] leading-snug text-[#3A4A5C]">
+                    <input type="checkbox" name="sms_marketing_consent" className="mt-0.5 h-4 w-4 shrink-0 accent-[#0B5FD6]" checked={contact.marketing} onChange={(e) => setContact((c) => ({ ...c, marketing: e.target.checked }))} />
+                    <span>{SMS_MARKETING_CONSENT_TEXT}</span>
+                  </label>
+                  <p className="pl-[26px] text-[11.5px] text-[#5B6878]"><a href={SMS_TERMS_URL} target="_blank" className="underline">Terms</a> · <a href={SMS_PRIVACY_URL} target="_blank" className="underline">Privacy Policy</a></p>
+                </fieldset>
+                {stepError && <p role="alert" className="mt-3 text-[14px] font-medium text-rose-600">{stepError}</p>}
+                <button type="submit" disabled={busy} className={`${primaryBtn} mt-4`}>
+                  {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}See my app <ArrowRight className="h-5 w-5" aria-hidden />
+                </button>
+                <p className="mt-2.5 text-center text-[12px] text-[#5B6878]">Free. We never sell or share your info.</p>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     );

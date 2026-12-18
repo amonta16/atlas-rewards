@@ -5,17 +5,18 @@
  */
 /* eslint-disable @next/next/no-img-element */
 
-type Props = { business: string; logoUrl: string | null; heroUrl: string | null; primary: string; treatments: { name: string; image: string | null }[] };
+export type AppPhoneStillProps = { business: string; logoUrl: string | null; heroUrl: string | null; primary: string; treatments: { name: string; image: string | null }[] };
+type Props = AppPhoneStillProps & { /** CP-317: the funnel uses it flat, without the caption, as a blurred backdrop. */ label?: boolean; tilt?: boolean };
 
-export function AppPhoneStill({ business, logoUrl, heroUrl, primary, treatments }: Props) {
+export function AppPhoneStill({ business, logoUrl, heroUrl, primary, treatments, label = true, tilt = true }: Props) {
   const withPhoto = treatments.filter((t) => t.image);
   // Their own photos when we have two; otherwise their treatment names on a soft brand tint (never stock photos).
   const tiles = (withPhoto.length >= 2 ? withPhoto : treatments).slice(0, 4);
   return (
     <figure className="pointer-events-none select-none" aria-hidden>
-      <p className="mb-4 text-center text-[13px] font-bold uppercase tracking-[0.12em] text-white/85">Your app is built and waiting</p>
+      {label && <p className="mb-4 text-center text-[13px] font-bold uppercase tracking-[0.12em] text-white/85">Your app is built and waiting</p>}
       <div className="[perspective:1600px]">
-        <div className="mx-auto w-[270px] rounded-[46px] bg-[#0E1220] p-[9px] shadow-[0_50px_90px_-30px_rgba(0,10,40,.8),inset_0_0_0_1.5px_rgba(255,255,255,.12)] [transform:rotateY(-16deg)_rotateX(6deg)_rotateZ(1.5deg)]">
+        <div className={`mx-auto w-[270px] rounded-[46px] bg-[#0E1220] p-[9px] shadow-[0_50px_90px_-30px_rgba(0,10,40,.8),inset_0_0_0_1.5px_rgba(255,255,255,.12)] ${tilt ? "[transform:rotateY(-16deg)_rotateX(6deg)_rotateZ(1.5deg)]" : ""}`}>
           <div className="relative h-[540px] overflow-hidden rounded-[38px] bg-white text-[#111]">
             <div className="absolute left-1/2 top-2 z-10 h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-[#0E1220]" />
             <div className="flex h-[52px] items-end justify-between px-4 pb-1.5">
