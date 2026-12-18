@@ -11,7 +11,6 @@ import { ArrowDown, ArrowRight, BookOpen, Check, Clock, Landmark, ListChecks, Me
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/landing/analytics";
 import { MEDSPA_OFFER_COPY } from "@/lib/landing/medspa-offer";
-import { Gulls } from "@/components/landing/gulls";
 import { OceanBackground } from "@/components/site/ocean-background";
 import { DeskListMock, PhoneShell } from "./site-mocks";
 import { IconDesk, IconFinancing, IconMembership, IconRecall, IconRewards } from "./feature-icons";
@@ -49,7 +48,6 @@ export function Showcase({ onStart, embedded = false }: { onStart: () => void; e
   return (
     <section id={embedded ? "how-it-works" : "product"} className={cn("relative overflow-hidden", embedded ? "border-t border-[var(--s-line)] pt-16 sm:pt-20" : "-mt-[68px] pt-[100px] sm:pt-[124px]")} aria-labelledby={embedded ? "how-title" : "hero-title"}>
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <Gulls className="h-[560px]" />{/* CP-252 */}
         <div className="s-blob absolute -right-[12%] -top-[25%] h-[820px] w-[820px] rounded-full bg-[radial-gradient(closest-side,rgba(57,160,255,.22),transparent)]" />
         <div className="absolute -left-[18%] top-[35%] h-[640px] w-[640px] rounded-full bg-[radial-gradient(closest-side,rgba(11,95,214,.10),transparent)]" />
       </div>
@@ -178,11 +176,16 @@ export function Showcase({ onStart, embedded = false }: { onStart: () => void; e
 
         <div className="col-span-2 lg:col-span-1">
           <p className="s-body max-w-[36rem] text-[15px] sm:hidden">{features[i].blurb}</p>
-          {/* CP-305: the two facts as small marked lines on phones and tablets (the desktop band shows them big) */}
-          <ul key={`m-${i}`} className="s-load-1 mt-4 flex flex-wrap gap-2" aria-label={`${features[i].label}: details`}>
-            {features[i].facts.map(([big, , mark]) => (
-              <li key={big} className="flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3.5 text-[13px] font-bold text-[var(--s-ink)] shadow-[0_6px_18px_-10px_rgba(6,49,143,.35)] ring-1 ring-[var(--s-line)]">
-                <FactMark mark={mark} tone="light" size="sm" />{big}
+          {/* CP-305: the two facts on phones and tablets (the desktop band shows them big).
+              CP-311: each with its full line, wrapping, so nothing reads as cut off. */}
+          <ul key={`m-${i}`} className="s-load-1 mt-5 grid gap-2.5 sm:grid-cols-2" aria-label={`${features[i].label}: details`}>
+            {features[i].facts.map(([big, small, mark]) => (
+              <li key={big} className="flex items-start gap-3 rounded-2xl bg-white p-3.5 shadow-[0_10px_24px_-16px_rgba(6,49,143,.45)] ring-1 ring-[var(--s-line)]">
+                <span className="mt-0.5 shrink-0"><FactMark mark={mark} tone="light" size="sm" /></span>
+                <span className="min-w-0">
+                  <span className="block text-[14.5px] font-bold leading-tight text-[var(--s-ink)]">{big}</span>
+                  <span className="mt-1 block text-[13.5px] leading-snug text-[var(--s-ink-2)]">{small}</span>
+                </span>
               </li>
             ))}
           </ul>

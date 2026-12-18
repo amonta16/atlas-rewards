@@ -17,7 +17,7 @@ export function TeamProof({ dark = false }: { dark?: boolean } = {}) {
         <p className={`text-center text-[13px] font-semibold uppercase tracking-[0.12em] ${dark ? "text-[#9BD0FF]" : "text-[#0B5FD6]"}`}>{TEAM_PROOF.eyebrow}</p>
         <div className="mx-auto mt-6 grid max-w-[1180px] items-start gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
           {TEAM_PROOF.posts.map((p) => (
-            <article key={p.id} aria-labelledby={`proof-${p.id}`} className="rounded-2xl border border-[#E3E6EA] bg-white p-5 sm:p-6">
+            <article key={p.id} aria-labelledby={`proof-${p.id}`} className={dark ? "rounded-2xl bg-white/[0.9] p-5 ring-1 ring-white/45 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_30px_60px_-40px_rgba(0,0,0,.8)] sm:p-6" : "rounded-2xl border border-[#E3E6EA] bg-white p-5 sm:p-6"}>
               <header className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/landing/founder-avatar.webp" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#E3E6EA]" />
