@@ -29,6 +29,7 @@ import { Wordmark } from "./chrome";
 import { PasswordField } from "@/components/password-field";
 import { socialProviders, socialSignIn, type SocialEnabled, type SocialProvider } from "@/lib/social-login";
 import { nativeClipboard, waitForTextedCode } from "@/lib/sms-code";
+import { finishPhoneMove, startPhoneMove } from "@/lib/phone-move";
 
 /** Filled in by /auth/callback when someone came back from Apple/Google without a name on file. */
 export type FinishInfo = { first: string; last: string; email: string };
@@ -66,6 +67,8 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
   const keepRef = useRef<HTMLInputElement>(null);
   /** Which send we're waiting on: a code for an earlier number, or after Back, is ignored. */
   const sendRef = useRef(0);
+  /** "Almost done" → "Log in with email": moves the number they just verified to that account (CP-320). */
+  const moveRef = useRef<string | null>(null);
   const e164 = `+1${digits}`;
 
   useEffect(() => {
@@ -86,6 +89,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
    *  and email (CP-302). */
   async function continueWith(provider: SocialProvider) {
     const link = step === "name";
+    moveRef.current = null;
     setBusy(true); setPicking(true); setError(null);
     // First screen: log in only. Signing up always starts with the phone number.
     const r = await socialSignIn(provider, next, { link, loginOnly: step === "phone" });
@@ -121,6 +125,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     setBusy(true); setError(null);
     // Android app: listening starts before the send, so a fast text isn't missed.
     const send = ++sendRef.current;
+    moveRef.current = null;
     waitForTextedCode().then((v) => { if (v && send === sendRef.current) { setCode(v); verify(v); } });
     if (!demo) {
       const { error } = await createClient().auth.signInWithOtp({ phone: e164, options: { channel: "sms" } });
@@ -189,6 +194,8 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     if (!isNew) {
       const { error } = await supabase.auth.signInWithPassword({ email: address, password });
       if (error) { setBusy(false); setError(/invalid/i.test(error.message) ? "That email and password don't match. New here? Tap Create an account below." : error.message); return; }
+      await finishPhoneMove(supabase, moveRef.current);
+      moveRef.current = null;
       return done();
     }
     const full = `${first.trim()} ${last.trim()}`.trim();
@@ -203,11 +210,16 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     done();
   }
 
-  /** Off "Almost done". They're already signed in to a new, empty
-   *  account, so sign out of it first; otherwise the app would open on that one next time. */
+  /** Off "Almost done". They're already signed in to a new, empty account, so sign out of it
+   *  first; otherwise the app would open on that one next time. */
   async function leaveName(to: "phone" | "email") {
     setBusy(true); setError(null);
-    if (!demo) await createClient().auth.signOut({ scope: "local" }).catch(() => {});
+    if (!demo) {
+      const supabase = createClient();
+      const move = to === "email" ? await startPhoneMove(supabase) : null;
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      moveRef.current = move;
+    }
     sendRef.current++;
     setBusy(false); setCode(""); setFirst(""); setLast(""); setMail("");
     if (to === "email") setIsNew(false);
