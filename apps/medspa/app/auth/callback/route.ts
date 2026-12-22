@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@atlas/core/supabase/server";
 import { providerProfile, e164 } from "@/lib/provider-profile";
+import { discardNewAccount, isReturningAccount } from "@/lib/social-login-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,11 @@ export async function GET(req: NextRequest) {
   }
 
   const user = data.user;
+  // Log-in-only buttons on the first screen: no account to log in to → undo the one this made.
+  if (url.searchParams.get("login") === "1" && !isReturningAccount(user)) {
+    await discardNewAccount(supabase);
+    return back("error=noaccount");
+  }
   const { data: p } = await supabase.from("profiles").select("full_name, email, phone").eq("id", user.id).maybeSingle();
   const prof = p as { full_name?: string | null; email?: string | null; phone?: string | null } | null;
   if (!prof?.full_name?.trim()) {

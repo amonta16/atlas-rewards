@@ -68,10 +68,13 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
    *  code — link one to fill in the name and email (CP-302). */
   async function continueWith(provider: SocialProvider) {
     const link = step === "name";
+    // First screen: log in only. Signing up always starts with the phone number.
+    const loginOnly = step === "phone";
     setBusy(true); setError(null);
-    const r = await socialSignIn(provider, next, { link });
+    const r = await socialSignIn(provider, next, { link, loginOnly });
     if (r.kind === "redirect") return; // the website leaves for Apple/Google
     if (r.kind === "cancelled") { setBusy(false); return; }
+    if (r.kind === "no-account") { setBusy(false); setError(noAccount(provider)); return; }
     if (r.kind === "error") { setBusy(false); setError(link ? linkFriendly(r.message, provider) : r.message); return; }
     if (link) {
       const f = r.first || first, l = r.last || last, m = mail.trim() || r.email;
@@ -211,6 +214,8 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
             <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy ? "Sending…" : "Continue"}</button>
           </form>
           <Terms />
+          {/* Returning patients only: a Google/Apple account with no account here is turned away (no-account). */}
+          <SocialButtons providers={providers} busy={busy} verb="Sign in with" onPick={continueWith} divider="Already have an account?" />
           <button type="button" onClick={() => { setStep("email"); setError(null); }} className="mt-5 text-center text-[15px] font-medium text-brand">Use email instead</button>
           <Link href={`/${slug}`} className="mt-auto pt-6 text-center text-[16px] underline underline-offset-4">Continue as guest</Link>
         </div>
@@ -314,12 +319,12 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
 /** Apple / Google buttons. Apple's look follows its guidelines: black, Apple logo, same size as the
  *  others. Apple and Google each allow only "Sign up with", "Sign in with" or "Continue with" (not
  *  "Create account with"). `top`: first thing on the step, so no "or" line above. */
-function SocialButtons({ providers, busy, verb, onPick, top = false }: { providers: SocialProvider[]; busy: boolean; verb: "Sign up with" | "Sign in with" | "Continue with"; onPick: (p: SocialProvider) => void; top?: boolean }) {
+function SocialButtons({ providers, busy, verb, onPick, top = false, divider = "or" }: { providers: SocialProvider[]; busy: boolean; verb: "Sign up with" | "Sign in with" | "Continue with"; onPick: (p: SocialProvider) => void; top?: boolean; divider?: string }) {
   if (providers.length === 0) return null;
   return (
     <div className={top ? "mt-7" : "mt-5"}>
-      {!top && <div className="mb-4 flex items-center gap-3 text-[13px] text-faint" aria-hidden>
-        <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+      {!top && <div className="mb-4 flex items-center gap-3 text-[13px] text-faint" aria-hidden={divider === "or"}>
+        <span className="h-px flex-1 bg-line" />{divider}<span className="h-px flex-1 bg-line" />
       </div>}
       <div className="space-y-3">
         {providers.map((p) => p === "apple" ? (
@@ -365,6 +370,12 @@ function formatNational(d: string) {
   if (d.length < 4) return d;
   if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
+/** Log-in-only Apple/Google with no account here: new patients sign up with their phone number. */
+function noAccount(provider: SocialProvider) {
+  const name = provider === "apple" ? "Apple" : "Google";
+  return `We couldn't find an account for that ${name} sign-in. New here? Sign up with your phone number above.`;
 }
 
 /** Linking Apple/Google to the phone account failed: they can still type their name. */

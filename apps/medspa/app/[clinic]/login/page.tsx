@@ -53,9 +53,11 @@ export default async function Login({ params, searchParams }: { params: { clinic
   const textOn = demo || s.phone;
   return (
     <main className="relative mx-auto min-h-[100dvh] max-w-md bg-page">
-      {((searchParams.error === "signin" && !finish) || (searchParams.error === "link" && finish)) && (
+      {((searchParams.error === "signin" && !finish) || (searchParams.error === "noaccount" && !finish) || (searchParams.error === "link" && finish)) && (
         <p role="alert" className="absolute inset-x-6 top-[calc(1rem+env(safe-area-inset-top,0px))] z-10 rounded-[14px] bg-[#F7E5E1] px-4 py-3 text-center text-[14px] text-[#A24A3B]">
-          {searchParams.error === "link" ? "That account couldn't be added. Type your name and email below instead." : "That sign-in didn't finish. Please try again."}
+          {searchParams.error === "link" ? "That account couldn't be added. Type your name and email below instead."
+            : searchParams.error === "noaccount" ? "We couldn't find an account for that sign-in. New here? Sign up with your phone number."
+            : "That sign-in didn't finish. Please try again."}
         </p>
       )}
       <PhoneLogin slug={clinic.slug} clinicName={clinic.name} logoUrl={clinic.logoUrl} next={next} demo={demo} textOn={textOn}
