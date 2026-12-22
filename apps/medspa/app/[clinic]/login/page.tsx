@@ -5,7 +5,6 @@ import { getClinic } from "@/lib/clinic";
 import { DEMO_COOKIE } from "@/lib/patient";
 import { PhoneLogin, type FinishInfo } from "@/components/phone-login";
 import { providerProfile } from "@/lib/provider-profile";
-import { needsPhone } from "@/lib/needs-phone";
 
 export const metadata = { title: "Sign in" };
 
@@ -34,11 +33,9 @@ export default async function Login({ params, searchParams }: { params: { clinic
   const user = await getCachedUser().catch(() => null);
 
   // CP-299: back from Apple/Google with no name on file → the "Almost done" step, pre-filled.
-  // CP-319: brand new from Google/Apple → their phone number first (addPhone).
   let finish: FinishInfo | null = null;
   const s = await authSettings();
-  const addPhone = !!user && !demo && s.phone && searchParams.finish === "phone" && await needsPhone(createClient(), user);
-  if (user && !demo && (searchParams.finish === "1" || searchParams.finish === "phone")) {
+  if (user && !demo && searchParams.finish === "1") {
     const { data: p } = await createClient().from("profiles").select("full_name, email").eq("id", user.id).maybeSingle();
     const prof = p as { full_name?: string | null; email?: string | null } | null;
     if (!prof?.full_name?.trim()) {
@@ -49,20 +46,22 @@ export default async function Login({ params, searchParams }: { params: { clinic
 
   // CP-271: picking a clinic now opens this screen first; anyone already signed in goes straight on.
   const signedIn = (demo && !!cookies().get(DEMO_COOKIE)?.value) || !!user;
-  if (signedIn && !finish && !addPhone) redirect(next);
+  if (signedIn && !finish) redirect(next);
   // Local only: show the Apple/Google buttons before they're switched on in Supabase.
   const previewSocial = process.env.NODE_ENV !== "production" && searchParams.preview_social === "1";
   if (previewSocial) { s.apple = true; s.google = true; }
   const textOn = demo || s.phone;
   return (
     <main className="relative mx-auto min-h-[100dvh] max-w-md bg-page">
-      {((searchParams.error === "signin" && !finish) || (searchParams.error === "link" && finish)) && (
+      {((searchParams.error === "signin" && !finish) || (searchParams.error === "noaccount" && !finish) || (searchParams.error === "link" && finish)) && (
         <p role="alert" className="absolute inset-x-6 top-[calc(1rem+env(safe-area-inset-top,0px))] z-10 rounded-[14px] bg-[#F7E5E1] px-4 py-3 text-center text-[14px] text-[#A24A3B]">
-          {searchParams.error === "link" ? "That account couldn't be added. Type your name and email below instead." : "That sign-in didn't finish. Please try again."}
+          {searchParams.error === "link" ? "That account couldn't be added. Type your name and email below instead."
+            : searchParams.error === "noaccount" ? "We couldn't find an account for that sign-in. Use your phone number below to log in or sign up."
+            : "That sign-in didn't finish. Please try again."}
         </p>
       )}
       <PhoneLogin slug={clinic.slug} clinicName={clinic.name} logoUrl={clinic.logoUrl} next={next} demo={demo} textOn={textOn}
-        social={{ apple: s.apple, google: s.google }} finish={finish} addPhone={addPhone} previewSocial={previewSocial} />
+        social={{ apple: s.apple, google: s.google }} finish={finish} previewSocial={previewSocial} />
     </main>
   );
 }

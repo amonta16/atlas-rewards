@@ -76,6 +76,8 @@ export type SocialResult =
   | { kind: "redirect" }
   | { kind: "signed-in"; userId: string; first: string; last: string; email: string }
   | { kind: "cancelled" }
+  /** loginOnly, and that Apple/Google account had no account here (the new one was undone). */
+  | { kind: "no-account" }
   | { kind: "error"; message: string };
 
 async function sha256Hex(text: string): Promise<string> {
@@ -104,13 +106,16 @@ function isCancel(e: unknown): boolean {
  * with the signed-in user and whatever name/email the provider shared (Apple shares the name
  * only the first time someone signs in to the app).
  */
-export async function socialSignIn(provider: SocialProvider, next: string, opts: { link?: boolean } = {}): Promise<SocialResult> {
+export async function socialSignIn(provider: SocialProvider, next: string, opts: { link?: boolean; loginOnly?: boolean } = {}): Promise<SocialResult> {
   const supabase = createClient();
   const p = platform();
   const link = !!opts.link;
+  // Log-in-only (first screen): an Apple/Google account with no account here is turned away
+  // (lib/social-login-guard.ts): on the website by /auth/callback, in the app by the check below.
+  const loginOnly = !link && !!opts.loginOnly;
 
   if (p === "web") {
-    const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}${link ? `&link=${provider}` : ""}`;
+    const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}${link ? `&link=${provider}` : ""}${loginOnly ? "&login=1" : ""}`;
     const options = { redirectTo, scopes: provider === "apple" ? "name email" : undefined };
     const { error } = link
       ? await supabase.auth.linkIdentity({ provider, options })
@@ -149,6 +154,11 @@ export async function socialSignIn(provider: SocialProvider, next: string, opts:
     let { data, error } = link ? await supabase.auth.linkIdentity({ provider, token: idToken, nonce: raw }) : await signIn();
     if (link && error && isTaken(error)) ({ data, error } = await signIn());
     if (error || !data.user) return { kind: "error", message: error?.message ?? "Sign-in didn't finish. Please try again." };
+    if (loginOnly) {
+      const check = await fetch("/api/account/social-login-check", { method: "POST" }).then((r) => r.json()).catch(() => null) as { returning?: boolean } | null;
+      if (!check) { await supabase.auth.signOut({ scope: "local" }).catch(() => {}); return { kind: "error", message: "Sign-in didn't finish. Please try again." }; }
+      if (!check.returning) { await supabase.auth.signOut({ scope: "local" }).catch(() => {}); return { kind: "no-account" }; }
+    }
     return { kind: "signed-in", userId: data.user.id, first, last, email: email || data.user.email || "" };
   } catch (e) {
     if (isCancel(e)) return { kind: "cancelled" };
