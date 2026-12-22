@@ -5,6 +5,7 @@ import { getClinic } from "@/lib/clinic";
 import { DEMO_COOKIE } from "@/lib/patient";
 import { PhoneLogin, type FinishInfo } from "@/components/phone-login";
 import { providerProfile } from "@/lib/provider-profile";
+import { needsPhone } from "@/lib/needs-phone";
 
 export const metadata = { title: "Sign in" };
 
@@ -33,8 +34,11 @@ export default async function Login({ params, searchParams }: { params: { clinic
   const user = await getCachedUser().catch(() => null);
 
   // CP-299: back from Apple/Google with no name on file → the "Almost done" step, pre-filled.
+  // CP-319: brand new from Google/Apple → their phone number first (addPhone).
   let finish: FinishInfo | null = null;
-  if (user && !demo && searchParams.finish === "1") {
+  const s = await authSettings();
+  const addPhone = !!user && !demo && s.phone && searchParams.finish === "phone" && await needsPhone(createClient(), user);
+  if (user && !demo && (searchParams.finish === "1" || searchParams.finish === "phone")) {
     const { data: p } = await createClient().from("profiles").select("full_name, email").eq("id", user.id).maybeSingle();
     const prof = p as { full_name?: string | null; email?: string | null } | null;
     if (!prof?.full_name?.trim()) {
@@ -45,8 +49,7 @@ export default async function Login({ params, searchParams }: { params: { clinic
 
   // CP-271: picking a clinic now opens this screen first; anyone already signed in goes straight on.
   const signedIn = (demo && !!cookies().get(DEMO_COOKIE)?.value) || !!user;
-  if (signedIn && !finish) redirect(next);
-  const s = await authSettings();
+  if (signedIn && !finish && !addPhone) redirect(next);
   // Local only: show the Apple/Google buttons before they're switched on in Supabase.
   const previewSocial = process.env.NODE_ENV !== "production" && searchParams.preview_social === "1";
   if (previewSocial) { s.apple = true; s.google = true; }
@@ -59,7 +62,7 @@ export default async function Login({ params, searchParams }: { params: { clinic
         </p>
       )}
       <PhoneLogin slug={clinic.slug} clinicName={clinic.name} logoUrl={clinic.logoUrl} next={next} demo={demo} textOn={textOn}
-        social={{ apple: s.apple, google: s.google }} finish={finish} previewSocial={previewSocial} />
+        social={{ apple: s.apple, google: s.google }} finish={finish} addPhone={addPhone} previewSocial={previewSocial} />
     </main>
   );
 }

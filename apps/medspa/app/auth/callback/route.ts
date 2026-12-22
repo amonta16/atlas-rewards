@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@atlas/core/supabase/server";
 import { providerProfile, e164 } from "@/lib/provider-profile";
+import { needsPhone } from "@/lib/needs-phone";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
  *   - name on file (Google shares it; a returning patient has one) → the clinic (`next`)
  *   - no name yet (Apple can withhold it) → the clinic's sign-in, "Almost done" step, pre-filled
  *   - anything failed → the clinic's sign-in with a short "didn't finish" note
+ *   - a brand-new account with no phone → the phone step first (finish=phone, lib/needs-phone.ts)
  * `next` must be a path on this site, so the redirect can't be pointed elsewhere.
  *
  * CP-302 · `link=google|apple`: a patient who just verified their phone tapped "Continue with Google/Apple"
@@ -49,6 +51,7 @@ export async function GET(req: NextRequest) {
   }
 
   const user = data.user;
+  if (!linking && slug && await needsPhone(supabase, user)) return back("finish=phone");
   const { data: p } = await supabase.from("profiles").select("full_name, email, phone").eq("id", user.id).maybeSingle();
   const prof = p as { full_name?: string | null; email?: string | null; phone?: string | null } | null;
   if (!prof?.full_name?.trim()) {

@@ -7,12 +7,14 @@
  *      (CP-272: profiles.email is where the clinic's email automations send: receipts, rewards, offers)
  * The example clinic fakes steps 1–2 so a sales demo works without SMS.
  *
- * CP-319: nobody gets stuck. New people start with their phone; "Already have an account? Sign in"
- * opens Google/Apple/email for people who have one; every later step has a Back button; and
- * Google/Apple on step 3 signs in to an account that already exists instead of refusing it.
+ * CP-319: nobody gets stuck. The first screen is for both: new people type their phone, and under
+ * "or log back in" are Google, Apple and email for people who have an account. A brand-new person
+ * who taps Google/Apple there is asked for their phone before they're let in (addPhone,
+ * lib/needs-phone.ts). Every later step has a Back button, and Google/Apple on step 3 signs in to
+ * an account that already exists instead of refusing it.
  *
- * CP-302: phone always comes first. Apple/Google appear only on step 3, after the code, to fill
- * in the name + email; that links them to the phone account (see lib/social-login.ts).
+ * CP-302: sign-ups always verify a phone. On step 3, after the code, Apple/Google fill in the
+ * name + email; that links them to the phone account (see lib/social-login.ts).
  *
  * Email + password is the other door: it's the only one until text sign-in is
  * switched on (textOn), and it stays available afterwards, because a patient
@@ -27,6 +29,7 @@ import { Wordmark } from "./chrome";
 import { PasswordField } from "@/components/password-field";
 import { socialProviders, socialSignIn, type SocialEnabled, type SocialProvider } from "@/lib/social-login";
 import { nativeClipboard, waitForTextedCode } from "@/lib/sms-code";
+import { needsPhone } from "@/lib/needs-phone";
 
 /** Filled in by /auth/callback when someone came back from Apple/Google without a name on file. */
 export type FinishInfo = { first: string; last: string; email: string };
@@ -38,9 +41,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
  *  someone who just scanned the clinic's QR code is almost always new. */
 const HAS_ACCOUNT_KEY = "atlas:has-account";
 
-export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, social = { apple: false, google: false }, finish = null, previewSocial = false }: { slug: string; clinicName: string; logoUrl: string | null; next: string; demo: boolean; textOn: boolean; social?: SocialEnabled; finish?: FinishInfo | null; previewSocial?: boolean }) {
+export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, social = { apple: false, google: false }, finish = null, addPhone = false, previewSocial = false }: { slug: string; clinicName: string; logoUrl: string | null; next: string; demo: boolean; textOn: boolean; social?: SocialEnabled; finish?: FinishInfo | null; addPhone?: boolean; previewSocial?: boolean }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(finish ? "name" : textOn ? "phone" : "email");
+  const [step, setStep] = useState<Step>(addPhone ? "phone" : finish ? "name" : textOn ? "phone" : "email");
   const [providers, setProviders] = useState<SocialProvider[]>([]);
   const [isNew, setIsNew] = useState(false);
   const [email, setEmail] = useState("");
@@ -51,6 +54,12 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
   const [last, setLast] = useState(finish?.last ?? "");
   const [mail, setMail] = useState(finish?.email ?? "");
   const [busy, setBusy] = useState(false);
+  /** Google/Apple is open (so the phone button doesn't say "Sending…"). */
+  const [picking, setPicking] = useState(false);
+  /** Signed in with a brand-new Google/Apple account: the phone + code steps add a number to it. */
+  const [adding, setAdding] = useState(addPhone);
+  /** That number already had an account, so the code signs in to that one. */
+  const [found, setFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -71,12 +80,20 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     if (!demo || previewSocial) setProviders(socialProviders(social));
   }, [demo, previewSocial, social.apple, social.google]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Sign in with Apple/Google (email door, before text sign-in is on), or — after the phone
-   *  code — link one to fill in the name and email (CP-302). */
+  // Website: Back from Google's page can restore this one as it was left, buttons still off.
+  useEffect(() => {
+    const wake = (e: PageTransitionEvent) => { if (e.persisted) { setBusy(false); setPicking(false); } };
+    window.addEventListener("pageshow", wake);
+    return () => window.removeEventListener("pageshow", wake);
+  }, []);
+
+  /** Log back in with Apple/Google, or — after the phone code — link one to fill in the name
+   *  and email (CP-302). */
   async function continueWith(provider: SocialProvider) {
     const link = step === "name";
-    setBusy(true); setError(null);
+    setBusy(true); setPicking(true); setError(null);
     const r = await socialSignIn(provider, next, { link });
+    if (r.kind !== "redirect") setPicking(false);
     if (r.kind === "redirect") return; // the website leaves for Apple/Google
     if (r.kind === "cancelled") { setBusy(false); return; }
     if (r.kind === "error") { setBusy(false); setError(link ? linkFriendly(provider) : r.message); return; }
@@ -89,11 +106,15 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
       if (f.trim() && EMAIL_RE.test(m.trim())) return saveName(f, l, m);
       setBusy(false); return; // Apple kept the name back: they type the rest
     }
-    const { data: p } = await createClient().from("profiles").select("full_name, email").eq("id", r.userId).maybeSingle();
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    const { data: p } = await supabase.from("profiles").select("full_name, email").eq("id", r.userId).maybeSingle();
     const prof = p as { full_name?: string | null; email?: string | null } | null;
-    if (prof?.full_name?.trim()) return done();
+    const newHere = textOn && await needsPhone(supabase, { id: r.userId, phone: session?.user.phone });
+    if (prof?.full_name?.trim() && !newHere) return done();
     setFirst(r.first); setLast(r.last); setMail(prof?.email || r.email);
-    setBusy(false); setStep("name");
+    setBusy(false);
+    if (newHere) { setAdding(true); setStep("phone"); } else setStep("name");
   }
 
   useEffect(() => {
@@ -108,7 +129,17 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     const send = ++sendRef.current;
     waitForTextedCode().then((v) => { if (v && send === sendRef.current) { setCode(v); verify(v); } });
     if (!demo) {
-      const { error } = await createClient().auth.signInWithOtp({ phone: e164, options: { channel: "sms" } });
+      const auth = createClient().auth;
+      let error: { message: string; code?: string } | null = null, existing = found;
+      if (adding && !existing) {
+        ({ error } = await auth.updateUser({ phone: e164 }));
+        // They have an account under this number: leave the new empty one and sign in to theirs.
+        if (error && (error.code === "phone_exists" || /already.*registered/i.test(error.message))) {
+          await auth.signOut({ scope: "local" }).catch(() => {});
+          existing = true; error = null; setFound(true); setAdding(false);
+        }
+      }
+      if (!adding || existing) ({ error } = await auth.signInWithOtp({ phone: e164, options: { channel: "sms" } }));
       if (error) { setBusy(false); setError(friendly(error.message)); phoneRef.current?.focus(); return; }
     }
     setBusy(false); setStep("code"); setCode(""); setWait(RESEND_SECONDS);
@@ -139,9 +170,11 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     setBusy(true); setError(null);
     if (demo) { setBusy(false); setStep("name"); return; }
     const supabase = createClient();
-    const { data, error } = await supabase.auth.verifyOtp({ phone: e164, token, type: "sms" });
+    const { data, error } = await supabase.auth.verifyOtp({ phone: e164, token, type: adding ? "phone_change" : "sms" });
     if (error || !data.user) { setBusy(false); setError(friendly(error?.message ?? "That code didn't work.")); setCode(""); return; }
     const { data: p } = await supabase.from("profiles").select("full_name").eq("id", data.user.id).maybeSingle();
+    // Its own write: a number already on another profile skips only this. (CP-297)
+    if (adding) await supabase.from("profiles").update({ phone: e164 }).eq("id", data.user.id);
     if ((p as { full_name?: string | null } | null)?.full_name?.trim()) return done();
     setBusy(false); setStep("name");
   }
@@ -188,18 +221,22 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     done();
   }
 
-  /** Off "Almost done". The phone code already signed them in to a new, empty account, so sign out
-   *  of it first; otherwise the app would open on that one next time. */
+  /** Off "Almost done" or "Add your phone number". They're already signed in to a new, empty
+   *  account, so sign out of it first; otherwise the app would open on that one next time. */
   async function leaveName(to: "phone" | "email") {
     setBusy(true); setError(null);
     if (!demo) await createClient().auth.signOut({ scope: "local" }).catch(() => {});
-    setBusy(false); setCode(""); setFirst(""); setLast(""); setMail("");
+    sendRef.current++;
+    setBusy(false); setAdding(false); setFound(false); setCode(""); setFirst(""); setLast(""); setMail("");
     if (to === "email") setIsNew(false);
     setStep(to);
-    if (finish) router.replace(`/${slug}/login?next=${encodeURIComponent(next)}`);
+    if (finish || addPhone) router.replace(`/${slug}/login?next=${encodeURIComponent(next)}`);
   }
 
-  function openEmail(create: boolean) { setIsNew(create); setPassword(""); setError(null); setStep("email"); }
+  function openEmail() { setIsNew(false); setPassword(""); setError(null); setStep("email"); }
+
+  /** Off the code screen, to fix the number. */
+  function backToPhone() { sendRef.current++; setFound(false); setStep("phone"); setError(null); }
 
   function switchToLogIn() {
     setBusy(false); setIsNew(false); setPassword("");
@@ -221,10 +258,12 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
         className="pointer-events-none fixed left-0 top-0 h-px w-px bg-transparent text-[16px] opacity-0" />
       {step === "phone" && (
         <div className="flex flex-1 flex-col animate-rise">
-          <div className="mt-[9vh] text-center"><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
-          <p className="mt-8 text-center text-[16px] text-faint">Welcome to {clinicName}</p>
-          <h1 className="mt-1.5 text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">Sign up or log in using your phone number</h1>
-          <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (digits.length === 10 && !busy) { holdKeyboard(); sendCode(); } }}>
+          {adding && <BackButton label="Back to sign-in" disabled={busy} onClick={() => leaveName("phone")} />}
+          <div className={`${adding ? "mt-[3vh]" : "mt-[5vh]"} text-center`}><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
+          {!adding && <p className="mt-7 text-center text-[16px] text-faint">Welcome to {clinicName}</p>}
+          <h1 className={`${adding ? "mt-7" : "mt-1.5"} text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]`}>{adding ? "Add your phone number" : "Sign up or log in using your phone number"}</h1>
+          {adding && <p className="mt-2 text-center text-[15.5px] leading-snug text-faint">One last step for new accounts. Been here before? Use the number you joined with and we&apos;ll find your account.</p>}
+          <form className="mt-7" onSubmit={(e) => { e.preventDefault(); if (digits.length === 10 && !busy) { holdKeyboard(); sendCode(); } }}>
             <label className="flex h-[62px] items-center gap-3 rounded-[18px] bg-white px-5 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink/80">
               <span className="text-[22px]" aria-hidden>🇺🇸</span>
               <span className="text-[18px]">+1</span>
@@ -235,15 +274,18 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
               />
             </label>
             {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
-            <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy ? "Sending…" : "Continue"}</button>
+            <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy && !picking ? "Sending…" : "Continue"}</button>
           </form>
           <Terms />
-          <button type="button" onClick={() => openEmail(false)}
-            className="mt-6 flex h-[52px] w-full items-center justify-center gap-1.5 rounded-[14px] text-[16px] text-sub ring-1 ring-line transition active:scale-[0.99]">
-            Already have an account? <span className="font-semibold text-brand">Sign in</span>
-          </button>
-          <button type="button" onClick={() => openEmail(true)} className="mt-4 text-center text-[15px] text-sub">Sign up with email instead</button>
-          <Link href={`/${slug}`} className="mt-auto pt-6 text-center text-[16px] underline underline-offset-4">Continue as guest</Link>
+          {!adding && <>
+            <OrLine text="or log back in" />
+            <SocialButtons providers={providers} busy={busy} verb="Sign in with" onPick={continueWith} top tight />
+            <button type="button" disabled={busy} onClick={openEmail}
+              className={`${providers.length > 0 ? "mt-3" : "mt-4"} flex h-[52px] w-full items-center justify-center rounded-[14px] text-[16px] font-semibold ring-1 ring-line transition active:scale-[0.99] disabled:opacity-60`}>
+              Use email instead
+            </button>
+            <Link href={`/${slug}`} className="mt-auto pt-6 text-center text-[16px] underline underline-offset-4">Continue as guest</Link>
+          </>}
         </div>
       )}
 
@@ -254,13 +296,13 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
           )}
           <div className={`${textOn ? "mt-[3vh]" : "mt-[6vh]"} text-center`}><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
           <p className="mt-7 text-center text-[16px] text-faint">Welcome to {clinicName}</p>
-          <h1 className="mt-1.5 text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">{isNew ? "Create your account" : "Sign in"}</h1>
-          {/* Existing people: whichever way they joined. New people verify a phone first (CP-302). */}
-          {!isNew && providers.length > 0 && <>
+          <h1 className="mt-1.5 text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">{isNew ? "Create your account" : textOn ? "Log in with your email" : "Sign in"}</h1>
+          {/* With text sign-in on, Google/Apple are on the first screen, one Back away. */}
+          {!isNew && !textOn && providers.length > 0 && <>
             <SocialButtons providers={providers} busy={busy} verb="Sign in with" onPick={continueWith} top />
             <OrLine text="or use your email" />
           </>}
-          <form className={!isNew && providers.length > 0 ? "mt-5" : "mt-7"} onSubmit={(e) => { e.preventDefault(); emailSubmit(); }}>
+          <form className={!isNew && !textOn && providers.length > 0 ? "mt-5" : "mt-7"} onSubmit={(e) => { e.preventDefault(); emailSubmit(); }}>
             {isNew && <>
               <input className="field" placeholder="First name" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} required />
               <input className="field mt-3" placeholder="Last name" autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} />
@@ -272,18 +314,18 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
           </form>
           {isNew && !textOn && <SocialButtons providers={providers} busy={busy} verb="Sign up with" onPick={continueWith} />}
           <Terms />
-          <button type="button" onClick={() => { setError(null); if (!isNew && textOn) { setIsNew(true); setStep("phone"); } else setIsNew((v) => !v); }} className="mt-5 text-center text-[15px] font-medium text-brand">{isNew ? "I already have an account" : "New here? Create an account"}</button>
+          <button type="button" onClick={() => { setError(null); if (textOn) setStep("phone"); else setIsNew((v) => !v); }} className="mt-5 text-center text-[15px] font-medium text-brand">{isNew ? "I already have an account" : "New here? Create an account"}</button>
           {!isNew && <a href={`https://www.atlas-engine.app/${slug}/forgot-password`} className="mt-3 text-center text-[14.5px] text-sub">Forgot your password?</a>}
-          {textOn && <button type="button" onClick={() => { setStep("phone"); setError(null); }} className="mt-3 text-center text-[14.5px] text-sub">Use my phone number instead</button>}
           <Link href={`/${slug}`} className="mt-auto pt-8 text-center text-[16px] underline underline-offset-4">Continue as guest</Link>
         </div>
       )}
 
       {step === "code" && (
         <div className="flex flex-1 flex-col animate-rise">
-          <BackButton label="Back to phone number" onClick={() => { sendRef.current++; setStep("phone"); setError(null); }} />
+          <BackButton label="Back to phone number" onClick={backToPhone} />
           <h1 className="mt-[11vh] text-center text-[30px] font-semibold tracking-[-0.02em]">Enter the code we texted you</h1>
           <p className="mt-2 text-center text-[15.5px] text-faint">We sent it to {e164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1 ($1) $2-$3")}</p>
+          {found && <p role="status" className="mt-2 text-center text-[14.5px] text-sub">That number already has an account, so this code signs you in to it.</p>}
           <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) verify(code); }}>
             <div className="relative rounded-[18px] bg-white py-5 ring-1 ring-line" onClick={() => codeRef.current?.focus()}>
               <div className="flex justify-center gap-3">
@@ -314,7 +356,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
               className="h-11 rounded-full bg-tint px-5 text-[15px] font-medium text-brand disabled:opacity-60">Resend code</button>
             {wait > 0 && <Countdown left={wait} />}
           </div>
-          <button type="button" onClick={() => { sendRef.current++; setStep("phone"); setError(null); }} className="mt-6 text-center text-[14.5px] text-sub">Use a different number</button>
+          <button type="button" onClick={backToPhone} className="mt-6 text-center text-[14.5px] text-sub">Use a different number</button>
         </div>
       )}
 
@@ -324,17 +366,17 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
           <h1 className="mt-[5vh] text-center text-[30px] font-semibold tracking-[-0.02em]">Almost done</h1>
           <p className="mt-2 text-center text-[15.5px] text-faint">So {clinicName} knows who&apos;s coming in.</p>
           {/* After the phone code only (not when Apple/Google just sent them back here). */}
-          {!finish && providers.length > 0 && <>
+          {!finish && !adding && providers.length > 0 && <>
             <SocialButtons providers={providers} busy={busy} verb="Continue with" onPick={continueWith} top />
             <OrLine text="or type it" />
           </>}
-          <input className={`field ${!finish && providers.length > 0 ? "mt-5" : "mt-8"}`} placeholder="First name" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} autoFocus={!!finish || providers.length === 0} />
+          <input className={`field ${!finish && !adding && providers.length > 0 ? "mt-5" : "mt-8"}`} placeholder="First name" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} autoFocus={!!finish || adding || providers.length === 0} />
           <input className="field mt-3" placeholder="Last name" autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} />
           <input className="field mt-3" type="email" inputMode="email" placeholder="Email" autoComplete="email" value={mail} onChange={(e) => { setMail(e.target.value); setError(null); }} />
           <p className="mt-2 px-1 text-[13px] leading-snug text-faint">For your receipts, rewards and offers from {clinicName}. Unsubscribe anytime.</p>
           {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
           <button type="submit" disabled={!first.trim() || !mail.trim() || busy} className="btn-ink mt-5">{busy ? "Saving…" : "Continue"}</button>
-          <button type="button" disabled={busy} onClick={() => leaveName("email")} className="mt-5 text-center text-[15px] text-sub">Already have an account? <span className="font-semibold text-brand">Sign in</span></button>
+          <button type="button" disabled={busy} onClick={() => leaveName("email")} className="mt-5 text-center text-[15px] text-sub">Already have an account? <span className="font-semibold text-brand">Log in with email</span></button>
         </form>
       )}
     </div>
@@ -361,10 +403,10 @@ function OrLine({ text }: { text: string }) {
 /** Apple / Google buttons. Apple's look follows its guidelines: black, Apple logo, same size as the
  *  others. Apple and Google each allow only "Sign up with", "Sign in with" or "Continue with" (not
  *  "Create account with"). `top`: first thing on the step, so no "or" line above. */
-function SocialButtons({ providers, busy, verb, onPick, top = false }: { providers: SocialProvider[]; busy: boolean; verb: "Sign up with" | "Sign in with" | "Continue with"; onPick: (p: SocialProvider) => void; top?: boolean }) {
+function SocialButtons({ providers, busy, verb, onPick, top = false, tight = false }: { providers: SocialProvider[]; busy: boolean; verb: "Sign up with" | "Sign in with" | "Continue with"; onPick: (p: SocialProvider) => void; top?: boolean; tight?: boolean }) {
   if (providers.length === 0) return null;
   return (
-    <div className={top ? "mt-7" : "mt-5"}>
+    <div className={tight ? "mt-4" : top ? "mt-7" : "mt-5"}>
       {!top && <div className="mb-4 flex items-center gap-3 text-[13px] text-faint" aria-hidden>
         <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
       </div>}
