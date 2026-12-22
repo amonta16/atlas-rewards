@@ -328,7 +328,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
                 on top: iPhones and Androids look for a box the person can see. Each digit sits on its
                 line because every digit is 1ch wide and the spacing fills the rest of the 44px. */}
             <label className="block rounded-[18px] bg-white py-5 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink/80">
-              <span className="relative mx-auto block h-9 w-[252px]">
+              <span className="relative mx-auto block h-9 w-[252px] text-[24px]">
                 <span aria-hidden className="absolute inset-0 flex gap-3">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <span key={i} className={`w-8 border-b-2 ${i === code.length ? "border-ink" : "border-line"}`} />
@@ -338,7 +338,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
                   ref={codeRef} id="one-time-code" name="one-time-code" type="text" inputMode="numeric" pattern="[0-9]*"
                   autoComplete="one-time-code" aria-label="Verification code" value={code}
                   onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setError(null); if (v.length === 6 && !busy) verify(v); }}
-                  className="absolute left-0 top-0 h-full w-[290px] bg-transparent !text-[24px] tabular-nums outline-none"
+                  className="absolute left-0 top-0 h-full w-[290px] bg-transparent text-[1em] tabular-nums outline-none"
                   style={{ letterSpacing: "calc(44px - 1ch)", paddingLeft: "calc(16px - 0.5ch)" }}
                 />
               </span>
