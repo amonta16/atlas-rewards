@@ -22,7 +22,8 @@ export async function normalizePhoto(buf: Buffer, kind: PhotoKind): Promise<Buff
   try {
     const img = sharp(buf, { limitInputPixels: 60_000_000 });
     const meta = await img.metadata();
-    if (!meta.format || !["jpeg", "png", "webp", "avif", "tiff"].includes(meta.format)) return null;
+    // sharp calls an .avif file "heif"
+    if (!meta.format || !["jpeg", "png", "webp", "avif", "heif", "tiff"].includes(meta.format)) return null;
     if (!meta.width || !meta.height) return null;
     const { min, max } = SIZES[kind];
     if (Math.min(meta.width, meta.height) < min * 0.6 || meta.width < min) return null;
@@ -61,7 +62,7 @@ export async function hostPhotos(
   await pool(unique, opts.concurrency ?? 4, async ({ url, kind }) => {
     if (opts.deadline && Date.now() > opts.deadline) return;
     try {
-      const r = await safeFetch(url, { accept: "image/*", onOverflow: "error" });
+      const r = await safeFetch(url, { accept: "image/*", onOverflow: "error", maxBytes: 12 * 1024 * 1024 });
       if (r.contentType && !r.contentType.startsWith("image/") && r.contentType !== "application/octet-stream") return;
       const jpeg = await normalizePhoto(r.body, kind);
       if (!jpeg) return;
