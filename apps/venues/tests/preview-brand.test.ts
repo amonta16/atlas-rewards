@@ -507,3 +507,11 @@ describe("muted brand colors (Squarespace sites, sage/olive logos)", () => {
     assert.equal(dominantColors(data, info.channels, 2, { minSaturation: 0.06 }).length, 1);
   });
 });
+
+test("CP-323: Wix photo links keep the commas inside them", async () => {
+  const { imageCandidates } = await import("../lib/preview/html");
+  const u = "https://static.wixstatic.com/media/a_b~mv2.jpg/v1/fill/w_600,h_400,al_c,q_80,enc_avif,quality_auto/spa.jpg";
+  const get = (srcset: string) => imageCandidates(`<img alt="Spa" srcset="${srcset}">`, "https://spa.example/", "home").map((i) => i.url);
+  assert.deepEqual(get(`${u} 1x, ${u.replace("600", "1200")} 2x`), [u.replace("600", "1200")]);
+  assert.deepEqual(get("https://spa.example/a.jpg 300w,https://spa.example/b.jpg 900w"), ["https://spa.example/b.jpg"]);
+});

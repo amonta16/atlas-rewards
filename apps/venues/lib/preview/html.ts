@@ -137,7 +137,9 @@ const JUNK_IMG = /(?:pixel|spacer|blank|tracking|facebook\.com\/tr|google-analyt
 function largestFromSrcset(srcset: string | undefined): string | null {
   if (!srcset) return null;
   let best: { url: string; w: number } | null = null;
-  for (const part of srcset.split(",")) {
+  // Commas separate the entries, but Wix and Cloudinary also use them inside the URL (/v1/fill/w_1,h_1,…):
+  // only split after a "2x" / "640w" size, or at a comma followed by a space.
+  for (const part of srcset.split(/(?<=\s\d+(?:\.\d+)?[wx])\s*,|,\s+/)) {
     const [url, size] = part.trim().split(/\s+/);
     const w = Number((size ?? "").replace(/[^\d.]/g, "")) || 1;
     if (url && (!best || w > best.w)) best = { url, w };
