@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SmsCodePlugin.class); // before super: the bridge is built there
         super.onCreate(savedInstanceState);
         createNotificationChannel();
         // Cold start from a clinic link / QR: open that page instead of "/".

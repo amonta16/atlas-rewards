@@ -21,6 +21,10 @@
  * needs "Allow manual linking" on in Supabase), so the patient keeps one account with a verified
  * phone, and can sign in with Google/Apple next time too.
  *
+ * CP-319 · If that Google/Apple account already belongs to an account here, linking is refused
+ * ("identity_already_exists"). They just proved it's theirs, so sign them in to it instead of
+ * stopping on an error: here for the app, in /auth/callback for the website.
+ *
  * Public client ids (not secrets): NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID, NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID.
  */
 import { Capacitor } from "@capacitor/core";
@@ -85,6 +89,11 @@ function randomNonce(): string {
   return Array.from(a).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Supabase: this Google/Apple account is already on another account here. */
+export function isTaken(e: { code?: string; message?: string }): boolean {
+  return e.code === "identity_already_exists" || /already linked to another user/i.test(e.message ?? "");
+}
+
 function isCancel(e: unknown): boolean {
   const m = String((e as { message?: string; code?: string })?.message ?? (e as { code?: string })?.code ?? e).toLowerCase();
   return /cancel|dismiss|aborted|\b1001\b|\b12501\b/.test(m);
@@ -101,7 +110,7 @@ export async function socialSignIn(provider: SocialProvider, next: string, opts:
   const link = !!opts.link;
 
   if (p === "web") {
-    const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}${link ? "&link=1" : ""}`;
+    const redirectTo = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}${link ? `&link=${provider}` : ""}`;
     const options = { redirectTo, scopes: provider === "apple" ? "name email" : undefined };
     const { error } = link
       ? await supabase.auth.linkIdentity({ provider, options })
@@ -136,9 +145,9 @@ export async function socialSignIn(provider: SocialProvider, next: string, opts:
     }
 
     if (!idToken) return { kind: "error", message: "Sign-in didn't finish. Please try again." };
-    const { data, error } = link
-      ? await supabase.auth.linkIdentity({ provider, token: idToken, nonce: raw })
-      : await supabase.auth.signInWithIdToken({ provider, token: idToken, nonce: raw });
+    const signIn = () => supabase.auth.signInWithIdToken({ provider, token: idToken as string, nonce: raw });
+    let { data, error } = link ? await supabase.auth.linkIdentity({ provider, token: idToken, nonce: raw }) : await signIn();
+    if (link && error && isTaken(error)) ({ data, error } = await signIn());
     if (error || !data.user) return { kind: "error", message: error?.message ?? "Sign-in didn't finish. Please try again." };
     return { kind: "signed-in", userId: data.user.id, first, last, email: email || data.user.email || "" };
   } catch (e) {
