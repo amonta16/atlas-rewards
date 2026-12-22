@@ -106,7 +106,7 @@ export async function alreadyInAtlas(lead: Pick<Lead, "business_name" | "phone" 
   if (lead.domain) {
     const like = `%${lead.domain.replace(/[%_]/g, "")}%`;
     const [a, b] = await Promise.all([
-      d.from("app_previews").select("id").ilike("website", like).limit(1),
+      d.from("app_previews").select("id").not("slug", "like", "pv-tour-%").ilike("website", like).limit(1),
       d.from("landing_leads").select("id").ilike("website", like).limit(1),
     ]);
     if (a.data?.length || b.data?.length) return "Already made a preview or became a lead on /medspa";

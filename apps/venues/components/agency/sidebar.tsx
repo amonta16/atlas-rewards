@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Palette, Settings, ChevronsLeft, HelpCircle, LogOut, Shield, Radar, BarChart3, Rocket, Wallet, Smartphone, Filter, TrendingUp, Star, Send, ClipboardCheck } from "lucide-react";
+import { LayoutGrid, Palette, Settings, ChevronsLeft, HelpCircle, LogOut, Shield, Radar, BarChart3, Rocket, Wallet, Smartphone, MapPin, Filter, TrendingUp, Star, Send, ClipboardCheck } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -32,6 +32,8 @@ const NAV: NavItem[] = [
   { href: "/agency/funnels",      label: "Funnels",      icon: <Filter className="h-4 w-4" />, adminOnly: true },
   // CP-232: instant app previews (ads lead magnet). Admin gate in the page.
   { href: "/agency/previews",     label: "App Previews", icon: <Smartphone className="h-4 w-4" />, adminOnly: true },
+  // CP-323: apps the team builds for door visits (no sales page, no expiry). Admin gate in the page.
+  { href: "/agency/pitch-apps",   label: "Pitch Apps",   icon: <MapPin className="h-4 w-4" />, adminOnly: true, badge: "New" },
   // CP-238: lead magnet visits → opt-ins → bookings → paid, and the follow-up emails. Admin gate in the page.
   { href: "/agency/lead-funnel",  label: "Lead Funnel",  icon: <TrendingUp className="h-4 w-4" />, adminOnly: true },
   // CP-250: Atlas's own cold email to med spas (find → read site → AI email 1 → review → 3 steps). Admin gate in the page.

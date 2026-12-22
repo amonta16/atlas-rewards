@@ -65,3 +65,12 @@ describe("answer checks (server side)", () => {
     for (const id of [...OFFER_IDS, ...CHALLENGES.map((c) => c.id), ...PRIORITIES.map((p) => p.id)]) assert.notEqual(labelOf(id), id);
   });
 });
+
+test("CP-323: pitch app slugs keep their prefix and a real spa can't land on it", async () => {
+  const { newTourSlug, newPreviewSlug, isTourSlug, SLUG_RE } = await import("../lib/preview/store");
+  for (const n of ["EuroPhoria", "Alamode Med Spa & Laser Center of Bakersfield California", "★", "Spa Bella"]) {
+    const s = newTourSlug(n);
+    assert.ok(isTourSlug(s) && SLUG_RE.test(s) && s.length <= 64, s);
+  }
+  for (const n of ["Tour", "Tour de Glow"]) assert.ok(!isTourSlug(newPreviewSlug(n)));
+});

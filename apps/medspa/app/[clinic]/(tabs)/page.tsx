@@ -3,7 +3,9 @@ import Link from "next/link";
 /** Audit step 4: a preview app opened from the Home Screen tells the venue site (skip-ahead gate). */
 const VENUE_SITE = (process.env.VENUE_APP_ORIGIN || "https://www.atlas-engine.app").replace(/\/$/, "");
 import { ScratchGift } from "@/components/scratch-gift";
+import { TreatmentGifts } from "@/components/treatment-gifts";
 import { getScratchGift } from "@/lib/gifts";
+import { treatmentGifts } from "@/lib/preview";
 import "@fontsource/caveat/600.css";
 import { optimizedUrl } from "@atlas/core/img";
 import { activeTreatments, DEMO_SLUG, getClinic, skinScanOn } from "@/lib/clinic";
@@ -40,7 +42,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
   return (
     <>
-      <TopBar slug={clinic.slug} wordmark={<Wordmark name={clinic.name} logoUrl={clinic.logoUrl} size={clinic.preview && clinic.logoUrl ? "md" : "sm"} />} />
+      <TopBar slug={clinic.slug} wordmark={<Wordmark name={clinic.name} logoUrl={clinic.logoUrl} size={(clinic.preview || clinic.tour) && clinic.logoUrl ? "md" : "sm"} />} />
 
       {/* Hero + points */}
       <section className="relative">
@@ -70,7 +72,9 @@ export default async function Home({ params }: { params: { clinic: string } }) {
         </Link>
       </section>
 
-      {gift && <ScratchGift key={gift.savedId ?? gift.offerId} gift={gift} slug={clinic.slug} primary={clinic.primary} pointsLabel="points" fullName={patient.fullName ?? undefined} clinicName={clinic.name} />}
+      {/* CP-323: a pitch app shows treatments to swipe through instead of the $25 scratch gift */}
+      {clinic.tour && <TreatmentGifts gifts={treatmentGifts(treatments)} primary={clinic.primary} fullName={patient.fullName ?? undefined} clinicName={clinic.name} />}
+      {gift && !clinic.tour && <ScratchGift key={gift.savedId ?? gift.offerId} gift={gift} slug={clinic.slug} primary={clinic.primary} pointsLabel="points" fullName={patient.fullName ?? undefined} clinicName={clinic.name} />}
 
       <InstallCard clinicName={clinic.name} slug={clinic.slug} reportTo={clinic.preview ? VENUE_SITE : undefined} store={!!clinic.showcase} />
 

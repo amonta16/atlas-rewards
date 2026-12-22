@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { previewDb } from "@/lib/preview/store";
+import { previewDb, TOUR_LIKE } from "@/lib/preview/store";
 
 /**
  * GET /api/preview/stats — CP-246 · real social proof for the lead magnet.
@@ -18,6 +18,7 @@ export async function GET() {
       .select("id", { count: "exact", head: true })
       .gte("created_at", since)
       .in("status", ["ready", "claimed"])
+      .not("slug", "like", TOUR_LIKE)
       .not("business_name", "ilike", "%test%");
     if (error) throw new Error(error.message);
     return NextResponse.json({ built_7d: count ?? 0 }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=300" } });

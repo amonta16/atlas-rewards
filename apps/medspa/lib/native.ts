@@ -12,7 +12,8 @@
  * "fcm-medspa:<token>" and delivered by app/api/push/deliver through the
  * MedSpa App's own Firebase project.
  */
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { pathFromOpenUrl } from "./open-app";
 
 export function isNativeApp(): boolean {
   try { return Capacitor.isNativePlatform(); } catch { return false; }
@@ -102,6 +103,37 @@ export function listenForPushTaps(go: (path: string) => void): void {
     } catch {
       tapListening = false;
     }
+  })();
+}
+
+type AppPlugin = {
+  addListener(event: "appUrlOpen", cb: (e: { url?: string }) => void): Promise<unknown>;
+  getLaunchUrl(): Promise<{ url?: string } | undefined>;
+};
+let urlListening = false;
+/**
+ * CP-323 · iPhone: the app was opened by a pitch app link (lib/open-app.ts). Android loads the link
+ * itself (MainActivity). The launch URL stays set for the whole run, so it is followed once per launch.
+ */
+export function listenForOpenUrls(go: (path: string) => void): void {
+  if (nativePlatform() !== "ios" || urlListening) return;
+  urlListening = true;
+  let last = "";
+  const follow = (url: unknown) => {
+    const path = pathFromOpenUrl(url);
+    if (!path || path === last) return;
+    last = path;
+    setTimeout(() => { last = ""; }, 1500); // the launch URL and the event can both arrive
+    go(path);
+  };
+  void (async () => {
+    try {
+      const App = registerPlugin<AppPlugin>("App");
+      await App.addListener("appUrlOpen", (e) => follow(e?.url));
+      const seen = sessionStorage.getItem("ms_launch_url");
+      const launch = (await App.getLaunchUrl())?.url ?? "";
+      if (launch && launch !== seen) { sessionStorage.setItem("ms_launch_url", launch); follow(launch); }
+    } catch { urlListening = false; }
   })();
 }
 

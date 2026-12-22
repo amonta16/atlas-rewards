@@ -18,6 +18,9 @@ import type { MedspaPlan } from "./plans";
 
 export const PREVIEW_SLUG_RE = /^pv-[a-z0-9-]{3,64}$/;
 
+/** CP-323: pitch apps the team builds for door visits (venues /agency/pitch-apps). Same table and look as a preview, none of the funnel. */
+export const isTourSlug = (slug: string) => slug.startsWith("pv-tour-");
+
 export type PreviewTreatmentRow = { name: string; category: string; price_cents: number | null; member_price_cents: number | null; description?: string | null; image_url?: string | null };
 export type PreviewTeamRow = { name: string; title: string; photo_url: string | null };
 
@@ -205,4 +208,34 @@ export function previewRewards(treatments: MedspaTreatment[], heroUrl: string): 
   if (laser) out.push({ name: `30% off your first ${short(laser.name)}`, description: `Try ${laser.name} at 30% off.`, reward_type: "discount", point_cost: 400, image_url: laser.image_url ?? heroUrl });
   if (more) out.push({ name: `$100 off ${short(more.name)}`, description: `Take $100 off ${more.name}.`, reward_type: "discount", point_cost: 650, image_url: more.image_url ?? heroUrl });
   return out.map((r, i) => ({ ...r, id: `rw_${i}`, terms: null }));
+}
+
+/** CP-323: a pitch app's rewards are treatments too: no cash welcome reward. */
+export function tourRewards(treatments: MedspaTreatment[], heroUrl: string): PreviewReward[] {
+  return previewRewards(treatments, heroUrl).filter((r) => r.name !== "$25 off your first visit");
+}
+
+export type TreatmentGift = { id: string; name: string; line: string; imageUrl: string };
+
+/** What the example gift is, by kind of treatment. Never a drug or a dose: injectables get a consult. */
+function giftLine(t: MedspaTreatment): string {
+  if (/weight|semaglutide|tirzepatide|glp|hormone|\bhrt\b|testosterone|peptide/i.test(t.name)) return "Free first consult";
+  switch (t.category) {
+    case "Injectables": return "Free consult and skin scan";
+    case "Laser": return "First small area on us";
+    case "Skin": return "Free add-on with your visit";
+    default: return "First session on us";
+  }
+}
+
+/** CP-323: up to 6 gifts from the spa's own menu, one per category first, each with its own photo. */
+export function treatmentGifts(treatments: MedspaTreatment[]): TreatmentGift[] {
+  const pool = treatments.filter((t) => t.image_url && t.category !== "Consult" && !/consult/i.test(t.name));
+  const out: MedspaTreatment[] = [];
+  const cats = new Set<string>(), imgs = new Set<string>();
+  const add = (t: MedspaTreatment) => { out.push(t); cats.add(t.category); imgs.add(t.image_url!); };
+  for (const t of pool) if (!cats.has(t.category) && !imgs.has(t.image_url!)) add(t);
+  for (const t of pool) if (out.length < 6 && !out.includes(t) && !imgs.has(t.image_url!)) add(t);
+  for (const t of pool) if (out.length < 3 && !out.includes(t)) add(t);
+  return out.slice(0, 6).map((t) => ({ id: t.id, name: t.name, line: giftLine(t), imageUrl: t.image_url! }));
 }
