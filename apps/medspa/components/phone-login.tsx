@@ -55,7 +55,6 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
    *  keyboard shut, and the "From Messages" code above it would never show. Moving focus from an
    *  already-focused box keeps it up. */
   const keepRef = useRef<HTMLInputElement>(null);
-  const [canPaste, setCanPaste] = useState(false);
   const e164 = `+1${digits}`;
 
   useEffect(() => {
@@ -63,7 +62,6 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     // Decided on the device: the app shows only the buttons its build can do (CP-299).
     // previewSocial: local dev only, so the demo clinic can show the buttons for a look.
     if (!demo || previewSocial) setProviders(socialProviders(social));
-    setCanPaste(typeof navigator !== "undefined" && !!navigator.clipboard?.readText);
   }, [demo, previewSocial, social.apple, social.google]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Sign in with Apple/Google (email door, before text sign-in is on), or — after the phone
@@ -109,13 +107,18 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     try { keepRef.current?.focus({ preventScroll: true }); } catch { /* fine */ }
   }
 
-  /** For a code copied from the text ("Copy code" on Android, or a long-press on iPhone). */
+  /** For a code copied from the text ("Copy code" on Android, or a long-press on iPhone).
+   *  Always shown: some phones' in-app web views don't offer clipboard reading, so then the tap
+   *  puts the cursor in the code box (during the tap, so the keyboard opens) and says how to paste. */
   async function pasteCode() {
+    codeRef.current?.focus();
+    const manual = "Press and hold the code box, then tap Paste.";
+    if (!navigator.clipboard?.readText) { setError(manual); return; }
     try {
       const v = (await navigator.clipboard.readText()).replace(/\D/g, "").slice(0, 6);
       if (v.length === 6) { setCode(v); verify(v); }
-      else { setError("Copy the 6-digit code from the text first, then tap Paste."); codeRef.current?.focus(); }
-    } catch { codeRef.current?.focus(); }
+      else setError("Copy the 6-digit code from the text first, then tap Paste code.");
+    } catch { setError(manual); }
   }
 
   async function verify(token: string) {
@@ -245,7 +248,11 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
 
       {step === "code" && (
         <div className="flex flex-1 flex-col animate-rise">
-          <h1 className="mt-[16vh] text-center text-[30px] font-semibold tracking-[-0.02em]">Enter the code we texted you</h1>
+          <button type="button" onClick={() => { setStep("phone"); setError(null); }}
+            className="-ml-2 flex h-11 items-center gap-1 self-start px-2 text-[16px] font-medium text-sub" aria-label="Back to phone number">
+            <span aria-hidden className="text-[22px] leading-none">‹</span> Back
+          </button>
+          <h1 className="mt-[11vh] text-center text-[30px] font-semibold tracking-[-0.02em]">Enter the code we texted you</h1>
           <p className="mt-2 text-center text-[15.5px] text-faint">We sent it to {e164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1 ($1) $2-$3")}</p>
           <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) verify(code); }}>
             <div className="relative rounded-[18px] bg-white py-5 ring-1 ring-line" onClick={() => codeRef.current?.focus()}>
@@ -264,7 +271,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
                 style={{ WebkitTextFillColor: "transparent" }}
               />
             </div>
-            {canPaste && code.length < 6 && (
+            {code.length < 6 && (
               <button type="button" onClick={pasteCode} disabled={busy} className="mx-auto mt-3 block text-[15px] font-medium text-brand">Paste code</button>
             )}
             {demo && <p className="mt-3 text-center text-[13px] text-faint">Demo clinic: any 6 digits work.</p>}
