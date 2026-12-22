@@ -28,6 +28,15 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    // "Sign in with Apple / Google" for guests (apps/venues/lib/social-login.ts), same plugin
+    // and settings as the MedSpa App (CP-299). Facebook off keeps its SDK and the
+    // advertising-ID permission out of the app (Play rejects AD_ID otherwise).
+    SocialLogin: {
+      providers: { google: true, apple: true, facebook: false, twitter: false },
+      logLevel: 1,
+    },
+  },
 };
 
 export default config;

@@ -15,6 +15,7 @@ def capacitor_pods
   pod 'CapacitorBarcodeScanner', :path => '../../node_modules/@capacitor/barcode-scanner'
   pod 'CapacitorPreferences', :path => '../../node_modules/@capacitor/preferences'
   pod 'CapacitorPushNotifications', :path => '../../node_modules/@capacitor/push-notifications'
+  pod 'CapgoCapacitorSocialLogin', :path => '../../node_modules/@capgo/capacitor-social-login'
 end
 
 target 'App' do
@@ -22,7 +23,9 @@ target 'App' do
   # CP-91: FCM token exchange on iOS. The server sends via FCM HTTP v1,
   # which rejects raw APNs tokens — AppDelegate swaps the APNs token for
   # an FCM registration token through FirebaseMessaging.
-  pod 'FirebaseMessaging'
+  # Pinned to Firebase 12: Google Sign-In 9 (the social-login plugin) needs GTMSessionFetcher < 4,
+  # which Firebase 13 no longer allows. Same pin as the MedSpa App.
+  pod 'FirebaseMessaging', '~> 12.19.0'
 end
 
 post_install do |installer|
