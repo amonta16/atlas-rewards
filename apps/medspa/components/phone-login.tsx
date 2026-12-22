@@ -9,9 +9,11 @@
  *
  * CP-319: nobody gets stuck. Every later step has a Back button, and Google/Apple on step 3 signs
  * in to an account that already exists instead of refusing it.
- * The first screen is phone number only (owner's call, after CP-319 briefly added "or log back in"
- * with Google/Apple/email there). The log-in-only rule (lib/social-login-guard.ts, loginOnly) is
- * kept for that door but nothing on the first screen uses it now.
+ * The first screen is the phone number (owner's call, after CP-319 briefly added "or log back in"
+ * with Google/Apple/email there), plus one small "Log in with email" link (CP-322). Without it the
+ * email door opened only after a texted code, so the app stores' reviewers, who get an email account
+ * and no phone, couldn't sign in. Log in only: new people still start with their number.
+ * The log-in-only rule for Google/Apple (lib/social-login-guard.ts, loginOnly) is kept, unused.
  *
  * CP-302: sign-ups always verify a phone. On step 3, after the code, Apple/Google fill in the
  * name + email; that links them to the phone account (see lib/social-login.ts).
@@ -215,6 +217,9 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     if (finish) router.replace(`/${slug}/login?next=${encodeURIComponent(next)}`);
   }
 
+  /** "Log in with email" on the first screen: for people who already have an account. */
+  function openEmail() { setIsNew(false); setPassword(""); setError(null); setStep("email"); }
+
   /** Off the code screen, to fix the number. */
   function backToPhone() { sendRef.current++; setStep("phone"); setError(null); }
 
@@ -255,8 +260,11 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
             <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy && !picking ? "Sending…" : "Continue"}</button>
           </form>
           <Terms />
-          {/* Phone number only here (no Google/Apple/email): everyone, new or returning, starts with
-              their number. Apple/Google still fill in name + email on step 3. */}
+          {/* No Google/Apple here: everyone starts with their number, and those fill in name + email
+              on step 3. The email link must stay: store reviewers sign in with it (CP-322). */}
+          <button type="button" disabled={busy} onClick={openEmail} className="mt-3 min-h-[44px] self-center px-4 text-center text-[15px] text-sub">
+            Have an account? <span className="font-semibold text-brand">Log in with email</span>
+          </button>
           <Link href={`/${slug}`} className="mt-auto pt-6 text-center text-[16px] underline underline-offset-4">Continue as guest</Link>
         </div>
       )}
@@ -269,7 +277,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
           <div className={`${textOn ? "mt-[3vh]" : "mt-[6vh]"} text-center`}><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
           <p className="mt-7 text-center text-[16px] text-faint">Welcome to {clinicName}</p>
           <h1 className="mt-1.5 text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">{isNew ? "Create your account" : textOn ? "Log in with your email" : "Sign in"}</h1>
-          {/* With text sign-in on, Google/Apple are on the first screen, one Back away. */}
+          {/* With text sign-in on, Google/Apple come after the texted code ("Almost done"), not here. */}
           {!isNew && !textOn && providers.length > 0 && <>
             <SocialButtons providers={providers} busy={busy} verb="Sign in with" onPick={continueWith} top />
             <OrLine text="or use your email" />
