@@ -13,7 +13,7 @@ import { buildExampleMedspaConfig, EXAMPLE_IMG, EXAMPLE_REWARDS } from "./exampl
 import { examplePlans, readPlans, type MedspaPlan } from "./plans";
 import { showcaseDef } from "./showcase";
 import { storeSafeDeep } from "./store-safe";
-import { getPreviewRow, hostedUrl, monogramDataUri, PREVIEW_SLUG_RE, previewConfig, previewPlans, previewRewards, safeFont, type PreviewRow } from "./preview";
+import { getPreviewRow, isTourSlug, tourRewards, hostedUrl, monogramDataUri, PREVIEW_SLUG_RE, previewConfig, previewPlans, previewRewards, safeFont, type PreviewRow } from "./preview";
 
 export const DEMO_SLUG = "demo";
 
@@ -56,6 +56,8 @@ export type Clinic = {
   preview?: { treatmentsAreExamples: boolean; areaOpen: boolean | null; expiresAt: string; font: string | null };
   /** A real spa's app filled in from its own website, for filming demos (lib/showcase.ts). Never indexed. */
   showcase?: boolean;
+  /** CP-323: a pitch app the team built for a door visit (slug "pv-tour-…"): the full app, no preview bar, sales page or expiry. Never indexed. */
+  tour?: { font: string | null };
 };
 
 type BusinessRow = {
@@ -132,15 +134,17 @@ function previewClinic(p: PreviewRow): Clinic {
   const cfg = previewConfig(p);
   const primary = /^#[0-9a-f]{6}$/i.test(p.colors?.primary ?? "") ? p.colors!.primary! : "#4A3F38";
   const logo = p.logo_url && /^https:\/\//.test(p.logo_url) ? p.logo_url : monogramDataUri(p.business_name, primary);
+  const hero = hostedUrl(p.hero_url) ?? EXAMPLE_IMG.hero;
+  const tour = isTourSlug(p.slug);
   return {
     id: "example", slug: p.slug, name: p.business_name, logoUrl: logo, appIconUrl: logo, offersOn: true,
     pointsPerDollar: 1, visitPoints: 50, reviewPoints: 20, referralPoints: 30, googleReviewUrl: null,
-    about: typeof p.about === "string" ? p.about.slice(0, 600) : null, heroUrl: hostedUrl(p.hero_url) ?? EXAMPLE_IMG.hero,
+    about: typeof p.about === "string" ? p.about.slice(0, 600) : null, heroUrl: hero,
     primary, primaryRgb: hexToRgb(primary), phone: p.phone, address: p.address, joinCode: null,
     cfg, plans: previewPlans(p.business_name, cfg.treatments),
-    rewards: previewRewards(cfg.treatments, hostedUrl(p.hero_url) ?? EXAMPLE_IMG.hero),
+    rewards: tour ? tourRewards(cfg.treatments, hero) : previewRewards(cfg.treatments, hero),
     membership: null, isExample: true,
-    preview: { treatmentsAreExamples: p.treatments_are_examples, areaOpen: p.area_open, expiresAt: p.expires_at, font: safeFont(p.font_family) },
+    ...(tour ? { tour: { font: safeFont(p.font_family) } } : { preview: { treatmentsAreExamples: p.treatments_are_examples, areaOpen: p.area_open, expiresAt: p.expires_at, font: safeFont(p.font_family) } }),
   };
 }
 

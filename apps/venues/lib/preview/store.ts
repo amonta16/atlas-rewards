@@ -54,6 +54,19 @@ export type PreviewTeamMember = { name: string; title: string; photo_url: string
 
 export const SLUG_RE = /^pv-[a-z0-9-]{3,64}$/;
 
+/**
+ * CP-323 · pitch apps: built by the team for a door visit (/agency/pitch-apps). Same table and build
+ * as a preview, but the slug prefix keeps them out of the lead magnet: no sales page, no expiry, no
+ * public edit/unlock/book routes (getPreviewBySlug skips them), and left out of the funnel's counts.
+ */
+export const TOUR_PREFIX = "pv-tour-";
+export const TOUR_LIKE = `${TOUR_PREFIX}%`;
+export const isTourSlug = (slug: string) => slug.startsWith(TOUR_PREFIX);
+export const TOUR_EXPIRES = "2099-01-01T00:00:00.000Z";
+export function newTourSlug(name: string): string {
+  return newPreviewSlug(name.slice(0, 60)).replace(/^pv-(spa-)?/, TOUR_PREFIX);
+}
+
 export function slugify(name: string): string {
   return name
     .normalize("NFKD")
@@ -68,7 +81,8 @@ export function slugify(name: string): string {
 
 /** "Glow Aesthetics" → "pv-glow-aesthetics-k3x9q2". The random tail makes slugs unguessable. */
 export function newPreviewSlug(name: string): string {
-  const base = slugify(name) || "spa";
+  const s = slugify(name);
+  const base = !s ? "spa" : s === "tour" || s.startsWith("tour-") ? `spa-${s}` : s; // "pv-tour-" is taken by pitch apps
   const tail = randomBytes(6).toString("base64url").toLowerCase().replace(/[^a-z0-9]/g, "").padEnd(6, "x").slice(0, 6);
   return `pv-${base}-${tail}`;
 }
@@ -77,6 +91,10 @@ export function medspaOrigin(): string {
   const host = (process.env.NEXT_PUBLIC_MEDSPA_HOST ?? "med.atlas-engine.app").replace(/^https?:\/\//, "").replace(/\/$/, "");
   return `${host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https"}://${host}`;
 }
+
+/** The pitch app itself, and the link that opens it inside the installed MedSpa App. */
+export const tourUrl = (slug: string) => `${medspaOrigin()}/${slug}`;
+export const tourOpenUrl = (slug: string) => `${medspaOrigin()}/open/${slug}`;
 
 export function previewUrl(slug: string): string {
   return `${medspaOrigin()}/p/${slug}`;
@@ -127,7 +145,7 @@ export function hashIpString(ip: string | null): string | null {
 }
 
 export async function getPreviewBySlug(slug: string): Promise<PreviewRow | null> {
-  if (!SLUG_RE.test(slug)) return null;
+  if (!SLUG_RE.test(slug) || isTourSlug(slug)) return null;
   const { data } = await previewDb().from("app_previews").select("*").eq("slug", slug).maybeSingle();
   return (data as PreviewRow | null) ?? null;
 }

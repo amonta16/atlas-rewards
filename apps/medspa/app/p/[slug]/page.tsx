@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { GuaranteeTerms } from "@/components/guarantee-seal"; // CP-265
+import { redirect } from "next/navigation";
 import QRCode from "react-qr-code";
-import { getPreviewRow, getPreviewState, PREVIEW_SLUG_RE } from "@/lib/preview";
+import { getPreviewRow, getPreviewState, isTourSlug, PREVIEW_SLUG_RE } from "@/lib/preview";
 import { AutoRefresh, PreviewActions } from "@/components/preview-actions";
 import { CtaBar, PreviewStage } from "@/components/preview-stage";
 import { BonusDetails, BookCard, PreviewTopBar, type OwnerMode } from "@/components/launch-bonus";
@@ -77,6 +78,8 @@ function Notice({ title, body, cta }: { title: string; body: string; cta?: { hre
 export default async function PreviewPage({ params, searchParams }: { params: { slug: string }; searchParams?: Record<string, string | string[] | undefined> }) {
   const slug = (params.slug ?? "").toLowerCase();
   if (!PREVIEW_SLUG_RE.test(slug)) return <Notice title="We couldn't find that preview" body="Check the link, or build a new preview in about a minute." cta={{ href: `${SITE}/medspa/app`, label: "Build my app preview" }} />;
+
+  if (isTourSlug(slug)) redirect(`/${slug}`); // CP-323: pitch apps have no sales page
 
   let state: Awaited<ReturnType<typeof getPreviewState>>;
   try { state = await getPreviewState(slug); } catch {

@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: { clinic: string } 
     appleWebApp: { capable: true, title: c.name, statusBarStyle: "default" },
     icons: { icon, apple: icon },
     // CP-232: instant app previews are never indexed.
-    ...(c.preview || c.showcase ? { robots: { index: false, follow: false } } : {}),
+    ...(c.preview || c.showcase || c.tour ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
@@ -26,7 +26,7 @@ export default async function ClinicLayout({ children, params }: { children: Rea
   const clinic = await getClinic(params.clinic);
   if (!clinic) notFound();
   // CP-233: an instant preview uses the Google font their own website loads.
-  const font = clinic.preview?.font ?? null;
+  const font = clinic.preview?.font ?? clinic.tour?.font ?? null;
   return (
     <div style={{ ["--p" as string]: clinic.primary, ["--p-rgb" as string]: clinic.primaryRgb, ...brandTone(clinic.primary), ...(font ? { fontFamily: `'${font}', var(--font-hanken), system-ui, sans-serif` } : {}) }}>
       {font && <link rel="stylesheet" href={googleFontHref(font)} />}

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { previewDb, previewUrl } from "@/lib/preview/store";
+import { previewDb, previewUrl, TOUR_LIKE } from "@/lib/preview/store";
 import { SITE_ORIGIN } from "@/lib/landing/medspa-funnel";
 import { FUNNEL_GROUPS } from "@/lib/funnels";
 import { FunnelCard } from "@/components/agency/funnel-card";
@@ -14,7 +14,7 @@ async function counts() {
     db.from("app_previews").select("id", { count: "exact", head: true }).gte("contact_at", since),
     db.from("landing_leads").select("id", { count: "exact", head: true }).gte("created_at", since).neq("source", "app_preview").like("path", "/medspa%"),
     db.from("landing_demo_requests").select("id", { count: "exact", head: true }).gte("created_at", since),
-    db.from("app_previews").select("slug, business_name").in("status", ["ready", "claimed"]).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
+    db.from("app_previews").select("slug, business_name").not("slug", "like", TOUR_LIKE).in("status", ["ready", "claimed"]).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
   ]);
   const last = ((latest.data ?? []) as { slug: string; business_name: string }[])[0] ?? null;
   return {
