@@ -7,11 +7,11 @@
  *      (CP-272: profiles.email is where the clinic's email automations send: receipts, rewards, offers)
  * The example clinic fakes steps 1–2 so a sales demo works without SMS.
  *
- * CP-319: nobody gets stuck. The first screen is for both: new people type their phone, and under
- * "or log back in" are Google, Apple and email for people who have an account. Those are log-in
- * only: a Google/Apple account with no account here is turned away to the phone box
- * (lib/social-login-guard.ts). Every later step has a Back button, and Google/Apple on step 3 signs in to
- * an account that already exists instead of refusing it.
+ * CP-319: nobody gets stuck. Every later step has a Back button, and Google/Apple on step 3 signs
+ * in to an account that already exists instead of refusing it.
+ * The first screen is phone number only (owner's call, after CP-319 briefly added "or log back in"
+ * with Google/Apple/email there). The log-in-only rule (lib/social-login-guard.ts, loginOnly) is
+ * kept for that door but nothing on the first screen uses it now.
  *
  * CP-302: sign-ups always verify a phone. On step 3, after the code, Apple/Google fill in the
  * name + email; that links them to the phone account (see lib/social-login.ts).
@@ -215,8 +215,6 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     if (finish) router.replace(`/${slug}/login?next=${encodeURIComponent(next)}`);
   }
 
-  function openEmail() { setIsNew(false); setPassword(""); setError(null); setStep("email"); }
-
   /** Off the code screen, to fix the number. */
   function backToPhone() { sendRef.current++; setStep("phone"); setError(null); }
 
@@ -257,13 +255,8 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
             <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy && !picking ? "Sending…" : "Continue"}</button>
           </form>
           <Terms />
-          {/* Log in only: a Google/Apple account with no account here is turned away (no-account). */}
-          <OrLine text="or log back in" />
-          <SocialButtons providers={providers} busy={busy} verb="Sign in with" onPick={continueWith} top tight />
-          <button type="button" disabled={busy} onClick={openEmail}
-            className={`${providers.length > 0 ? "mt-3" : "mt-4"} flex h-[52px] w-full items-center justify-center rounded-[14px] text-[16px] font-semibold ring-1 ring-line transition active:scale-[0.99] disabled:opacity-60`}>
-            Use email instead
-          </button>
+          {/* Phone number only here (no Google/Apple/email): everyone, new or returning, starts with
+              their number. Apple/Google still fill in name + email on step 3. */}
           <Link href={`/${slug}`} className="mt-auto pt-6 text-center text-[16px] underline underline-offset-4">Continue as guest</Link>
         </div>
       )}
