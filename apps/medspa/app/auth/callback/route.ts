@@ -11,11 +11,14 @@ export const dynamic = "force-dynamic";
  *   - name on file (Google shares it; a returning patient has one) → the clinic (`next`)
  *   - no name yet (Apple can withhold it) → the clinic's sign-in, "Almost done" step, pre-filled
  *   - anything failed → the clinic's sign-in with a short "didn't finish" note
+ *   - `login=1` (first screen, log in only) and no account to log in to → undone, "couldn't find an account"
  * `next` must be a path on this site, so the redirect can't be pointed elsewhere.
  *
- * CP-302 · `link=1`: a patient who just verified their phone tapped "Continue with Google/Apple"
+ * CP-302 · `link=google|apple`: a patient who just verified their phone tapped "Continue with Google/Apple"
  * on "Almost done", which links that account to the phone one. Same steps; if it fails they're
  * still signed in by phone, so they go back to "Almost done" to type their name instead.
+ * CP-319 · Except when that Google/Apple account already has an account here: then sign them in
+ * to it (one more trip to the provider, without `link`, so it can't loop).
  */
 export async function GET(req: NextRequest) {
   const url = req.nextUrl;
@@ -25,12 +28,22 @@ export async function GET(req: NextRequest) {
   const loginPath = slug ? `/${slug}/login` : "/find";
   const back = (extra: string) => NextResponse.redirect(new URL(slug ? `${loginPath}?next=${encodeURIComponent(next)}&${extra}` : "/find", req.url));
 
-  const linking = url.searchParams.get("link") === "1";
+  const link = url.searchParams.get("link");
+  const linking = !!link;
   const failed = linking ? "finish=1&error=link" : "error=signin";
   const code = url.searchParams.get("code");
-  if (!code) return back(failed);
-
   const supabase = createClient();
+  if (!code) {
+    if ((link === "google" || link === "apple") && url.searchParams.get("error_code") === "identity_already_exists") {
+      const { data: again } = await supabase.auth.signInWithOAuth({
+        provider: link,
+        options: { redirectTo: `${url.origin}/auth/callback?next=${encodeURIComponent(next)}`, scopes: link === "apple" ? "name email" : undefined },
+      });
+      if (again?.url) return NextResponse.redirect(again.url);
+    }
+    return back(failed);
+  }
+
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) {
     console.error("[auth/callback]", error?.message);
