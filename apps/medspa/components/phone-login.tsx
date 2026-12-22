@@ -161,12 +161,19 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     }
     const full = `${first.trim()} ${last.trim()}`.trim();
     const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { full_name: full } } });
-    if (error) { setBusy(false); setError(/already/i.test(error.message) ? "That email already has an account. Log in instead." : error.message); return; }
+    // Email already has an account: flip this screen to Log in with the email kept, so they're not stuck on "Create".
+    if (error && /already/i.test(error.message)) return switchToLogIn();
+    if (error) { setBusy(false); setError(error.message); return; }
     // Supabase answers a repeat signup with a user that has no identities instead of an error.
-    if (data.user && (data.user.identities?.length ?? 0) === 0) { setBusy(false); setIsNew(false); setError("That email already has an account. Log in instead."); return; }
+    if (data.user && (data.user.identities?.length ?? 0) === 0) return switchToLogIn();
     if (!data.session) { setBusy(false); setError("Check your email to confirm your account, then log in here."); setIsNew(false); return; }
     if (data.user) await supabase.from("profiles").upsert({ id: data.user.id, full_name: full });
     done();
+  }
+
+  function switchToLogIn() {
+    setBusy(false); setIsNew(false); setPassword("");
+    setError("You already have an account with this email. Enter your password to log in.");
   }
 
   function done() {
@@ -178,7 +185,9 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
 
   return (
     <div className="flex min-h-[100dvh] flex-col px-6" style={{ paddingTop: "calc(2rem + env(safe-area-inset-top, 0px))", paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))" }}>
-      <input ref={keepRef} aria-hidden tabIndex={-1} inputMode="numeric" readOnly
+      {/* Not readOnly: an iPhone closes the keyboard when focus moves to a read-only box, and the
+          code box (focused after the send, outside the tap) can't reopen it, so no "From Messages". */}
+      <input ref={keepRef} aria-hidden tabIndex={-1} inputMode="numeric" autoComplete="off" defaultValue=""
         className="pointer-events-none fixed left-0 top-0 h-px w-px bg-transparent text-[16px] opacity-0" />
       {step === "phone" && (
         <div className="flex flex-1 flex-col animate-rise">
@@ -206,7 +215,13 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
 
       {step === "email" && (
         <div className="flex flex-1 flex-col animate-rise">
-          <div className="mt-[6vh] text-center"><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
+          {textOn && (
+            <button type="button" onClick={() => { setStep("phone"); setError(null); }}
+              className="-ml-2 flex h-11 items-center gap-1 self-start px-2 text-[16px] font-medium text-sub" aria-label="Back to phone sign-in">
+              <span aria-hidden className="text-[22px] leading-none">‹</span> Back
+            </button>
+          )}
+          <div className={`${textOn ? "mt-[3vh]" : "mt-[6vh]"} text-center`}><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
           <p className="mt-7 text-center text-[16px] text-faint">Welcome to {clinicName}</p>
           <h1 className="mt-1.5 text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">{isNew ? "Create your account" : "Log in with your email"}</h1>
           <form className="mt-7" onSubmit={(e) => { e.preventDefault(); emailSubmit(); }}>
