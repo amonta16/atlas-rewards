@@ -127,11 +127,12 @@ export const TEAM_PROOF = {
 export const LAUNCH_BONUS = {
   active: true,
   hours: 72, // CP-313 (Andrew, 2026-12-18): 72 hours. CP-281 had 30 days; CP-245.5: was 4, then 72.
+  // CP-324 (Andrew, 2026-12-24): 10 videos ($700) and the banner ($300) match the founder bonus ad.
   bonuses: [
-    { id: "videos", icon: "film", short: "3 launch videos", title: "Your app, in 3 launch videos",
-      detail: "Short vertical videos of your own app on a phone, made for Reels, TikTok and Stories. Post them the day you launch.", value: 1500 },
-    { id: "banner", icon: "banner", short: "Desk banner", title: "Custom front-desk banner",
-      detail: "A roll-up banner in your colors with your logo and a QR code to your app, designed, printed and shipped to your front desk. Patients scan it while they wait.", value: 250 },
+    { id: "videos", icon: "film", short: "10 social videos", title: "10 social videos for Instagram",
+      detail: "Ten short vertical videos made for your practice, ready to post as Reels, TikToks and Stories.", value: 700 },
+    { id: "banner", icon: "banner", short: "Promo banner", title: "Your own promo banner",
+      detail: "A roll-up banner in your colors with your logo and a QR code to your app, designed, printed and shipped to your front desk. Patients scan it while they wait.", value: 300 },
     { id: "audit", icon: "receipt", short: "Software audit", title: "Software cost audit",
       detail: "We go through every tool you pay for (booking, texts, reviews, loyalty, memberships) and show what Atlas replaces, with your monthly savings in writing.", value: 500 },
   ] as Array<{ id: string; icon: "film" | "banner" | "receipt"; short: string; title: string; detail: string; value: number }>,

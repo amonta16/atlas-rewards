@@ -137,7 +137,7 @@ export function PreviewTopBar({ apiOrigin, slug, enabled, owner = null }: { apiO
 
 /**
  * Right under the phone, small: three pictures (a real app video, their own banner, the audit) with a
- * shine sweeping across, a short title and "$1,500 FREE". Tapping one jumps to the full details.
+ * shine sweeping across, a short title and "$700 FREE". Tapping one jumps to the full details.
  */
 export function BonusTiles({ apiOrigin, slug, enabled, brand, owner = null }: { apiOrigin: string; slug: string; enabled: boolean; brand: Brand; owner?: OwnerMode }) {
   const { left, endedAt, claimed } = useBonusState(apiOrigin, slug, enabled, owner);
@@ -196,7 +196,7 @@ function BonusLine({ kind, at, brand }: { kind: "ended" | "claimed"; at?: number
           {ended ? `Your ${n} launch bonuses ended ${at ? whenLabel(at) : ""}` : <>Your {n} launch bonuses are locked in<svg viewBox="0 0 12 12" className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></>}
         </span>
         <span className="mt-0.5 block text-[12.5px] leading-snug text-sub">
-          {ended ? `They were held for ${WINDOW} after you first opened your app. A call still turns your app on.` : "Launch videos, desk banner and software audit. We'll go over them on your call."}
+          {ended ? `They were held for ${WINDOW} after you first opened your app. A call still turns your app on.` : "10 social videos, promo banner and software audit. We'll go over them on your call."}
         </span>
       </span>
     </section>

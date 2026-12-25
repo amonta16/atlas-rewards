@@ -175,11 +175,11 @@ export const ONE_PER_AREA = false;
 export const LAUNCH_BONUS = {
   active: true,
   hours: 72, // CP-313 (Andrew, 2026-12-18): 72 hours. CP-281 had 30 days; CP-245.5: was 4, then 72.
-  total: 2250, // CP-264: the medspa app's bonus values summed (sync-tested)
+  total: 1500, // CP-264: the medspa app's bonus values summed (sync-tested)
   // CP-284: the three prizes, shown small above every booking step (sync-tested against apps/medspa/lib/offer.ts).
   items: [
-    { id: "videos", icon: "film", short: "3 launch videos", value: 1500 },
-    { id: "banner", icon: "banner", short: "Desk banner", value: 250 },
+    { id: "videos", icon: "film", short: "10 social videos", value: 700 },
+    { id: "banner", icon: "banner", short: "Promo banner", value: 300 },
     { id: "audit", icon: "receipt", short: "Software audit", value: 500 },
   ] as ReadonlyArray<{ id: string; icon: "film" | "banner" | "receipt"; short: string; value: number }>,
 };
