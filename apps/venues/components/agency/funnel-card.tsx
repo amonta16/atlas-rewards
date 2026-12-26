@@ -43,7 +43,7 @@ export function FunnelCard({ name, what, href, thumbPath, adLink, stat }: {
         <div className="flex items-start justify-between gap-3">
           <a href={href} target="_blank" rel="noreferrer" className="font-semibold text-slate-900 hover:underline">{name}</a>
           {stat && (
-            <span className="shrink-0 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
+            <span className="shrink-0 rounded-full bg-ocean-ice px-2.5 py-0.5 text-xs font-semibold text-ocean-deep">
               {stat.value ?? "–"} {stat.label}
             </span>
           )}

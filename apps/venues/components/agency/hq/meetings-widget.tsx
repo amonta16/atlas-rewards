@@ -118,8 +118,8 @@ export function MeetingsWidget({
           {next && (
             <div className="relative rounded-xl p-4 overflow-hidden"
               style={{
-                background: "linear-gradient(135deg, rgba(56,189,248,0.14), rgba(56,189,248,0.04))",
-                border: "1px solid rgba(56,189,248,0.35)",
+                background: "#ffffff",
+                border: "1px solid rgba(11,95,214,0.35)",
               }}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -127,24 +127,24 @@ export function MeetingsWidget({
                     <Chip tone="sky">{countdownLabel(next.meeting_date, todayIso)}</Chip>
                     {next.priority === "high" && <Chip tone="amber"><AlertTriangle className="h-3 w-3" /> High priority</Chip>}
                   </div>
-                  <h3 className="text-lg font-extrabold text-white mt-1.5 leading-tight">{next.title}</h3>
-                  <div className="text-[13px] text-sky-200/70 mt-0.5 tabular-nums">
+                  <h3 className="text-lg font-bold text-slate-900 mt-1.5 leading-tight">{next.title}</h3>
+                  <div className="text-[13px] text-slate-600 mt-0.5 tabular-nums">
                     {dateLabel(next.meeting_date)} · {timeLabel(next.start_time)}
                     {next.end_time ? `–${timeLabel(next.end_time)}` : ""}
                   </div>
                   {next.participants.length > 0 && (
-                    <div className="text-[12px] text-sky-200/50 mt-1 flex items-center gap-1.5">
+                    <div className="text-[12px] text-slate-500 mt-1 flex items-center gap-1.5">
                       <Users className="h-3.5 w-3.5 shrink-0" /> {next.participants.join(", ")}
                     </div>
                   )}
                   {next.agenda && (
-                    <p className="text-[12px] text-sky-200/60 mt-2 whitespace-pre-wrap max-w-xl">{next.agenda}</p>
+                    <p className="text-[12px] text-slate-600 mt-2 whitespace-pre-wrap max-w-xl">{next.agenda}</p>
                   )}
                 </div>
                 <div className="flex flex-col items-stretch gap-1.5 shrink-0">
                   {next.meeting_url && isValidHttpUrl(next.meeting_url) && (
                     <a href={next.meeting_url} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg h-10 px-4 text-sm font-bold bg-sky-400 text-slate-900 hover:bg-sky-300 transition-colors shadow-[0_0_20px_-6px_rgba(56,189,248,0.9)]">
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg h-10 px-4 text-sm font-bold adm-primary">
                       <Video className="h-4 w-4" /> Join meeting
                     </a>
                   )}
@@ -161,24 +161,24 @@ export function MeetingsWidget({
           {/* The rest of the upcoming list */}
           {rest.map(m => (
             <div key={m.id} className="rounded-xl px-3.5 py-3 flex flex-wrap items-center gap-3"
-              style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
-              <div className="w-24 shrink-0 text-center rounded-lg py-1.5 border border-white/10 bg-white/5">
-                <div className="text-[10px] uppercase tracking-widest text-sky-200/50">{countdownLabel(m.meeting_date, todayIso)}</div>
-                <div className="text-[12px] font-bold text-white tabular-nums">{dateLabel(m.meeting_date, { weekday: undefined })}</div>
+              style={{ background: "#F6F9FD", border: "1px solid rgba(11,27,43,0.10)" }}>
+              <div className="w-24 shrink-0 text-center rounded-lg py-1.5 border border-slate-200 bg-slate-100">
+                <div className="text-[10px] uppercase tracking-widest text-slate-500">{countdownLabel(m.meeting_date, todayIso)}</div>
+                <div className="text-[12px] font-bold text-slate-900 tabular-nums">{dateLabel(m.meeting_date, { weekday: undefined })}</div>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-white text-sm truncate">{m.title}</span>
+                  <span className="font-semibold text-slate-900 text-sm truncate">{m.title}</span>
                   {m.priority === "high" && <Chip tone="amber">High</Chip>}
                 </div>
-                <div className="text-[12px] text-sky-200/50 tabular-nums">
+                <div className="text-[12px] text-slate-500 tabular-nums">
                   {timeLabel(m.start_time)}{m.end_time ? `–${timeLabel(m.end_time)}` : ""}
                   {m.participants.length > 0 && <> · {m.participants.join(", ")}</>}
                 </div>
               </div>
               {m.meeting_url && isValidHttpUrl(m.meeting_url) && (
                 <a href={m.meeting_url} target="_blank" rel="noopener noreferrer" title="Join meeting" aria-label={`Join ${m.title}`}
-                  className="h-8 w-8 rounded-lg bg-sky-400/15 border border-sky-400/25 hover:bg-sky-400/25 flex items-center justify-center text-sky-300">
+                  className="h-8 w-8 rounded-lg bg-ocean-ice border border-ocean/25 hover:bg-ocean-ice flex items-center justify-center text-ocean">
                   <Video className="h-4 w-4" />
                 </a>
               )}
@@ -196,7 +196,7 @@ export function MeetingsWidget({
       {history.length > 0 && (
         <div className="mt-4">
           <button onClick={() => setShowHistory(s => !s)}
-            className="flex items-center gap-1.5 text-[12px] font-semibold text-sky-200/60 hover:text-white transition-colors">
+            className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600 hover:text-slate-900 transition-colors">
             <ChevronDown className={"h-3.5 w-3.5 transition-transform " + (showHistory ? "rotate-180" : "")} />
             Meeting history ({history.length})
           </button>
@@ -204,9 +204,9 @@ export function MeetingsWidget({
             <div className="mt-2 space-y-1.5">
               {history.map(m => (
                 <div key={m.id} className="rounded-lg px-3 py-2 flex flex-wrap items-center gap-2.5"
-                  style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)" }}>
-                  <span className="text-[12px] text-sky-200/40 tabular-nums w-24 shrink-0">{dateLabel(m.meeting_date)}</span>
-                  <span className={"text-sm truncate flex-1 " + (m.status === "cancelled" ? "text-sky-200/35 line-through" : "text-sky-100/80")}>
+                  style={{ background: "#F6F9FD", border: "1px solid rgba(11,27,43,0.10)" }}>
+                  <span className="text-[12px] text-slate-500 tabular-nums w-24 shrink-0">{dateLabel(m.meeting_date)}</span>
+                  <span className={"text-sm truncate flex-1 " + (m.status === "cancelled" ? "text-slate-500 line-through" : "text-slate-600")}>
                     {m.title}
                   </span>
                   <Chip tone={m.status === "completed" ? "emerald" : "slate"}>
@@ -214,16 +214,16 @@ export function MeetingsWidget({
                   </Chip>
                   {m.recording_url && isValidHttpUrl(m.recording_url) && (
                     <a href={m.recording_url} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-sky-300 hover:text-sky-200">
+                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-ocean hover:text-ocean">
                       <Film className="h-3.5 w-3.5" /> Recording
                     </a>
                   )}
                   <button onClick={() => setEditor({ mode: "edit", meeting: m })} aria-label={`Edit ${m.title}`}
-                    className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                    className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <button onClick={() => setDeleting(m)} aria-label={`Delete ${m.title}`}
-                    className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                    className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -277,25 +277,25 @@ function MeetingRowActions({ m, busy, onEdit, onComplete, onCancel, onDelete }: 
 }) {
   return (
     <div className="flex items-center gap-1.5">
-      {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-300" />}
+      {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-ocean" />}
       <button onClick={onEdit} title="Edit" aria-label={`Edit ${m.title}`}
-        className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60 hover:text-white">
+        className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900">
         <Pencil className="h-3.5 w-3.5" />
       </button>
       {m.status === "upcoming" && (
         <>
           <button onClick={onComplete} title="Mark completed" aria-label={`Complete ${m.title}`}
-            className="h-8 w-8 rounded-lg bg-white/5 hover:bg-emerald-500/15 flex items-center justify-center text-sky-200/60 hover:text-emerald-300">
+            className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-emerald-100 flex items-center justify-center text-slate-600 hover:text-emerald-700">
             <Check className="h-4 w-4" />
           </button>
           <button onClick={onCancel} title="Cancel meeting" aria-label={`Cancel ${m.title}`}
-            className="h-8 w-8 rounded-lg bg-white/5 hover:bg-amber-500/15 flex items-center justify-center text-sky-200/60 hover:text-amber-300">
+            className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-amber-100 flex items-center justify-center text-slate-600 hover:text-amber-800">
             <XCircle className="h-4 w-4" />
           </button>
         </>
       )}
       <button onClick={onDelete} title="Delete" aria-label={`Delete ${m.title}`}
-        className="h-8 w-8 rounded-lg bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+        className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -309,15 +309,15 @@ function RecordingsLibraryButton({ url, onEdit }: { url: string | null; onEdit: 
     <div className="flex items-center gap-1">
       {url && isValidHttpUrl(url) ? (
         <a href={url} target="_blank" rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg h-9 px-3 text-sm border border-sky-400/30 text-sky-100 hover:bg-sky-400/10 transition-colors">
+          className="inline-flex items-center gap-1.5 rounded-lg h-9 px-3 text-sm border border-ocean/25 text-slate-700 hover:bg-ocean-ice transition-colors">
           <FolderOpen className="h-4 w-4" /> Recordings library
           <ExternalLink className="h-3 w-3 opacity-60" />
         </a>
       ) : (
-        <span className="text-[12px] text-sky-200/40 px-1">No recordings folder set</span>
+        <span className="text-[12px] text-slate-500 px-1">No recordings folder set</span>
       )}
       <button onClick={onEdit} title="Change recordings folder link" aria-label="Change recordings folder link"
-        className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60 hover:text-white">
+        className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900">
         <Pencil className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -453,12 +453,12 @@ function MeetingEditor({ admins, meeting, onClose, onSaved, onConflict }: {
         <Field label="Participants">
           <div className="flex flex-wrap gap-1.5 mb-2">
             {participants.map(p => (
-              <span key={p} className="inline-flex items-center gap-1 rounded-full bg-sky-400/12 border border-sky-400/25 text-sky-100 text-[12px] font-semibold px-2.5 py-1">
+              <span key={p} className="inline-flex items-center gap-1 rounded-full bg-ocean-ice border border-ocean/25 text-slate-700 text-[12px] font-semibold px-2.5 py-1">
                 {p}
-                <button onClick={() => setParticipants(participants.filter(x => x !== p))} aria-label={`Remove ${p}`} className="text-sky-200/60 hover:text-white">×</button>
+                <button onClick={() => setParticipants(participants.filter(x => x !== p))} aria-label={`Remove ${p}`} className="text-slate-600 hover:text-slate-900">×</button>
               </span>
             ))}
-            {participants.length === 0 && <span className="text-[12px] text-sky-200/35">No one added yet.</span>}
+            {participants.length === 0 && <span className="text-[12px] text-slate-500">No one added yet.</span>}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {admins
@@ -466,7 +466,7 @@ function MeetingEditor({ admins, meeting, onClose, onSaved, onConflict }: {
               .filter(n => n && !participants.includes(n))
               .map(n => (
                 <button key={n} onClick={() => addParticipant(n)}
-                  className="rounded-full border border-white/12 bg-white/5 hover:bg-white/10 text-sky-100/80 text-[12px] px-2.5 py-1">
+                  className="rounded-full border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 text-[12px] px-2.5 py-1">
                   + {n}
                 </button>
               ))}

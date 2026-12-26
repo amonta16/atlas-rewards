@@ -93,7 +93,7 @@ function CallCard({ t, lead, showLead }: { t: Task; lead: Lead; showLead: (id: s
     <article className={`${card} p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <button type="button" className="text-left font-medium text-slate-900 hover:text-sky-700" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
+          <button type="button" className="text-left font-medium text-slate-900 hover:text-ocean-hover" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
           <p className="mt-0.5 text-xs text-slate-500">{[lead.city, lead.state].filter(Boolean).join(", ")}{lead.first_name ? ` · ask for ${lead.first_name}` : ""} · step {t.step} · due {when(t.due_at)}{overdue ? " (overdue)" : ""}</p>
         </div>
         <FitPill fit={lead.fit} reason={lead.fit_reason} />
@@ -101,7 +101,7 @@ function CallCard({ t, lead, showLead }: { t: Task; lead: Lead; showLead: (id: s
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
         {lead.phone && <a href={`tel:${lead.phone}`} className={btnPrimary}><Phone className="h-4 w-4" /> {lead.phone}</a>}
         <span className={open ? "text-slate-600" : "text-amber-800"}>{clock} their time{open ? "" : " (they may be closed)"}</span>
-        <button type="button" className="text-xs font-medium text-sky-700 hover:underline" onClick={() => setScript((v) => !v)}>{script ? "Hide" : "Show"} script</button>
+        <button type="button" className="text-xs font-medium text-ocean-hover hover:underline" onClick={() => setScript((v) => !v)}>{script ? "Hide" : "Show"} script</button>
       </div>
       {script && t.script && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{t.script}</p>}
       <input className={`${input} mt-3`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Note (optional): who you spoke to, best time, their email…" aria-label="Call note" />
@@ -147,7 +147,7 @@ function DmCard({ t, lead, showLead }: { t: Task; lead: Lead; showLead: (id: str
     <article className={`${card} p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <button type="button" className="text-left font-medium text-slate-900 hover:text-sky-700" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
+          <button type="button" className="text-left font-medium text-slate-900 hover:text-ocean-hover" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
           <p className="mt-0.5 text-xs text-slate-500">{[lead.city, lead.state].filter(Boolean).join(", ")} · step {t.step} · due {when(t.due_at)}{overdue ? " (overdue)" : ""}</p>
         </div>
         <FitPill fit={lead.fit} reason={lead.fit_reason} />
@@ -187,7 +187,7 @@ function LaterCard({ lead, mailbox, showLead }: { lead: Lead; mailbox: string | 
   return (
     <article className={`${card} flex flex-wrap items-center justify-between gap-3 p-4`}>
       <div className="min-w-0">
-        <button type="button" className="text-left font-medium text-slate-900 hover:text-sky-700" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
+        <button type="button" className="text-left font-medium text-slate-900 hover:text-ocean-hover" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
         <p className="mt-0.5 text-xs text-slate-500">
           {lead.recontact_at ? `Re-contact ${overdue ? "was due" : "on"} ${lead.recontact_at}` : "No date"}{lead.last_reply_at ? ` · said "not now" ${when(lead.last_reply_at)}` : ""}{lead.email ? ` · ${lead.email}` : ""}
         </p>

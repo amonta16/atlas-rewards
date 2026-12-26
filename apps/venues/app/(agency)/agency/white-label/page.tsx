@@ -24,11 +24,11 @@ export default function WhiteLabelPage() {
         The master brand customers see before being routed into a business's app — your logo, support contact, footer credit, and primary domain.
       </p>
 
-      <div className="mt-6 rounded-2xl border border-sky-200 bg-sky-50 p-4 flex items-start gap-3 text-sm">
-        <Info className="h-5 w-5 text-sky-600 shrink-0 mt-0.5" />
+      <div className="mt-6 rounded-2xl border border-ocean/25 bg-ocean-ice p-4 flex items-start gap-3 text-sm">
+        <Info className="h-5 w-5 text-ocean shrink-0 mt-0.5" />
         <div>
-          <div className="font-semibold text-sky-900">How the Atlas model works</div>
-          <p className="text-sky-800 mt-1">
+          <div className="font-semibold text-ocean-deep">How the Atlas model works</div>
+          <p className="text-ocean-deep mt-1">
             Atlas is the single agency you run. Sub-accounts are the local businesses you build apps for. Customers never see another agency layer — they go straight from this brand into a business's app.
           </p>
         </div>

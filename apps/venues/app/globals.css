@@ -204,6 +204,33 @@ body[data-atlas-offline="1"]::before {
 .s-grain-tint::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: radial-gradient(70% 80% at 30% 45%, rgba(2,5,13,.55) 0%, rgba(2,5,13,0) 70%), linear-gradient(180deg, rgba(2,5,13,.35), rgba(2,5,13,0) 35%, rgba(2,5,13,.4)); }
 
+/* CP-328: the inner admin (/agency) in the current brand: soft cool white page, white cards, ocean blue actions,
+   Manrope, and the fluted glass on the sidebar only (like /login). Set by components/agency/admin-frame.tsx. */
+.adm {
+  --brand-primary: 215 90% 44%;  /* ocean #0B5FD6, instead of the indigo default */
+  --foreground: 210 59% 11%;     /* ink #0B1B2B */
+  --muted-foreground: 213 14% 41%;
+  background: #F3F5F9; color: #0B1B2B;
+  font-family: var(--font-site-body), system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+}
+.adm h1 { letter-spacing: -0.03em; }
+/* small grey labels in the brand grey, readable on white and on the soft page (4.5:1+) */
+:where(.adm) .text-slate-500 { color: #5B6878; }
+/* a client's app preview keeps the app's own typeface */
+.adm .atlas-surface { font-family: system-ui, sans-serif; }
+.adm-primary { color: #fff; background: linear-gradient(135deg, #39A0FF 0%, #0B5FD6 45%, #06318F 100%); box-shadow: 0 12px 24px -14px rgba(11,95,214,.75), inset 0 0 0 1px rgba(255,255,255,.16); }
+.adm-primary:hover { filter: brightness(1.07); }
+.adm-glass { color: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.16);
+  background: linear-gradient(180deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.07) 48%, rgba(255,255,255,.11) 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.06), 0 8px 18px -12px rgba(0,0,0,.75); }
+.adm-glass:hover { color: #fff; border-color: rgba(255,255,255,.3); background: linear-gradient(180deg, rgba(255,255,255,.25) 0%, rgba(255,255,255,.12) 48%, rgba(255,255,255,.17) 100%); }
+/* the page you are on: brighter, blue-lit glass */
+.adm-glass-on, .adm-glass-on:hover { color: #fff; border-color: rgba(155,208,255,.6);
+  background: linear-gradient(180deg, rgba(120,185,255,.5) 0%, rgba(11,95,214,.6) 55%, rgba(30,120,235,.62) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 10px 22px -10px rgba(11,95,214,.9); }
+.adm-nav { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+
 /* ===== Accessibility baseline (WCAG 2.2 AA) =====
    Applies to every page. Keep these when restyling. */
 

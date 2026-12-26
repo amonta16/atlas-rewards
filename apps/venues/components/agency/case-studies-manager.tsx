@@ -55,12 +55,12 @@ export function CaseStudiesManager() {
     <div className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-slate-600">
-          The Results section on <a href="/medspa/app" target="_blank" rel="noreferrer" className="font-medium text-sky-700 underline">/medspa/app</a> shows
+          The Results section on <a href="/medspa/app" target="_blank" rel="noreferrer" className="font-medium text-ocean-hover underline">/medspa/app</a> shows
           up to 4 of these, in this order. Empty spots keep their &ldquo;coming soon&rdquo; placeholders. Only put live real numbers from the clinic&apos;s
           Atlas dashboard, with the owner&apos;s OK. <b>{live}</b> live now.
         </p>
         <button type="button" onClick={add} disabled={adding || rows === null}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+          className="inline-flex items-center gap-2 rounded-lg bg-ocean px-4 py-2 text-sm font-semibold text-white hover:bg-ocean-hover disabled:opacity-60">
           {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}Add a case study
         </button>
       </div>
@@ -134,7 +134,7 @@ function CaseCard({ row, index, count, onMove, onSaved, onDeleted }: {
     try { await call("DELETE", { id: row.id }); onDeleted(); } catch (e) { setMsg({ ok: false, text: (e as Error).message }); setBusy(null); }
   }
 
-  const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-400";
+  const field = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-ocean/60";
 
   return (
     <article className={cn("rounded-2xl border bg-white p-5 shadow-sm", row.active ? "border-emerald-300" : "border-slate-200")}>
@@ -184,7 +184,7 @@ function CaseCard({ row, index, count, onMove, onSaved, onDeleted }: {
                 const on = uses.includes(u.id);
                 return (
                   <button key={u.id} type="button" onClick={() => setUses((all) => (on ? all.filter((x) => x !== u.id) : [...all, u.id]))}
-                    className={cn("rounded-full border px-3 py-1 text-sm font-medium", on ? "border-sky-600 bg-sky-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-sky-300")}>
+                    className={cn("rounded-full border px-3 py-1 text-sm font-medium", on ? "border-ocean bg-ocean text-white" : "border-slate-200 bg-white text-slate-600 hover:border-ocean/40")}>
                     {u.label}
                   </button>
                 );
@@ -197,7 +197,7 @@ function CaseCard({ row, index, count, onMove, onSaved, onDeleted }: {
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={!dirty || !!busy}
               onClick={() => patch({ clinic, headline, stats, uses, youtube }, "save", "Saved.")}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50">
+              className="inline-flex items-center gap-2 rounded-lg bg-ocean px-4 py-2 text-sm font-semibold text-white hover:bg-ocean-hover disabled:opacity-50">
               {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save
             </button>
             {msg && <span className={cn("text-sm", msg.ok ? "text-emerald-700" : "text-rose-700")}>{msg.text}</span>}
@@ -208,7 +208,7 @@ function CaseCard({ row, index, count, onMove, onSaved, onDeleted }: {
           <div>
             <span className="text-xs font-semibold text-slate-600">Owner photo</span>
             <button type="button" onClick={() => photoIn.current?.click()} disabled={!!busy}
-              className="relative mt-1.5 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500 hover:border-sky-400">
+              className="relative mt-1.5 grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-500 hover:border-ocean/60">
               {row.photo_url
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={row.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -221,7 +221,7 @@ function CaseCard({ row, index, count, onMove, onSaved, onDeleted }: {
           <div>
             <span className="text-xs font-semibold text-slate-600">Clinic logo (optional; white on the photo)</span>
             <button type="button" onClick={() => logoIn.current?.click()} disabled={!!busy}
-              className="mt-1.5 grid h-16 w-full place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-800 text-sm text-slate-300 hover:border-sky-400">
+              className="mt-1.5 grid h-16 w-full place-items-center rounded-xl border border-dashed border-slate-300 bg-slate-800 text-sm text-slate-300 hover:border-ocean/60">
               {row.logo_url
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={row.logo_url} alt="" className="h-9 w-auto max-w-[80%] object-contain brightness-0 invert" />

@@ -124,7 +124,7 @@ export function WarmupCard({ data }: { data: OutreachData }) {
           <p className="mt-1 text-xs text-slate-500">Give them a heads-up: a few short emails a day from {data.setup.from ?? "the outreach mailbox"} for two weeks, and a reply helps.</p>
         </div>
         <div>
-          <button type="button" className="text-xs font-medium uppercase tracking-wide text-sky-700 hover:underline" onClick={() => setShowLog((v) => !v)}>{showLog ? "Hide" : "Show"} recent warm-up emails ({w.recent.length})</button>
+          <button type="button" className="text-xs font-medium uppercase tracking-wide text-ocean-hover hover:underline" onClick={() => setShowLog((v) => !v)}>{showLog ? "Hide" : "Show"} recent warm-up emails ({w.recent.length})</button>
           {showLog && (
             <ul className="mt-2 max-h-64 space-y-1 overflow-auto text-xs text-slate-600">
               {w.recent.map((l) => (

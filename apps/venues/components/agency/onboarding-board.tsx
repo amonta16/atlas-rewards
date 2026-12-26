@@ -161,7 +161,7 @@ export function OnboardingBoard({ demo = false, paymentLink, checkout = false, m
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Onboarding</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">Every new client from paid to live. Most steps tick themselves from Stripe, the desk and the app. Each step says how to do it. Once a clinic is set up, day-to-day talk happens in the Atlas Team app.</p>
         </div>
-        <button onClick={() => setModal("add")} className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"><Plus className="h-4 w-4" />Add client</button>
+        <button onClick={() => setModal("add")} className="inline-flex h-10 items-center gap-2 rounded-xl bg-ocean px-4 text-sm font-semibold text-white hover:bg-ocean-hover"><Plus className="h-4 w-4" />Add client</button>
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -169,8 +169,8 @@ export function OnboardingBoard({ demo = false, paymentLink, checkout = false, m
           const active = filter === s;
           return (
             <button key={s} onClick={() => setFilter(active ? "all" : s)} aria-pressed={active}
-              className={cn("rounded-2xl border p-3.5 text-left transition", active ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white hover:border-slate-300")}>
-              <span className={cn("text-[11px] font-semibold uppercase tracking-wide", active ? "text-white/60" : "text-slate-400")}>{s === "Live" ? "Done" : `Step ${i + 1}`}</span>
+              className={cn("rounded-2xl border p-3.5 text-left transition", active ? "border-ocean bg-ocean text-white" : "border-slate-200 bg-white hover:border-slate-300")}>
+              <span className={cn("text-[11px] font-semibold uppercase tracking-wide", active ? "text-white/60" : "text-slate-500")}>{s === "Live" ? "Done" : `Step ${i + 1}`}</span>
               <span className="mt-0.5 flex items-baseline gap-2"><b className="text-2xl font-semibold tabular-nums">{counts[s] ?? 0}</b><span className={cn("truncate text-sm font-medium", active ? "text-white" : "text-slate-700")}>{s}</span></span>
             </button>
           );
@@ -286,7 +286,7 @@ function Detail({ api, me, c, st, stage, medOrigin, paymentLink, checkout, demo,
           <p className="font-semibold text-slate-900">{c.kickoff_at ? `Onboarding call · ${fmtWhen(c.kickoff_at, true)}` : "Onboarding call not booked"}</p>
           <p className="text-sm text-slate-600">{c.kickoff_at ? "45 minutes. They share their screen: account, Stripe payouts, treatments, team." : "Book it for them while they're still on the sales call. No link to send."}</p>
         </div>
-        <button onClick={() => open("book")} className={cn("h-10 rounded-xl px-4 text-sm font-semibold", c.kickoff_at ? "border border-slate-200 text-slate-700 hover:bg-slate-50" : "bg-slate-900 text-white hover:bg-slate-800")}>{c.kickoff_at ? "Change time" : "Book for them"}</button>
+        <button onClick={() => open("book")} className={cn("h-10 rounded-xl px-4 text-sm font-semibold", c.kickoff_at ? "border border-slate-200 text-slate-700 hover:bg-slate-50" : "bg-ocean text-white hover:bg-ocean-hover")}>{c.kickoff_at ? "Change time" : "Book for them"}</button>
       </div>
 
       {STAGES.map((sg) => {
@@ -312,11 +312,11 @@ function Detail({ api, me, c, st, stage, medOrigin, paymentLink, checkout, demo,
                         {s.done && <Check className="h-4 w-4" strokeWidth={3} />}
                       </button>
                       <button onClick={() => toggleOpen(s.key)} className="min-w-0 flex-1 text-left" aria-expanded={expanded}>
-                        <span className={cn("block text-sm", s.done ? "text-slate-500" : "font-semibold text-slate-900")}>{s.title}{isNext && <span className="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Next</span>}</span>
+                        <span className={cn("block text-sm", s.done ? "text-slate-500" : "font-semibold text-slate-900")}>{s.title}{isNext && <span className="ml-2 rounded-full bg-ocean px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Next</span>}</span>
                         <span className="block text-xs text-slate-500">{s.done ? (s.byHand ? `Ticked by Atlas ${fmtAgo(s.at)}` : `Done · from ${s.auto}`) : s.auto ? `Ticks itself from ${s.auto}` : "Tick it when done"}</span>
                       </button>
                       {s.action && !s.done && <ActionBtn a={s.action} />}
-                      <button onClick={() => toggleOpen(s.key)} aria-label={expanded ? "Hide how" : "Show how"} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                      <button onClick={() => toggleOpen(s.key)} aria-label={expanded ? "Hide how" : "Show how"} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700">
                         <ChevronDown className={cn("h-4 w-4 transition", expanded && "rotate-180")} />
                       </button>
                     </div>
@@ -383,7 +383,7 @@ function AddModal({ api, onClose, onAdded }: { api: OnbApi; onClose: () => void;
           <li key={a.id} className="flex items-center gap-3 border-t border-slate-100 py-2.5 first:border-0">
             <ClinicIcon c={a} size={34} /><span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{a.name}</span>
             <button disabled={!!busy} onClick={async () => { setBusy(a.id); try { await api.addClient(a.id); onAdded(a.id); } catch { setBusy(null); } }}
-              className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-50">{busy === a.id ? "Adding…" : "Add"}</button>
+              className="h-8 rounded-lg bg-ocean px-3 text-xs font-semibold text-white disabled:opacity-50">{busy === a.id ? "Adding…" : "Add"}</button>
           </li>
         ))}
       </ul>
@@ -449,7 +449,7 @@ function BookModal({ api, c, onClose, onBooked }: { api: OnbApi; c: OnbClinic; o
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {[...byDay.keys()].map((k) => (
               <button key={k} onClick={() => { setDay(k); setSlot(null); }} aria-pressed={day === k}
-                className={cn("shrink-0 rounded-xl border px-3 py-2 text-center text-xs font-semibold", day === k ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
+                className={cn("shrink-0 rounded-xl border px-3 py-2 text-center text-xs font-semibold", day === k ? "border-ocean bg-ocean text-white" : "border-slate-200 text-slate-700 hover:border-slate-300")}>
                 {k.split("|")[1]}<span className={cn("block text-[11px] font-medium", day === k ? "text-white/70" : "text-slate-500")}>{byDay.get(k)!.length} open</span>
               </button>
             ))}
@@ -457,7 +457,7 @@ function BookModal({ api, c, onClose, onBooked }: { api: OnbApi; c: OnbClinic; o
           <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
             {(day ? byDay.get(day) ?? [] : []).map((s) => (
               <button key={s} onClick={() => setSlot(s)} aria-pressed={slot === s}
-                className={cn("h-9 rounded-lg border text-sm font-semibold tabular-nums", slot === s ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 text-slate-700 hover:border-slate-400")}>
+                className={cn("h-9 rounded-lg border text-sm font-semibold tabular-nums", slot === s ? "border-ocean bg-ocean text-white" : "border-slate-200 text-slate-700 hover:border-slate-400")}>
                 {new Date(s).toLocaleTimeString("en-US", { timeZone: data.tz, hour: "numeric", minute: "2-digit" })}
               </button>
             ))}
@@ -471,7 +471,7 @@ function BookModal({ api, c, onClose, onBooked }: { api: OnbApi; c: OnbClinic; o
       {err && <p className="mt-2 text-sm text-rose-600">{err}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <button onClick={onClose} className="h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700">Cancel</button>
-        <button onClick={book} disabled={busy || !start} className="h-10 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Booking…" : start ? `Book ${fmtWhen(start)}` : "Book call"}</button>
+        <button onClick={book} disabled={busy || !start} className="h-10 rounded-xl bg-ocean px-5 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Booking…" : start ? `Book ${fmtWhen(start)}` : "Book call"}</button>
       </div>
     </Modal>
   );
@@ -516,13 +516,13 @@ function LinkModal({ kind, api, c, onClose }: { kind: "invite" | "pay"; api: Onb
         <>
           <label className="mt-4 block text-xs font-semibold text-slate-600">Owner&apos;s email<input type="email" autoFocus className={cn(field, "mt-1")} value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           {err && <p className="mt-2 text-sm text-rose-600">{err}</p>}
-          <button onClick={make} disabled={busy || (kind === "invite" && !email.includes("@"))} className="mt-4 h-10 w-full rounded-xl bg-slate-900 text-sm font-semibold text-white disabled:opacity-40">{busy ? "Making…" : t.button}</button>
+          <button onClick={make} disabled={busy || (kind === "invite" && !email.includes("@"))} className="mt-4 h-10 w-full rounded-xl bg-ocean text-sm font-semibold text-white disabled:opacity-40">{busy ? "Making…" : t.button}</button>
         </>
       ) : (
         <>
           <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 pl-3">
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-slate-700">{url}</span>
-            <button onClick={() => navigator.clipboard?.writeText(url)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white"><Copy className="h-3.5 w-3.5" />Copy</button>
+            <button onClick={() => navigator.clipboard?.writeText(url)} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ocean px-3 text-xs font-semibold text-white"><Copy className="h-3.5 w-3.5" />Copy</button>
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs text-slate-500"><ShieldCheck className="mt-px h-4 w-4 shrink-0 text-emerald-600" />{t.after(email)}</p>
         </>

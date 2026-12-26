@@ -211,7 +211,7 @@ function ManualBillingForm({
           <Button
             onClick={save}
             disabled={busy || !businessId}
-            className="rounded-full px-5 bg-zinc-900 hover:bg-zinc-800 text-white"
+            className="rounded-full px-5 bg-ocean hover:bg-ocean-hover text-white"
           >
             {busy
               ? <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> Saving…</>

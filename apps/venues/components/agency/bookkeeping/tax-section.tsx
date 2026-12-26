@@ -158,7 +158,7 @@ export function TaxSection({
           {years.map(y => <option key={y} value={y}>Tax year {y}</option>)}
         </select>
         <input type="date" className={fieldCls + " !h-8 !w-auto text-[12px]"} value={from} onChange={e => setFrom(e.target.value)} aria-label="From date" />
-        <span className="text-sky-200/40 text-[11px]">to</span>
+        <span className="text-slate-500 text-[11px]">to</span>
         <input type="date" className={fieldCls + " !h-8 !w-auto text-[12px]"} value={to} onChange={e => setTo(e.target.value)} aria-label="To date" />
         <select className={selectCls + " !h-8 !w-auto text-[12px]"} value={fCat} onChange={e => setFCat(e.target.value)} aria-label="Category">
           <option value="">Any category</option>
@@ -210,7 +210,7 @@ export function TaxSection({
         <EmptyState title="No records in this selection" hint="Widen the filters, or log expenses first." />
       ) : (
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-sky-200/50 mb-2">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             Summary by category {from || to ? "(custom range)" : `— ${year}`}
           </div>
           <div className="space-y-1.5 max-w-xl">
@@ -218,11 +218,11 @@ export function TaxSection({
               const pct = totalCents > 0 ? Math.round((cents / totalCents) * 100) : 0;
               return (
                 <div key={name} className="flex items-center gap-3">
-                  <span className="w-48 shrink-0 text-[12.5px] text-sky-100/80 truncate">{name}</span>
-                  <div className="flex-1 h-2 rounded-full bg-white/6 overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: "linear-gradient(90deg,#38bdf8,#a78bfa)" }} />
+                  <span className="w-48 shrink-0 text-[12.5px] text-slate-600 truncate">{name}</span>
+                  <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: "linear-gradient(90deg,#0B5FD6,#06318F)" }} />
                   </div>
-                  <span className="w-24 text-right text-[12.5px] font-bold text-white tabular-nums">{dollars(cents)}</span>
+                  <span className="w-24 text-right text-[12.5px] font-bold text-slate-900 tabular-nums">{dollars(cents)}</span>
                 </div>
               );
             })}

@@ -134,7 +134,7 @@ function Writing({ settings, disabled }: { settings: Settings; disabled: boolean
           ["opener", "Opening line only", "Claude writes one or two personal sentences from their site ({opener}). The rest is your template, word for word. Faster to review, every claim is yours."],
           ["full", "The whole email", "Claude writes all of email 1 from their site, inside the same rules. More varied, more to check."],
         ] as Array<[WriteMode, string, string]>).map(([v, label, text]) => (
-          <label key={v} className={`cursor-pointer rounded-lg border p-3 ${mode === v ? "border-sky-600 bg-sky-50/60" : "border-slate-200 hover:bg-slate-50"}`}>
+          <label key={v} className={`cursor-pointer rounded-lg border p-3 ${mode === v ? "border-ocean bg-ocean-ice/60" : "border-slate-200 hover:bg-slate-50"}`}>
             <span className="flex items-center gap-2 font-medium text-slate-800"><input type="radio" name="write_mode" className="accent-sky-600" checked={mode === v} onChange={() => setMode(v)} />{label}</span>
             <span className="mt-1 block text-xs text-slate-500">{text}</span>
           </label>
@@ -180,7 +180,7 @@ function SendingRules({ settings, disabled }: { settings: Settings; disabled: bo
       <div className="mt-3">
         <span className="text-slate-600">Send days (spa&apos;s local time)</span>
         <div className="mt-1 flex flex-wrap gap-1">
-          {DAY_NAMES.map((n, i) => <button key={n} type="button" onClick={() => toggleDay(i)} className={`rounded-md border px-2 py-1 text-xs ${s.send_days.includes(i) ? "border-sky-600 bg-sky-50 text-sky-800" : "border-slate-200 text-slate-500"}`}>{n}</button>)}
+          {DAY_NAMES.map((n, i) => <button key={n} type="button" onClick={() => toggleDay(i)} className={`rounded-md border px-2 py-1 text-xs ${s.send_days.includes(i) ? "border-ocean bg-ocean-ice text-ocean-deep" : "border-slate-200 text-slate-500"}`}>{n}</button>)}
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2">

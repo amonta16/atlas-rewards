@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutGrid, Palette, Settings, ChevronsLeft, HelpCircle, LogOut, Shield, Radar, BarChart3, Rocket, Wallet, Smartphone, MapPin, Filter, TrendingUp, Star, Send, ClipboardCheck } from "lucide-react";
 import { useState } from "react";
+import { OceanBackground } from "@/components/site/ocean-background";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -54,10 +55,8 @@ const NAV: NavItem[] = [
 /**
  * Agency dashboard sidebar.
  *
- * Styled with a dark brand-primary gradient (premium SaaS look — alike to
- * Patient App's polish). Uses the global `--brand-primary` CSS var that the
- * agency configures in White Label so the bar always reflects the active
- * brand color.
+ * CP-328: the brand's dark fluted glass (same as /login and the site bands).
+ * Stays in view while the page scrolls; a long menu scrolls inside it.
  */
 export function Sidebar({
   context, contextLabel, role = "agency_admin",
@@ -79,25 +78,16 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "shrink-0 flex flex-col text-white transition-all duration-200 relative overflow-hidden",
+        "sticky top-0 isolate flex h-screen shrink-0 flex-col overflow-hidden text-white transition-all duration-200",
         collapsed ? "w-16" : "w-64",
       )}
-      style={{
-        // Deep ocean-blue gradient — fixed, NOT brand-tinted. Matches the
-        // "ocean blue not purple" direction Andrew gave: top is a rich
-        // mid-ocean tone, fading to nearly-black abyssal at the bottom.
-        background:
-          "linear-gradient(180deg, #0a3d62 0%, #062b4a 45%, #061a32 100%)",
-      }}
     >
-      {/* Subtle cyan glow up top — gives the ocean a sun-through-water feel */}
-      <div
-        className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-48 w-48 rounded-full opacity-25 blur-3xl"
-        style={{ background: "#22d3ee" }}
-      />
+      <OceanBackground tint={false} className="-z-10" />
+      {/* a dark wash so the menu text always reads over the glass */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[#02050D]/55" />
 
       {/* Logo */}
-      <div className="relative h-20 flex items-center justify-center border-b border-white/10 px-4">
+      <div className="relative h-20 shrink-0 flex items-center justify-center border-b border-white/10 px-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/atlas-engine-logo.png"
@@ -126,7 +116,7 @@ export function Sidebar({
       )}
 
       {/* Nav */}
-      <nav className="relative flex-1 px-3 mt-4 space-y-1">
+      <nav className="adm-nav relative mt-4 min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 pb-3">
         {nav.map(item => {
           const active = pathname === item.href || (item.href !== "/agency" && pathname.startsWith(item.href));
           return (
@@ -134,43 +124,32 @@ export function Sidebar({
               key={item.href}
               href={item.href}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "bg-white/15 text-white shadow-inner ring-1 ring-white/20"
-                  : "text-white/70 hover:bg-white/10 hover:text-white",
+                "adm-glass flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition-colors",
+                collapsed ? "justify-center px-0" : "px-3",
+                active && "adm-glass-on",
               )}
             >
               {item.icon}
               {!collapsed && <span>{item.label}</span>}
-              {!collapsed && item.badge && <span className="ml-auto rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-200 ring-1 ring-amber-300/30">{item.badge}</span>}
+              {!collapsed && item.badge && <span className="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#9BD0FF] ring-1 ring-white/15">{item.badge}</span>}
               {!collapsed && active && !item.badge && <span className="ml-auto text-xs">›</span>}
             </Link>
           );
         })}
       </nav>
 
-      {/* Footer card */}
+      {/* Support: one compact row, so the whole menu fits on a laptop screen */}
       {!collapsed && (
-        <div className="relative mx-3 mb-3 rounded-xl border border-white/10 bg-white/10 backdrop-blur-sm p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="h-8 w-8 rounded-full bg-white/15 text-white flex items-center justify-center">
-              <HelpCircle className="h-4 w-4" />
-            </div>
-            <div className="text-sm font-semibold text-white">Need support?</div>
-          </div>
-          <p className="text-xs text-white/70 mb-2">
-            Configure your support contact in Settings.
-          </p>
-          <Link href="/agency/settings" className="text-xs font-medium text-white hover:underline">
-            Open settings →
-          </Link>
-        </div>
+        <Link href="/agency/settings" className="relative mx-3 mb-2 flex shrink-0 items-center gap-3 rounded-xl px-3 py-1.5 text-white/80 hover:text-white">
+          <HelpCircle className="h-4 w-4 shrink-0" />
+          <span className="text-xs leading-snug"><span className="block font-semibold text-white">Need support?</span>Set your contact in Settings</span>
+        </Link>
       )}
 
       {/* Sign out */}
       <button
         onClick={signOut}
-        className="relative flex items-center gap-3 px-6 py-3 border-t border-white/10 text-sm text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+        className={cn("adm-glass relative mx-3 mb-3 flex shrink-0 items-center gap-3 rounded-xl py-2 text-sm font-medium transition-colors", collapsed ? "justify-center px-0" : "px-3")}
       >
         <LogOut className="h-4 w-4" />
         {!collapsed && <span>Sign out</span>}

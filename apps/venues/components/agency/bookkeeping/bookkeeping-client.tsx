@@ -97,14 +97,12 @@ export function BookkeepingClient({
     <div className="min-h-screen" style={{ background: HQ.canvas }}>
       {/* Header */}
       <header className="relative px-4 sm:px-8 pt-10 pb-6 overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 right-10 h-64 w-64 rounded-full blur-3xl opacity-25" style={{ background: "#22d3ee" }} />
-        <div className="pointer-events-none absolute -top-10 -left-10 h-48 w-48 rounded-full blur-3xl opacity-20" style={{ background: "#1d6fa5" }} />
         <div className="relative">
-          <div className="text-[11px] uppercase tracking-[0.3em] font-extrabold text-sky-300/70">Atlas Engine · Bookkeeping</div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-1 drop-shadow">
+          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-ocean">Bookkeeping</div>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
             The books, {friendlyName}
           </h1>
-          <p className="text-sm text-sky-200/60 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             {monthLabel(snap.monthPrefix)} — operational figures from your tracked records.
             Estimates are labeled; official profit and taxes are your accountant's numbers.
           </p>
@@ -112,7 +110,7 @@ export function BookkeepingClient({
 
         {/* Monthly snapshot */}
         <div className="relative mt-6 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5">
-          <SnapCard icon={<TrendingUp className="h-4 w-4" />} accent="#34d399"
+          <SnapCard icon={<TrendingUp className="h-4 w-4" />} accent="#059669"
             label="Actual Live MRR" value={dollars(liveMrrCents)}
             sub={`${activeClients} paying client${activeClients === 1 ? "" : "s"}`} />
           <SnapCard icon={<Server className="h-4 w-4" />}
@@ -143,7 +141,7 @@ export function BookkeepingClient({
               : "All caught up"}
             danger={snap.overdueBills.length > 0}
             onClick={() => setTab("bills")} />
-          <SnapCard icon={<Scale className="h-4 w-4" />} accent="#a78bfa"
+          <SnapCard icon={<Scale className="h-4 w-4" />} accent="#06318F"
             label="Est. remainder (mo)"
             value={snap.operatingRemainderCents != null ? dollars(snap.operatingRemainderCents) : "—"}
             sub="MRR − paid expenses · estimate" />
@@ -152,12 +150,12 @@ export function BookkeepingClient({
             value={snap.hostingPctOfMrr != null ? `${snap.hostingPctOfMrr}%` : "—"}
             sub={snap.hostingPctOfMrr == null ? "Needs live MRR" : "Paid hosting ÷ live MRR"}
             warn={snap.hostingPctOfMrr != null && snap.hostingPctOfMrr > 50} />
-          <SnapCard icon={<Wallet className="h-4 w-4" />} accent="#34d399"
+          <SnapCard icon={<Wallet className="h-4 w-4" />} accent="#059669"
             label="Est. gross margin"
             value={snap.grossMarginPct != null ? `${snap.grossMarginPct}%` : "—"}
             sub="(MRR − hosting) ÷ MRR · estimate" />
         </div>
-        <p className="relative text-[11px] text-sky-200/35 mt-2.5">
+        <p className="relative text-[11px] text-slate-500 mt-2.5">
           Operational estimates from tracked records — not official accounting profit or taxable income.
           Pipeline MRR is never counted as revenue here.
         </p>
@@ -177,8 +175,8 @@ export function BookkeepingClient({
                 onClick={() => setTab(t.key)}
                 className={"inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-sm font-bold transition-colors " +
                   (active
-                    ? "bg-sky-400 text-slate-900 shadow-[0_0_18px_-6px_rgba(56,189,248,0.8)]"
-                    : "text-sky-200/60 hover:text-white hover:bg-white/8 border border-white/10")}
+                    ? "bg-ocean text-white shadow-sm shadow-ocean/30"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200")}
               >
                 <Icon className="h-4 w-4" /> {t.label}
               </button>
@@ -252,37 +250,37 @@ export function BookkeepingClient({
 
 /* ─────────────────────────── Snapshot card ──────────────────────── */
 
-function SnapCard({ icon, label, value, sub, accent = "#38bdf8", warn, danger, onClick }: {
+function SnapCard({ icon, label, value, sub, accent = "#0B5FD6", warn, danger, onClick }: {
   icon: React.ReactNode; label: string; value: string; sub?: string;
   accent?: string; warn?: boolean; danger?: boolean; onClick?: () => void;
 }) {
   const border = danger
-    ? "1px solid rgba(251,113,133,0.40)"
+    ? "1px solid #FECDD3"
     : warn
-      ? "1px solid rgba(251,191,36,0.30)"
-      : "1px solid rgba(56,189,248,0.16)";
-  const iconColor = danger ? "#fb7185" : warn ? "#fbbf24" : accent;
+      ? "1px solid #FDE68A"
+      : "1px solid rgba(11,27,43,0.10)";
+  const iconColor = danger ? "#E11D48" : warn ? "#B45309" : accent;
   const inner = (
     <div className="relative rounded-xl px-3.5 py-3 h-full overflow-hidden transition-transform hover:-translate-y-0.5"
       style={{
         background: danger
-          ? "linear-gradient(180deg, rgba(251,113,133,0.09), rgba(255,255,255,0.02))"
+          ? "#FFF1F2"
           : warn
-            ? "linear-gradient(180deg, rgba(251,191,36,0.09), rgba(255,255,255,0.02))"
-            : "linear-gradient(180deg, rgba(56,189,248,0.08), rgba(255,255,255,0.02))",
+            ? "#FFFBEB"
+            : "#ffffff",
         border,
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+        boxShadow: "0 1px 2px rgba(11,27,43,0.04), 0 16px 32px -28px rgba(6,49,143,0.28)",
       }}>
       <div className="flex items-center gap-1.5">
         <span style={{ color: iconColor }}>{icon}</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-sky-200/60">{label}</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600">{label}</span>
       </div>
-      <div className="mt-1.5 text-lg font-extrabold text-white tabular-nums leading-tight">{value}</div>
-      {sub && <div className="text-[11px] text-sky-200/50 mt-0.5 truncate">{sub}</div>}
+      <div className="mt-1.5 text-lg font-bold text-slate-900 tabular-nums leading-tight">{value}</div>
+      {sub && <div className="text-[11px] text-slate-500 mt-0.5 truncate">{sub}</div>}
     </div>
   );
   return onClick ? (
-    <button onClick={onClick} className="block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50 rounded-xl" aria-label={label}>
+    <button onClick={onClick} className="block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean/40 rounded-xl" aria-label={label}>
       {inner}
     </button>
   ) : inner;

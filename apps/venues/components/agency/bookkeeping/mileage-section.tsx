@@ -113,7 +113,7 @@ export function MileageSection({
           <div className="overflow-x-auto -mx-1 px-1">
             <table className="w-full min-w-[860px] text-sm border-separate border-spacing-0">
               <thead>
-                <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-sky-200/40">
+                <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-slate-500">
                   <th className="pb-2 pr-3">Date</th>
                   <th className="pb-2 pr-3">Driver</th>
                   <th className="pb-2 pr-3">Route</th>
@@ -131,34 +131,34 @@ export function MileageSection({
                   const doc = m.document_id ? documents.get(m.document_id) : null;
                   return (
                     <tr key={m.id} className="align-middle">
-                      <td className="py-2.5 pr-3 border-t border-white/6 text-[12px] text-sky-100/70 tabular-nums whitespace-nowrap">{dateLabel(m.trip_date)}</td>
-                      <td className="py-2.5 pr-3 border-t border-white/6 text-[12px] text-sky-100/80 whitespace-nowrap">{driverLabel(m)}</td>
-                      <td className="py-2.5 pr-3 border-t border-white/6">
+                      <td className="py-2.5 pr-3 border-t border-slate-200 text-[12px] text-slate-600 tabular-nums whitespace-nowrap">{dateLabel(m.trip_date)}</td>
+                      <td className="py-2.5 pr-3 border-t border-slate-200 text-[12px] text-slate-600 whitespace-nowrap">{driverLabel(m)}</td>
+                      <td className="py-2.5 pr-3 border-t border-slate-200">
                         <button onClick={() => setEditor({ entry: m })} className="text-left">
-                          <span className="text-[12.5px] text-white font-semibold hover:text-sky-300">
+                          <span className="text-[12.5px] text-slate-900 font-semibold hover:text-ocean">
                             {(m.start_location || "—")} → {(m.destination || m.territory || "—")}
                           </span>
-                          <span className="block text-[11px] text-sky-200/45 truncate max-w-[240px]">
+                          <span className="block text-[11px] text-slate-500 truncate max-w-[240px]">
                             {ev ? <><MapPin className="inline h-3 w-3 mr-0.5" />{ev.city} · {dateLabel(ev.event_date)}</> : (m.purpose ?? "")}
                           </span>
                         </button>
                       </td>
-                      <td className="py-2.5 pr-3 border-t border-white/6 text-right font-bold text-white tabular-nums">{Number(m.miles).toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
-                      <td className="py-2.5 pr-3 border-t border-white/6 text-right tabular-nums text-sky-100/70">
+                      <td className="py-2.5 pr-3 border-t border-slate-200 text-right font-bold text-slate-900 tabular-nums">{Number(m.miles).toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
+                      <td className="py-2.5 pr-3 border-t border-slate-200 text-right tabular-nums text-slate-600">
                         {mileageExtrasCents(m) > 0 ? dollars(mileageExtrasCents(m)) : "—"}
                       </td>
-                      <td className="py-2.5 pr-3 border-t border-white/6 text-right tabular-nums text-sky-300 font-semibold">
-                        {est != null ? dollars(est + mileageExtrasCents(m)) : <span className="text-sky-200/30">no rate</span>}
+                      <td className="py-2.5 pr-3 border-t border-slate-200 text-right tabular-nums text-ocean font-semibold">
+                        {est != null ? dollars(est + mileageExtrasCents(m)) : <span className="text-slate-500">no rate</span>}
                       </td>
-                      <td className="py-2.5 pr-3 border-t border-white/6"><ReceiptChip doc={doc} /></td>
-                      <td className="py-2.5 border-t border-white/6">
+                      <td className="py-2.5 pr-3 border-t border-slate-200"><ReceiptChip doc={doc} /></td>
+                      <td className="py-2.5 border-t border-slate-200">
                         <div className="flex items-center justify-end gap-1">
                           <button onClick={() => setEditor({ entry: m })} aria-label="Edit trip"
-                            className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                            className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button onClick={() => setDeleting(m)} aria-label="Delete trip"
-                            className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                            className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -169,7 +169,7 @@ export function MileageSection({
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-sky-200/35 mt-2">
+          <p className="text-[11px] text-slate-500 mt-2">
             * miles × your configured {todayIso.slice(0, 4)} rate{currentRate ? ` (${currentRate.cents_per_mile}¢/mi)` : ""} + parking/tolls.
             An estimate for planning — your accountant confirms actual tax treatment.
           </p>
@@ -177,7 +177,7 @@ export function MileageSection({
           {/* Totals */}
           <div className="mt-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-sky-200/50">Totals by</span>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Totals by</span>
               <select className={selectCls + " !h-8 !w-auto text-[12px]"} value={groupBy} onChange={e => setGroupBy(e.target.value)} aria-label="Group totals by">
                 <option value="driver">Founder / driver</option>
                 <option value="month">Month</option>
@@ -363,15 +363,15 @@ function MileageEditor({ entry, events, admins, documents, todayIso, onDocument,
         </Field>
         <div className="grid grid-cols-3 gap-3">
           <Field label="Parking" error={errors.parking}>
-            <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-200/40 text-sm">$</span>
+            <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
               <input className={fieldCls + " pl-6"} value={parking} inputMode="decimal" onChange={e => setParking(e.target.value.replace(/[^0-9.]/g, ""))} /></div>
           </Field>
           <Field label="Tolls" error={errors.tolls}>
-            <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-200/40 text-sm">$</span>
+            <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
               <input className={fieldCls + " pl-6"} value={tolls} inputMode="decimal" onChange={e => setTolls(e.target.value.replace(/[^0-9.]/g, ""))} /></div>
           </Field>
           <Field label="Other travel costs" error={errors.other}>
-            <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-200/40 text-sm">$</span>
+            <div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
               <input className={fieldCls + " pl-6"} value={other} inputMode="decimal" onChange={e => setOther(e.target.value.replace(/[^0-9.]/g, ""))} /></div>
           </Field>
         </div>

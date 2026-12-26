@@ -25,7 +25,7 @@ export function TemplateApplyPanel({
     <>
       <div className="rounded-2xl border bg-white p-6">
         <div className="flex items-start gap-3 mb-4">
-          <div className="h-10 w-10 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-lg bg-ocean-ice text-ocean flex items-center justify-center shrink-0">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
@@ -46,11 +46,11 @@ export function TemplateApplyPanel({
                 onClick={() => setPreviewing(t)}
                 className={cn(
                   "text-left rounded-xl border p-3 transition-colors relative",
-                  isCurrent ? "border-violet-400 bg-violet-50/40" : "border-zinc-200 hover:border-zinc-400"
+                  isCurrent ? "border-ocean/60 bg-ocean-ice/40" : "border-zinc-200 hover:border-zinc-400"
                 )}
               >
                 {isCurrent && (
-                  <span className="absolute top-2 right-2 text-[9px] font-bold uppercase tracking-wider bg-violet-600 text-white px-1.5 py-0.5 rounded">
+                  <span className="absolute top-2 right-2 text-[9px] font-bold uppercase tracking-wider bg-ocean text-white px-1.5 py-0.5 rounded">
                     Current
                   </span>
                 )}
