@@ -33,7 +33,7 @@ import { useSearchParams } from "next/navigation";
 import { glidePanel, glidePush, tabDir } from "../glide";
 import { demoDeskApi, liveDeskApi, type ActivityRow, type DeskApi, type DeskGift, type DeskMember, type DeskVoucher, type DueRow, type LookupResult, type OrderRow, type PatientDetail, type Provider, type Treatment } from "@/lib/desk-api";
 import { formatPhone } from "@/lib/format";
-import { IcBag, IcBank, IcBell, IcCard, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
+import { AtlasGlyph, IcBag, IcBank, IcBell, IcCard, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
 import type { Staff } from "@/lib/staff";
 import { Card, Empty, Modal } from "./ui";
 import { RewardsView, TeamView } from "./manager-views";
@@ -46,9 +46,8 @@ import { SetupHome, type GoLive, type SetupTarget } from "./get-started";
 import { BillingView } from "./billing-view";
 import { SkinScansView } from "./skin-scans-view";
 import { AtlasView, type AtlasPlace } from "./atlas-view";
-import { AtlasHead } from "../atlas/head";
-import { AtlasSays, useAtlasState } from "../atlas/says";
-import { buildWho, dueNow, dueText, smsHref } from "@/lib/atlas";
+import { AtlasSays } from "../atlas/says";
+import { buildWho, dueNow, dueText, smsHref, weekOf } from "@/lib/atlas";
 import { EngineLockProvider } from "./engine-lock";
 import { previewEvent } from "@/lib/preview-event";
 import { FirstLoginVideo, ImportCard, loadImported, PatientImport, TurnOnBar, usePreviewProgress, type Imported, type PortalConfig } from "./preview-portal";
@@ -172,8 +171,23 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   }, [api]);
   useEffect(() => { refreshCounts(); }, [refreshCounts]);
 
-  // Atlas's face in the sidebar talks for a moment when he finds patients who are due.
-  const atlasNav = useAtlasState(counts.due ? `${counts.due} patients are due and not booked` : "", false);
+  // CP-330: "!" next to Atlas until he's been opened this week, and again when more patients are due than last time.
+  const [atlasSeen, setAtlasSeen] = useState<{ week: number; due: number } | null | undefined>(undefined);
+  const seenKey = `atlas.seen.${clinic.slug}`, week = weekOf(Date.now());
+  useEffect(() => { try { setAtlasSeen(JSON.parse(localStorage.getItem(seenKey) || "null")); } catch { setAtlasSeen(null); } }, [seenKey]);
+  useEffect(() => {
+    if (view !== "atlas") return;
+    const seen = { week, due: counts.due };
+    setAtlasSeen(seen);
+    try { localStorage.setItem(seenKey, JSON.stringify(seen)); } catch { /* fine */ }
+  }, [view, counts.due, week, seenKey]);
+  // On a phone the menu is a strip that scrolls sideways: keep the open item in sight.
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = strip.current, on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && on && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2 });
+  }, [view]);
+  const atlasNews = view !== "atlas" && atlasSeen !== undefined && (!atlasSeen || atlasSeen.week !== week || counts.due > atlasSeen.due);
   const atlasGo = (p: AtlasPlace) => {
     if (p.to === "patient") { const d = p.row.due; if (d) open(memberOf(d)); } else if (p.to === "gifts" || p.to === "treatments") openBuilder(p.to); else setView(p.to);
   };
@@ -181,11 +195,10 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   const open = (m: DeskMember, from?: Element | null) => go({ view: "checkin", patient: m }, from);
   const scanNow = () => { setView("checkin"); setScanTick((n) => n + 1); };
   const goSetup = (t: SetupTarget) => (t === "payouts" ? setView("payouts") : openBuilder(t));
-  type NavItem = { id: View; label: string; Icon: typeof IcUser; badge?: number };
+  type NavItem = { id: View; label: string; Icon: typeof IcUser; badge?: number; /** Something new to look at: a small "!" instead of a number. */ alert?: boolean };
   // CP-238: a short main list (Dermis-style) and a quieter account group under it.
   const NAV: NavItem[] = [
     ...(staff.isManager ? [{ id: "overview" as View, label: "Home", Icon: IcHome }] : []),
-    { id: "atlas", label: "Atlas", Icon: IcSpark },
     { id: "checkin", label: "Check in", Icon: IcQr, badge: counts.reviews },
     { id: "due", label: "Patients due", Icon: IcClock, badge: counts.due },
     { id: "orders", label: "Shop orders", Icon: IcBag, badge: counts.orders },
@@ -195,6 +208,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
       { id: "memberships" as View, label: "Memberships", Icon: IcRefresh },
       ...(builder ? [{ id: "builder" as View, label: "App Builder", Icon: IcSpark }] : []),
     ] : [{ id: "activity" as View, label: "Activity", Icon: IcSpark }]),
+    { id: "atlas", label: "Atlas", Icon: AtlasGlyph, alert: atlasNews },
   ];
   const ACCOUNT: NavItem[] = staff.isManager ? [
     { id: "payouts", label: "Payouts", Icon: IcBank },
@@ -207,14 +221,15 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   const hour = new Date().getHours();
   const greeting = `${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, ${clinic.name}`;
   const title = view === "overview" ? greeting : view === "rewards" ? "Rewards" : view === "patients" ? "Check in" : view === "reports" ? "Monthly report" : view === "skinscans" ? "Skin scans" : [...NAV, ...ACCOUNT].find((n) => n.id === view)?.label;
-  const navButton = ({ id, label, Icon, badge }: NavItem, quiet = false) => {
+  const navButton = ({ id, label, Icon, badge, alert }: NavItem, quiet = false) => {
     const on = view === id || (id === "builder" && view === "rewards") || (id === "checkin" && view === "patients");
     return (
       <button key={id} type="button" data-glide-tab-url={`/${clinic.slug}/desk?view=${id}`} onClick={() => (id === "builder" && view !== "builder" ? openBuilder("gifts") : setView(id))} aria-current={on ? "page" : undefined}
         className={`flex shrink-0 items-center gap-3 rounded-[12px] border px-3.5 transition ${quiet ? "py-2 text-[13.5px]" : "py-2.5 text-[14.5px]"} ${on ? "border-brand/30 bg-white font-semibold text-brand shadow-[0_2px_10px_-6px_rgba(23,27,38,.25)]" : `border-transparent font-medium ${quiet ? "text-sub" : "text-[#3F4450]"} hover:bg-white hover:text-ink`}`}>
-        {id === "atlas" ? <AtlasHead size={24} state={atlasNav} className="-mx-[2.5px]" /> : <Icon className={quiet ? "h-[17px] w-[17px]" : "h-[19px] w-[19px]"} strokeWidth={1.6} />}
+        <Icon className={quiet ? "h-[17px] w-[17px]" : "h-[19px] w-[19px]"} strokeWidth={1.6} />
         <span className="flex-1 whitespace-nowrap text-left">{label}</span>
         {!!badge && <span className={`min-w-[20px] rounded-full px-1.5 py-px text-center text-[11px] font-bold ${on ? "bg-brand text-white" : "bg-[#E9EBED] text-sub"}`}>{badge}</span>}
+        {alert && <span role="img" aria-label="Something new" className="grid h-[18px] w-[18px] place-items-center rounded-full bg-brand text-[11.5px] font-bold leading-none text-white">!</span>}
         {on && !badge && <IcNext className="hidden h-3.5 w-3.5 lg:block" strokeWidth={2.2} />}
       </button>
     );
@@ -228,39 +243,25 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
       <aside className="glide-desk-nav border-b border-line bg-[#F9FAFA] lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:w-[256px] lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
         {/* CP-269: the clinic's own mark and name, not Atlas's (Atlas is credited at the bottom) */}
         <div className="px-5 py-4 lg:px-7 lg:pt-7"><ClinicMark name={clinic.name} iconUrl={clinic.iconUrl} /></div>
-        <nav aria-label="Desk" data-glide-tabs className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 lg:mt-5 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-y-auto lg:px-4">
+        <nav ref={strip} aria-label="Desk" data-glide-tabs className="no-scrollbar relative flex gap-1 overflow-x-auto px-3 pb-3 lg:mt-5 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-y-auto lg:px-4">
           {NAV.map((n) => navButton(n))}
           {ACCOUNT.length > 0 && <span aria-hidden className="mx-1 shrink-0 self-stretch border-l border-line lg:mx-3.5 lg:my-3 lg:border-l-0 lg:border-t" />}
           {ACCOUNT.map((n) => navButton(n, true))}
         </nav>
-        <div className="mt-auto hidden shrink-0 space-y-3 px-4 pb-5 pt-3 lg:block">
-          <p className="flex items-center gap-1.5 px-1 text-[12px] font-medium text-faint">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/atlas-icon-512.png" alt="" className="h-4 w-4 rounded-[4px]" />Powered by Atlas
-          </p>
-          {goLive.kind !== "live" ? (
-            <div className="rounded-[14px] bg-brand/[.08] p-4">
-              <p className="text-[14px] font-semibold">{goLive.kind === "preview" ? "You're on a free preview" : "This is the demo"}</p>
-              {goLive.kind === "preview" ? (
-                // One ask per screen: on a preview the banner, the Home card or the bar carries it.
-                <p className="mt-1 text-[12.5px] leading-snug text-sub">Reminders, offers and texts are off until you turn the engine on.</p>
-              ) : <>
-                <p className="mt-1 text-[12.5px] leading-snug text-sub">Book your free 20-min Launch Plan call and we switch your app on with you.</p>
-                <a href={goLive.walkthroughUrl} target="_blank" rel="noopener noreferrer" className="mt-2.5 inline-flex items-center gap-1 border-b border-brand/40 pb-0.5 text-[13px] font-semibold text-brand">Book a walkthrough <IcNext className="h-3 w-3" strokeWidth={2.4} /></a>
-              </>}
-            </div>
-          ) : (
-            <div className="rounded-[14px] bg-brand/[.08] p-4">
-              <p className="text-[14px] font-semibold">Need help?</p>
-              <p className="mt-1 text-[12.5px] leading-snug text-sub">Tutorials, or a person to set it up with you.</p>
-              <a href="https://www.atlas-engine.app/support" target="_blank" rel="noopener noreferrer" className="mt-2.5 inline-flex items-center gap-1 border-b border-brand/40 pb-0.5 text-[13px] font-semibold text-brand">Get support <IcNext className="h-3 w-3" strokeWidth={2.4} /></a>
-            </div>
+        {/* CP-330: one short footer, so the whole menu fits without scrolling */}
+        <div className="mt-auto hidden shrink-0 border-t border-line px-6 pb-4 pt-3.5 lg:block">
+          {goLive.kind !== "live" && (
+            goLive.kind === "preview"
+              ? <p className="mb-3 text-[12.5px] leading-snug text-sub">Free preview. Reminders and texts are off until you turn the engine on.</p>
+              : <a href={goLive.walkthroughUrl} target="_blank" rel="noopener noreferrer" className="mb-3 flex h-9 items-center justify-center rounded-full bg-brand/[.09] text-[13px] font-semibold text-brand">Book a walkthrough</a>
           )}
-          <div className="px-1">
-            <p className="truncate text-[13px] font-semibold">{staff.name}</p>
-            <p className="text-[12px] text-faint">{staff.role === "business_staff" ? "Front desk" : staff.role === "agency_admin" ? "Atlas admin" : "Manager"}{clinic.preview ? " · preview, nothing is saved" : clinic.demo ? " · demo, nothing is saved" : ""}</p>
-            {!clinic.demo && <Link href={teamApp ? "/auth/signout?next=/team" : "/auth/signout"} prefetch={false} className="mt-1.5 flex items-center gap-1 text-[12.5px] font-medium text-sub hover:text-ink"><IcOut className="h-3.5 w-3.5" />Sign out</Link>}
+          <p className="truncate text-[13px] font-semibold">{staff.name}</p>
+          <p className="text-[12px] text-sub">{staff.role === "business_staff" ? "Front desk" : staff.role === "agency_admin" ? "Atlas admin" : "Manager"}{clinic.preview ? " · preview, nothing is saved" : clinic.demo ? " · demo, nothing is saved" : ""}</p>
+          <div className="mt-1 flex items-center justify-between text-[12.5px] font-medium text-sub">
+            <a href="https://www.atlas-engine.app/support" target="_blank" rel="noopener noreferrer" className="py-1.5 hover:text-ink">Get support</a>
+            {!clinic.demo && <Link href={teamApp ? "/auth/signout?next=/team" : "/auth/signout"} prefetch={false} className="flex items-center gap-1 py-1.5 hover:text-ink"><IcOut className="h-3.5 w-3.5" />Sign out</Link>}
           </div>
+          <p className="mt-1 text-[11px] text-faint">Powered by Atlas</p>
         </div>
       </aside>
 
@@ -324,7 +325,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
         )}
         {view === "checkin" && <CheckIn api={api} clinic={clinic} selected={selected} onSelect={(m, from) => (m ? open(m, from) : closePatient())} say={say} onChanged={refreshCounts} scanTick={scanTick} />}
         {view === "patients" && <PatientsView api={api} onOpen={open} />}
-        {view === "atlas" && <AtlasView api={api} clinic={clinic} isManager={staff.isManager} contentPool={clinic.contentPool} startOn={rawView === "content" ? "roll" : undefined} imported={!!imported} say={say} onGo={atlasGo} />}
+        {view === "atlas" && <AtlasView api={api} clinic={clinic} isManager={staff.isManager} contentPool={clinic.contentPool} startOn={rawView === "content" ? "roll" : undefined} imported={!!imported} preview={!!clinic.preview} say={say} onGo={atlasGo} />}
         {view === "due" && <Due api={api} clinic={clinic} onOpen={open} onAtlas={() => setView("atlas")} />}
         {view === "orders" && <Orders api={api} say={say} onChanged={refreshCounts} rate={clinic.pointsPerDollar} />}
         {view === "activity" && <Activity api={api} />}

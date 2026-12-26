@@ -10,7 +10,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DeskApi, DeskOffer } from "@/lib/desk-api";
 import { demoPoolApi, livePoolApi } from "@/lib/content-pool";
 import { buildContent, buildOffers, buildWho, contentLine, offerLine, offerTitle, PERKS, smsHref, type AtlasClinic, type AtlasData, type ContentIdea, type OfferIdea, type WhoRow } from "@/lib/atlas";
+import { DEFAULT_BRAND, LOOKS, PILLARS, STAGES, stageFrom, TONES, type Brand } from "@/lib/atlas-brand";
+import { loadBrand } from "@/lib/brand-api";
 import { IcCheck, IcClose, IcFilm, IcNext } from "../icons";
+import { BrandKit } from "../atlas/brand-kit";
 import { AtlasSays } from "../atlas/says";
 import { FORMAT_NOTE, PostMaker } from "../atlas/post-maker";
 import { ContentView } from "./content-view";
@@ -33,23 +36,30 @@ function useHidden(slug: string) {
   return { ids, hide };
 }
 
-export function AtlasView({ api, clinic, isManager, contentPool, startOn, rollTreatments, inTeamApp = false, imported = false, say, onGo }: {
+export function AtlasView({ api, clinic, isManager, contentPool, startOn, rollTreatments, inTeamApp = false, imported = false, preview = false, say, onGo }: {
   api: DeskApi;
-  clinic: AtlasClinic & { id: string; slug: string; primary: string; demo: boolean };
+  clinic: AtlasClinic & { id: string; slug: string; primary: string; demo: boolean; iconUrl?: string | null };
   isManager: boolean; contentPool: boolean;
   /** Open straight on the camera roll (old ?view=content and ?tab=content links). */
   startOn?: "roll";
   rollTreatments?: { id: string; name: string }[]; inTeamApp?: boolean;
   /** A preview desk showing the owner's own patient file: sample numbers stay out of it. */
   imported?: boolean;
+  /** An instant app preview: the brand kit stays in this tab. */
+  preview?: boolean;
   say: (t: string) => void; onGo: (p: AtlasPlace) => void;
 }) {
+  const localKit = clinic.demo || preview;
   const [tab, setTab] = useState<Tab>(startOn === "roll" ? "content" : "who");
   // CP-329: the camera roll lives here, next to the post ideas that use it.
   const [part, setPart] = useState<"ideas" | "roll">(startOn === "roll" && contentPool ? "roll" : "ideas");
   const [data, setData] = useState<AtlasData | null>(null);
   const [offer, setOffer] = useState<DeskOffer | null>(null);
   const [post, setPost] = useState<ContentIdea | null>(null);
+  // CP-330: the brand kit shapes the week's mix, the words and the look.
+  const [brand, setBrand] = useState<Brand>(DEFAULT_BRAND);
+  const [kitOpen, setKitOpen] = useState(false);
+  useEffect(() => { let on = true; loadBrand(clinic.id, localKit).then((b) => { if (on) setBrand(b); }).catch(() => {}); return () => { on = false; }; }, [clinic.id, localKit]);
   const { ids: hidden, hide } = useHidden(clinic.slug);
 
   const load = useCallback(() => {
@@ -62,7 +72,7 @@ export function AtlasView({ api, clinic, isManager, contentPool, startOn, rollTr
   }, [api, isManager, imported]);
   useEffect(() => { setData(null); load(); }, [load]);
 
-  const found = useMemo(() => (data ? { who: buildWho(data, clinic), offers: buildOffers(data, clinic), content: buildContent(data, clinic) } : null), [data, clinic]);
+  const found = useMemo(() => (data ? { who: buildWho(data, clinic), offers: buildOffers(data, clinic), content: buildContent(data, clinic, Date.now(), brand) } : null), [data, clinic, brand]);
   const offerIdeas = (found?.offers.ideas ?? []).filter((i) => !hidden.includes(i.id));
   const posts = (found?.content.ideas ?? []).filter((i) => !hidden.includes(i.id));
   const line = !found ? "" : tab === "who" ? found.who.say
@@ -126,10 +136,16 @@ export function AtlasView({ api, clinic, isManager, contentPool, startOn, rollTr
           </div>
         )}
         {part === "roll" && contentPool ? <ContentView clinicId={clinic.id} demo={clinic.demo} isManager={isManager} treatments={rollTreatments ?? clinic.treatments} say={say} inTeamApp={inTeamApp} /> : (
-        <ul className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+        <>
+        <div className={`${card} flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3`}>
+          <span aria-hidden className="h-8 w-8 shrink-0 rounded-[10px] ring-1 ring-black/5" style={{ background: brand.color ?? clinic.primary }} />
+          <p className="min-w-0 flex-1 text-[13.5px] leading-snug"><b className="font-semibold">Your brand</b> <span className="text-sub">{TONES[brand.tone].label} words, {LOOKS[brand.look].toLowerCase()} look. Mixed for a clinic that&apos;s {STAGES[brand.stage ?? stageFrom(data?.patients ?? null)].toLowerCase()}.</span></p>
+          {isManager && <button type="button" onClick={() => setKitOpen(true)} className={`${pill} bg-page`}>Edit</button>}
+        </div>
+        <ul className="grid gap-3.5 md:grid-cols-2">
           {posts.map((i) => (
             <li key={i.id} className={`${card} flex flex-col p-5`}>
-              <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 rounded-full bg-tint px-2.5 py-1 text-[12px] font-semibold text-brand"><IcFilm className="h-3.5 w-3.5" />{FORMAT_NOTE[i.format]}</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 rounded-full bg-tint px-2.5 py-1 text-[12px] font-semibold text-brand"><IcFilm className="h-3.5 w-3.5" />{FORMAT_NOTE[i.format]}</span><span className="text-[12.5px] text-sub">{i.day} · {PILLARS[i.pillar]}</span></div>
               <h2 className="mt-3 text-[16px] font-semibold leading-snug">{i.title}</h2>
               <p className="mt-1 text-[13.5px] text-sub">{i.why}</p>
               <div className="mt-3 rounded-[12px] bg-page px-3.5 py-2.5"><p className="line-clamp-3 text-[13.5px] leading-snug">{i.captions[0]}</p></div>
@@ -141,14 +157,16 @@ export function AtlasView({ api, clinic, isManager, contentPool, startOn, rollTr
             </li>
           ))}
         </ul>
+        </>
         )}
         </>
       )}
     </div>
 
       {offer && <OfferModal api={api} init={offer} onClose={() => setOffer(null)} onSaved={(msg) => { setOffer(null); say(msg); load(); }} />}
+      {kitOpen && <BrandKit clinic={clinic} local={localKit} brand={brand} guess={stageFrom(data?.patients ?? null)} onClose={() => setKitOpen(false)} onSaved={(b) => { setBrand(b); setKitOpen(false); say("Brand saved"); }} />}
       {post && (
-        <PostMaker idea={post} clinic={clinic} pool={contentPool} canAskTeam={contentPool && isManager} say={say} onClose={() => setPost(null)}
+        <PostMaker idea={post} clinic={clinic} brand={brand} pool={contentPool} canAskTeam={contentPool && isManager} say={say} onClose={() => setPost(null)}
           onAskTeam={async () => { await (clinic.demo ? demoPoolApi() : livePoolApi(clinic.id)).addRequest(post.request); }} />
       )}
     </>
