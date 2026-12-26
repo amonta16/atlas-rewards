@@ -26,7 +26,7 @@ const contentPoolOn = (slug: string, role: string, demo: boolean) =>
  * functions as the venue app, so everything shows the same numbers.
  * ?view=reports&month=YYYY-MM is where the monthly report email lands.
  */
-const VIEWS = ["checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "insights", "reports", "offers", "marketing", "automations", "billing"] as const;
+const VIEWS = ["atlas", "checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "insights", "reports", "offers", "marketing", "automations", "billing"] as const;
 
 export default async function Desk({ params, searchParams }: { params: { clinic: string }; searchParams: { view?: string; month?: string } }) {
   const clinic = (await getClinic(params.clinic))!;
@@ -68,7 +68,7 @@ export default async function Desk({ params, searchParams }: { params: { clinic:
         skinScan: skinScanOn(clinic),
         contentPool: !clinic.preview && contentPoolOn(clinic.slug, staff.role, demo),
         recall: { enabled: clinic.cfg.recall.enabled, lead_days: clinic.cfg.recall.lead_days, followup_days: clinic.cfg.recall.followup_days },
-        treatments: activeTreatments(clinic).map((t) => ({ id: t.id, name: t.name, recall_weeks: t.recall_weeks ?? null })),
+        treatments: activeTreatments(clinic).map((t) => ({ id: t.id, name: t.name, recall_weeks: t.recall_weeks ?? null, category: t.category ?? null, duration_minutes: t.duration_minutes || null, image_url: t.image_url ?? null })),
         providers: clinic.cfg.providers.filter((p) => p.is_active).map((p) => ({ id: p.id, name: p.name, treatment_ids: p.treatment_ids ?? [] })),
         rewards: clinic.rewards.map((r) => ({ id: r.id, name: r.name, point_cost: r.point_cost, image_url: r.image_url, description: r.description })),
       }}

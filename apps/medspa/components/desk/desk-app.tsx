@@ -7,6 +7,7 @@
  *   Check in       · find a patient by phone / name / code, or scan their QR
  *                    (patient check-in code, reward voucher or gift) → patient panel;
  *                    its second tab is Client profiles, every patient (CP-263)
+ *   Atlas          · the assistant (CP-326): who's due, offers and post ideas, all as drafts
  *   Patients due   · who's due for their next treatment (recall)
  *   Shop summary   · Shop orders to take payment for / hand over
  *   Memberships · App Builder: managers (Skin scans live in App Builder → Skin scan)
@@ -45,6 +46,10 @@ import { SetupHome, type GoLive, type SetupTarget } from "./get-started";
 import { BillingView } from "./billing-view";
 import { SkinScansView } from "./skin-scans-view";
 import { ContentView } from "./content-view";
+import { AtlasView, type AtlasPlace } from "./atlas-view";
+import { AtlasHead } from "../atlas/head";
+import { AtlasSays, useAtlasState } from "../atlas/says";
+import { buildWho, dueNow, dueText, smsHref } from "@/lib/atlas";
 import { EngineLockProvider } from "./engine-lock";
 import { previewEvent } from "@/lib/preview-event";
 import { FirstLoginVideo, ImportCard, loadImported, PatientImport, TurnOnBar, usePreviewProgress, type Imported, type PortalConfig } from "./preview-portal";
@@ -71,8 +76,8 @@ type DeskClinic = {
   /** CP-238: what access this desk has and how the owner goes live (Home → Your access). */
   goLive: GoLive;
 };
-type View = "checkin" | "patients" | "due" | "orders" | "skinscans" | "content" | "activity" | "overview" | "memberships" | "payouts" | "rewards" | "team" | "builder" | "reports" | "offers" | "marketing" | "automations" | "billing";
-const VIEW_IDS: View[] = ["checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "reports", "offers", "marketing", "automations", "billing"];
+type View = "atlas" | "checkin" | "patients" | "due" | "orders" | "skinscans" | "content" | "activity" | "overview" | "memberships" | "payouts" | "rewards" | "team" | "builder" | "reports" | "offers" | "marketing" | "automations" | "billing";
+const VIEW_IDS: View[] = ["atlas", "checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "reports", "offers", "marketing", "automations", "billing"];
 const MANAGER_ONLY: View[] = ["overview", "memberships", "rewards", "team", "builder", "payouts", "reports", "offers", "marketing", "automations", "billing"];
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0 })}`;
@@ -160,12 +165,18 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
 
   const refreshCounts = useCallback(() => {
     Promise.all([api.due().catch(() => []), api.orders().catch(() => []), api.pendingReviews().catch(() => [])]).then(([d, o, r]) => setCounts({
-      due: d.filter((x) => !x.has_upcoming_booking && new Date(x.due_at).getTime() <= Date.now() + 7 * 864e5).length,
+      due: dueNow(d).length,
       orders: o.filter((x) => x.status === "reserved" || x.status === "paid").length,
       reviews: r.length,
     }));
   }, [api]);
   useEffect(() => { refreshCounts(); }, [refreshCounts]);
+
+  // Atlas's face in the sidebar talks for a moment when he finds patients who are due.
+  const atlasNav = useAtlasState(counts.due ? `${counts.due} patients are due and not booked` : "", false);
+  const atlasGo = (p: AtlasPlace) => {
+    if (p.to === "patient") { const d = p.row.due; if (d) open(memberOf(d)); } else if (p.to === "gifts" || p.to === "treatments") openBuilder(p.to); else setView(p.to);
+  };
 
   const open = (m: DeskMember, from?: Element | null) => go({ view: "checkin", patient: m }, from);
   const scanNow = () => { setView("checkin"); setScanTick((n) => n + 1); };
@@ -174,6 +185,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   // CP-238: a short main list (Dermis-style) and a quieter account group under it.
   const NAV: NavItem[] = [
     ...(staff.isManager ? [{ id: "overview" as View, label: "Home", Icon: IcHome }] : []),
+    { id: "atlas", label: "Atlas", Icon: IcSpark },
     { id: "checkin", label: "Check in", Icon: IcQr, badge: counts.reviews },
     { id: "due", label: "Patients due", Icon: IcClock, badge: counts.due },
     { id: "orders", label: "Shop orders", Icon: IcBag, badge: counts.orders },
@@ -201,7 +213,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
     return (
       <button key={id} type="button" data-glide-tab-url={`/${clinic.slug}/desk?view=${id}`} onClick={() => (id === "builder" && view !== "builder" ? openBuilder("gifts") : setView(id))} aria-current={on ? "page" : undefined}
         className={`flex shrink-0 items-center gap-3 rounded-[12px] border px-3.5 transition ${quiet ? "py-2 text-[13.5px]" : "py-2.5 text-[14.5px]"} ${on ? "border-brand/30 bg-white font-semibold text-brand shadow-[0_2px_10px_-6px_rgba(23,27,38,.25)]" : `border-transparent font-medium ${quiet ? "text-sub" : "text-[#3F4450]"} hover:bg-white hover:text-ink`}`}>
-        <Icon className={quiet ? "h-[17px] w-[17px]" : "h-[19px] w-[19px]"} strokeWidth={1.6} />
+        {id === "atlas" ? <AtlasHead size={24} state={atlasNav} className="-mx-[2.5px]" /> : <Icon className={quiet ? "h-[17px] w-[17px]" : "h-[19px] w-[19px]"} strokeWidth={1.6} />}
         <span className="flex-1 whitespace-nowrap text-left">{label}</span>
         {tag && <span className="rounded-full bg-[#F3D48C] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-[#6B4A00]">{tag}</span>}
         {!!badge && <span className={`min-w-[20px] rounded-full px-1.5 py-px text-center text-[11px] font-bold ${on ? "bg-brand text-white" : "bg-[#E9EBED] text-sub"}`}>{badge}</span>}
@@ -314,7 +326,8 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
         )}
         {view === "checkin" && <CheckIn api={api} clinic={clinic} selected={selected} onSelect={(m, from) => (m ? open(m, from) : closePatient())} say={say} onChanged={refreshCounts} scanTick={scanTick} />}
         {view === "patients" && <PatientsView api={api} onOpen={open} />}
-        {view === "due" && <Due api={api} clinic={clinic} onOpen={open} />}
+        {view === "atlas" && <AtlasView api={api} clinic={clinic} isManager={staff.isManager} contentPool={clinic.contentPool} imported={!!imported} say={say} onGo={atlasGo} />}
+        {view === "due" && <Due api={api} clinic={clinic} onOpen={open} onAtlas={() => setView("atlas")} />}
         {view === "content" && clinic.contentPool && <ContentView clinicId={clinic.id} demo={clinic.demo} isManager={staff.isManager} treatments={clinic.treatments} say={say} />}
         {view === "orders" && <Orders api={api} say={say} onChanged={refreshCounts} rate={clinic.pointsPerDollar} />}
         {view === "activity" && <Activity api={api} />}
@@ -697,8 +710,10 @@ function RemoveModal({ balance, onClose, onSave }: { balance: number; onClose: (
 
 /* ───────────────────────── Due · Orders · Activity ───────────────────────── */
 
+const memberOf = (r: DueRow): DeskMember => ({ membership_id: r.membership_id, user_id: r.user_id, full_name: r.full_name, email: r.email, phone: r.phone, points_balance: r.points_balance, tier: r.tier, joined_at: r.joined_at, visit_count: r.visit_count });
+
 let dueCache: { api: DeskApi; rows: DueRow[] } | null = null;
-function Due({ api, clinic, onOpen }: { api: DeskApi; clinic: DeskClinic; onOpen: (m: DeskMember, from?: Element | null) => void }) {
+function Due({ api, clinic, onOpen, onAtlas }: { api: DeskApi; clinic: DeskClinic; onOpen: (m: DeskMember, from?: Element | null) => void; onAtlas: () => void }) {
   // The last list shown, so Back lands on the same row at once (it still refreshes).
   const [rows, setRows] = useState<DueRow[] | null>(() => (dueCache?.api === api ? dueCache.rows : null));
   const [err, setErr] = useState<string | null>(null);
@@ -706,12 +721,21 @@ function Due({ api, clinic, onOpen }: { api: DeskApi; clinic: DeskClinic; onOpen
   if (err) return <p className="rounded-[18px] bg-white px-5 py-4 text-[14.5px] text-red-600">{err}</p>;
   if (!rows) return <div className="h-48 animate-pulse rounded-[24px] bg-white/70" />;
   const sorted = [...rows].sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime());
-  if (!sorted.length) return <Empty text="Nobody is due right now. Patients show up here when a treatment's recall window comes around." />;
+  // CP-326: Atlas reads the list out. Only the due rows are loaded here, so he only speaks about those.
+  const who = buildWho({ due: rows, quiet: null, patients: null, offers: null, gifts: null, weekdays: null }, clinic);
+  const atlas = (
+    <AtlasSays text={who.say} rest={who.due.length ? "idle" : "sleepy"} size={72} className="mb-4">
+      <button type="button" onClick={onAtlas} className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand">{who.due.length ? "See the messages I wrote" : "See what else I found"} <IcNext className="h-3 w-3" strokeWidth={2.4} /></button>
+    </AtlasSays>
+  );
+  if (!sorted.length) return <>{atlas}<Empty text="Nobody is due right now. Patients show up here when a treatment's recall window comes around." /></>;
   return (
+    <>
+    {atlas}
     <ul data-glide-list className="overflow-hidden rounded-[24px] bg-white shadow-[0_10px_30px_-24px_rgba(23,27,38,.45)]">
       {sorted.map((r, i) => {
         const overdue = new Date(r.due_at).getTime() < Date.now();
-        const sms = r.phone ? `sms:${r.phone}?body=${encodeURIComponent(`Hi${(r.full_name ?? "").split(" ")[0] ? ` ${(r.full_name ?? "").split(" ")[0]}` : ""}! It's about time for your next ${r.treatment_name} at ${clinic.name}. Want us to find you a time?`)}` : null;
+        const sms = r.phone ? smsHref(r.phone, dueText(r, clinic.name)) : null;
         return (
           <li key={`${r.membership_id}-${i}`} data-glide-key={`p:${r.membership_id}`} className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-4 last:border-0">
             <span data-glide="avatar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-page text-[14px] font-semibold">{initials(r.full_name)}</span>
@@ -724,13 +748,14 @@ function Due({ api, clinic, onOpen }: { api: DeskApi; clinic: DeskClinic; onOpen
               : <span className={`rounded-full px-3 py-1 text-[12.5px] font-semibold ${overdue ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>{overdue ? `Due since ${day(r.due_at)}` : `Due ${day(r.due_at)}`}</span>}
             <span className="flex gap-2">
               {sms && !r.has_upcoming_booking && <a href={sms} className="h-9 rounded-full bg-tint px-4 text-[13.5px] font-semibold leading-9 text-brand">Text</a>}
-              <button type="button" onClick={(e) => onOpen({ membership_id: r.membership_id, user_id: r.user_id, full_name: r.full_name, email: r.email, phone: r.phone, points_balance: r.points_balance, tier: r.tier, joined_at: r.joined_at, visit_count: r.visit_count }, e.currentTarget.closest("li"))}
+              <button type="button" onClick={(e) => onOpen(memberOf(r), e.currentTarget.closest("li"))}
                 className="h-9 rounded-full bg-ink px-4 text-[13.5px] font-semibold text-white">Open</button>
             </span>
           </li>
         );
       })}
     </ul>
+    </>
   );
 }
 
