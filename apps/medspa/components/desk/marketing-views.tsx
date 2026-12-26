@@ -91,7 +91,8 @@ export function OffersView({ api, say, offersOn, onOpenAutomated }: { api: DeskA
   );
 }
 
-function OfferModal({ api, init, onClose, onSaved }: { api: DeskApi; init: DeskOffer; onClose: () => void; onSaved: (msg: string) => void }) {
+/** Also opened by Atlas with a draft filled in (CP-326). */
+export function OfferModal({ api, init, onClose, onSaved }: { api: DeskApi; init: DeskOffer; onClose: () => void; onSaved: (msg: string) => void }) {
   const [o, setO] = useState(init);
   const [busy, setBusy] = useState<"save" | "photo" | "delete" | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -134,7 +135,7 @@ function OfferModal({ api, init, onClose, onSaved }: { api: DeskApi; init: DeskO
         <input type="date" value={toLocalDay(o.expires_at)} onChange={(e) => set({ expires_at: e.target.value ? new Date(`${e.target.value}T23:59:59`).toISOString() : null })} className="rounded-[10px] bg-white px-2.5 py-2 text-[13.5px] ring-1 ring-line" />
       </label>
       <label className="mt-3 flex items-center justify-between rounded-[16px] bg-page px-4 py-3 text-[14px]">
-        <span><b className="block">Featured</b><span className="text-sub">Shows first. Only one offer can be featured.</span></span>
+        <span><b className="block">Featured</b><span className="text-sub">{init.id ? "Shows first. Only one offer can be featured." : "Shows first, and patients get a notification when you add it."}</span></span>
         <input type="checkbox" checked={o.is_featured} onChange={(e) => set({ is_featured: e.target.checked })} className="h-5 w-5 accent-[rgb(var(--p-rgb))]" />
       </label>
       <label className="mt-3 flex items-center justify-between rounded-[16px] bg-page px-4 py-3 text-[14px]">

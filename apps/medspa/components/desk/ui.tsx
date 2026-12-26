@@ -11,7 +11,7 @@ export function Modal({ title, children, onClose, wide }: { title: string; child
   return (
     <div className="fixed inset-0 z-[60] grid animate-fade place-items-center bg-black/35 px-4" onClick={onClose}>
       <div role="dialog" aria-modal className={`max-h-[calc(100dvh-2rem)] w-full ${wide ? "max-w-[640px]" : "max-w-[420px]"} animate-rise overflow-y-auto rounded-[26px] bg-white p-6 shadow-2xl`} onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between"><h3 className="text-[19px] font-semibold">{title}</h3><button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-page"><IcClose className="h-4 w-4" /></button></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><h3 className="text-[19px] font-semibold">{title}</h3><button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-page"><IcClose className="h-4 w-4" /></button></div>
         {children}
       </div>
     </div>
