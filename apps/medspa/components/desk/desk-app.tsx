@@ -33,7 +33,7 @@ import { useSearchParams } from "next/navigation";
 import { glidePanel, glidePush, tabDir } from "../glide";
 import { demoDeskApi, liveDeskApi, type ActivityRow, type DeskApi, type DeskGift, type DeskMember, type DeskVoucher, type DueRow, type LookupResult, type OrderRow, type PatientDetail, type Provider, type Treatment } from "@/lib/desk-api";
 import { formatPhone } from "@/lib/format";
-import { IcBag, IcBank, IcBell, IcCard, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcFilm, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
+import { IcBag, IcBank, IcBell, IcCard, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
 import type { Staff } from "@/lib/staff";
 import { Card, Empty, Modal } from "./ui";
 import { RewardsView, TeamView } from "./manager-views";
@@ -45,7 +45,6 @@ import { MonthlyReportView } from "./insights-views";
 import { SetupHome, type GoLive, type SetupTarget } from "./get-started";
 import { BillingView } from "./billing-view";
 import { SkinScansView } from "./skin-scans-view";
-import { ContentView } from "./content-view";
 import { AtlasView, type AtlasPlace } from "./atlas-view";
 import { AtlasHead } from "../atlas/head";
 import { AtlasSays, useAtlasState } from "../atlas/says";
@@ -113,8 +112,9 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   // CP-263: Insights is gone (→ Home); a manager's Skin scans are in App Builder.
   const scansInBuilder = staff.isManager && !!builder;
   const wanted = rawView === "insights" ? "overview"
+    : rawView === "content" ? "atlas" // CP-329: the camera roll is in Atlas → Content
     : rawView === "offers" || rawView === "marketing" || rawView === "automations" || (rawView === "skinscans" && scansInBuilder) ? "builder" : rawView;
-  const view: View = wanted && VIEW_IDS.includes(wanted) && (staff.isManager || !MANAGER_ONLY.includes(wanted)) && (wanted !== "content" || clinic.contentPool) ? wanted : staff.isManager ? "overview" : "checkin";
+  const view: View = wanted && VIEW_IDS.includes(wanted) && (staff.isManager || !MANAGER_ONLY.includes(wanted)) ? wanted : staff.isManager ? "overview" : "checkin";
   // Patients opened this session, so Back / Forward can show their panel again.
   const people = useRef(new Map<string, DeskMember>());
   const patientId = params?.get("patient") ?? null;
@@ -181,7 +181,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   const open = (m: DeskMember, from?: Element | null) => go({ view: "checkin", patient: m }, from);
   const scanNow = () => { setView("checkin"); setScanTick((n) => n + 1); };
   const goSetup = (t: SetupTarget) => (t === "payouts" ? setView("payouts") : openBuilder(t));
-  type NavItem = { id: View; label: string; Icon: typeof IcUser; badge?: number; tag?: string };
+  type NavItem = { id: View; label: string; Icon: typeof IcUser; badge?: number };
   // CP-238: a short main list (Dermis-style) and a quieter account group under it.
   const NAV: NavItem[] = [
     ...(staff.isManager ? [{ id: "overview" as View, label: "Home", Icon: IcHome }] : []),
@@ -191,7 +191,6 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
     { id: "orders", label: "Shop orders", Icon: IcBag, badge: counts.orders },
     ...(scansInBuilder ? [] : [{ id: "skinscans" as View, label: "Skin scans", Icon: IcFaceScan }]),
     // CP-293: under construction, hidden from clients.
-    ...(clinic.contentPool ? [{ id: "content" as View, label: "Content", Icon: IcFilm, tag: "Building" }] : []),
     ...(staff.isManager ? [
       { id: "memberships" as View, label: "Memberships", Icon: IcRefresh },
       ...(builder ? [{ id: "builder" as View, label: "App Builder", Icon: IcSpark }] : []),
@@ -208,14 +207,13 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   const hour = new Date().getHours();
   const greeting = `${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}, ${clinic.name}`;
   const title = view === "overview" ? greeting : view === "rewards" ? "Rewards" : view === "patients" ? "Check in" : view === "reports" ? "Monthly report" : view === "skinscans" ? "Skin scans" : [...NAV, ...ACCOUNT].find((n) => n.id === view)?.label;
-  const navButton = ({ id, label, Icon, badge, tag }: NavItem, quiet = false) => {
+  const navButton = ({ id, label, Icon, badge }: NavItem, quiet = false) => {
     const on = view === id || (id === "builder" && view === "rewards") || (id === "checkin" && view === "patients");
     return (
       <button key={id} type="button" data-glide-tab-url={`/${clinic.slug}/desk?view=${id}`} onClick={() => (id === "builder" && view !== "builder" ? openBuilder("gifts") : setView(id))} aria-current={on ? "page" : undefined}
         className={`flex shrink-0 items-center gap-3 rounded-[12px] border px-3.5 transition ${quiet ? "py-2 text-[13.5px]" : "py-2.5 text-[14.5px]"} ${on ? "border-brand/30 bg-white font-semibold text-brand shadow-[0_2px_10px_-6px_rgba(23,27,38,.25)]" : `border-transparent font-medium ${quiet ? "text-sub" : "text-[#3F4450]"} hover:bg-white hover:text-ink`}`}>
         {id === "atlas" ? <AtlasHead size={24} state={atlasNav} className="-mx-[2.5px]" /> : <Icon className={quiet ? "h-[17px] w-[17px]" : "h-[19px] w-[19px]"} strokeWidth={1.6} />}
         <span className="flex-1 whitespace-nowrap text-left">{label}</span>
-        {tag && <span className="rounded-full bg-[#F3D48C] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-[#6B4A00]">{tag}</span>}
         {!!badge && <span className={`min-w-[20px] rounded-full px-1.5 py-px text-center text-[11px] font-bold ${on ? "bg-brand text-white" : "bg-[#E9EBED] text-sub"}`}>{badge}</span>}
         {on && !badge && <IcNext className="hidden h-3.5 w-3.5 lg:block" strokeWidth={2.2} />}
       </button>
@@ -326,9 +324,8 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
         )}
         {view === "checkin" && <CheckIn api={api} clinic={clinic} selected={selected} onSelect={(m, from) => (m ? open(m, from) : closePatient())} say={say} onChanged={refreshCounts} scanTick={scanTick} />}
         {view === "patients" && <PatientsView api={api} onOpen={open} />}
-        {view === "atlas" && <AtlasView api={api} clinic={clinic} isManager={staff.isManager} contentPool={clinic.contentPool} imported={!!imported} say={say} onGo={atlasGo} />}
+        {view === "atlas" && <AtlasView api={api} clinic={clinic} isManager={staff.isManager} contentPool={clinic.contentPool} startOn={rawView === "content" ? "roll" : undefined} imported={!!imported} say={say} onGo={atlasGo} />}
         {view === "due" && <Due api={api} clinic={clinic} onOpen={open} onAtlas={() => setView("atlas")} />}
-        {view === "content" && clinic.contentPool && <ContentView clinicId={clinic.id} demo={clinic.demo} isManager={staff.isManager} treatments={clinic.treatments} say={say} />}
         {view === "orders" && <Orders api={api} say={say} onChanged={refreshCounts} rate={clinic.pointsPerDollar} />}
         {view === "activity" && <Activity api={api} />}
         {view === "skinscans" && <SkinScansView api={api} enabled={clinic.skinScan} clinicName={clinic.name} slug={clinic.slug} onOpen={open} say={say}
