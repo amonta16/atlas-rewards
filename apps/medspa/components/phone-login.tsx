@@ -24,6 +24,7 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { createClient } from "@atlas/core/supabase/client";
 import { markSignedIn } from "@/lib/push-client";
@@ -57,17 +58,20 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
   const [busy, setBusy] = useState(false);
   /** Google/Apple is open (so the phone button doesn't say "Sending…"). */
   const [picking, setPicking] = useState(false);
+  /** The text is on its way out (the code screen is already open). */
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
-  /** Holds the keyboard open while the code is being sent. A phone only opens its keyboard for a focus
-   *  made during the tap itself; after the network wait, focusing the code box alone would leave the
-   *  keyboard shut, and the "From Messages" code above it would never show. Moving focus from an
-   *  already-focused box keeps it up. */
+  /** Holds the keyboard open while the screen changes: the phone box goes away before the code box
+   *  is there, and moving focus from an already-focused box keeps the keyboard up. */
   const keepRef = useRef<HTMLInputElement>(null);
   /** Which send we're waiting on: a code for an earlier number, or after Back, is ignored. */
   const sendRef = useRef(0);
+  /** The number the last code went to: Back, then Continue with it within the minute reopens the
+   *  code screen (that code still works) instead of being refused a second text. */
+  const sentToRef = useRef("");
   const e164 = `+1${digits}`;
 
   useEffect(() => {
@@ -119,20 +123,35 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
     return () => clearTimeout(t);
   }, [wait]);
 
+  /**
+   * Opens the code screen and puts the cursor in the code box during the tap itself, then sends.
+   * An iPhone offers the texted code above the keyboard only for a code box that is already
+   * selected when the text lands (or is picked within 3 minutes), and a box selected by script
+   * after a network wait doesn't reliably count. (CP-321)
+   */
   async function sendCode() {
-    setBusy(true); setError(null);
+    const resend = step === "code";
+    holdKeyboard();
+    flushSync(() => { setBusy(true); setSending(true); setError(null); setCode(""); setStep("code"); });
+    codeRef.current?.focus();
     // Android app: listening starts before the send, so a fast text isn't missed.
     const send = ++sendRef.current;
     waitForTextedCode().then((v) => { if (v && send === sendRef.current) { setCode(v); verify(v); } });
+    if (!resend && wait > 0 && sentToRef.current === e164) { setBusy(false); setSending(false); return; }
     if (!demo) {
       const { error } = await createClient().auth.signInWithOtp({ phone: e164, options: { channel: "sms" } });
-      if (error) { setBusy(false); setError(friendly(error.message)); phoneRef.current?.focus(); return; }
+      if (send !== sendRef.current) return; // they tapped Back meanwhile
+      if (error) {
+        setBusy(false); setSending(false); setError(friendly(error.message));
+        if (!resend) { setStep("phone"); setTimeout(() => phoneRef.current?.focus(), 50); }
+        return;
+      }
     }
-    setBusy(false); setStep("code"); setCode(""); setWait(RESEND_SECONDS);
-    setTimeout(() => codeRef.current?.focus(), 50);
+    sentToRef.current = e164;
+    setBusy(false); setSending(false); setWait(RESEND_SECONDS);
   }
 
-  /** Same tap as Continue: park the focus so the keyboard stays up through the send. */
+  /** Same tap as Continue: park the focus until the code box exists. */
   function holdKeyboard() {
     try { keepRef.current?.focus({ preventScroll: true }); } catch { /* fine */ }
   }
@@ -221,7 +240,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
   function openEmail() { setIsNew(false); setPassword(""); setError(null); setStep("email"); }
 
   /** Off the code screen, to fix the number. */
-  function backToPhone() { sendRef.current++; setStep("phone"); setError(null); }
+  function backToPhone() { sendRef.current++; setBusy(false); setSending(false); setStep("phone"); setError(null); }
 
   function switchToLogIn() {
     setBusy(false); setIsNew(false); setPassword("");
@@ -237,8 +256,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
 
   return (
     <div className="flex min-h-[100dvh] flex-col px-6" style={{ paddingTop: "calc(2rem + env(safe-area-inset-top, 0px))", paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))" }}>
-      {/* Not readOnly: an iPhone closes the keyboard when focus moves to a read-only box, and the
-          code box (focused after the send, outside the tap) can't reopen it, so no "From Messages". */}
+      {/* Not readOnly: an iPhone closes the keyboard when focus moves to a read-only box. */}
       <input ref={keepRef} aria-hidden tabIndex={-1} inputMode="numeric" autoComplete="off" defaultValue=""
         className="pointer-events-none fixed left-0 top-0 h-px w-px bg-transparent text-[16px] opacity-0" />
       {step === "phone" && (
@@ -246,7 +264,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
           <div className="mt-[max(7vh,3.75rem)] text-center"><Wordmark name={clinicName} logoUrl={logoUrl} size="lg" /></div>
           <p className="mt-7 text-center text-[16px] text-faint">Welcome to {clinicName}</p>
           <h1 className="mt-1.5 text-center text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">Sign up or log in using your phone number</h1>
-          <form className="mt-7" onSubmit={(e) => { e.preventDefault(); if (digits.length === 10 && !busy) { holdKeyboard(); sendCode(); } }}>
+          <form className="mt-7" onSubmit={(e) => { e.preventDefault(); if (digits.length === 10 && !busy) sendCode(); }}>
             <label className="flex h-[62px] items-center gap-3 rounded-[18px] bg-white px-5 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink/80">
               <span className="text-[22px]" aria-hidden>🇺🇸</span>
               <span className="text-[18px]">+1</span>
@@ -257,7 +275,7 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
               />
             </label>
             {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
-            <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy && !picking ? "Sending…" : "Continue"}</button>
+            <button type="submit" disabled={digits.length !== 10 || busy} className="btn-ink mt-4">{busy && !picking ? "One moment…" : "Continue"}</button>
           </form>
           <Terms />
           {/* No Google/Apple here: everyone starts with their number, and those fill in name + email
@@ -301,33 +319,37 @@ export function PhoneLogin({ slug, clinicName, logoUrl, next, demo, textOn, soci
       )}
 
       {step === "code" && (
-        <div className="flex flex-1 flex-col animate-rise">
+        // No fade-in here: the code box has to be fully visible when the tap selects it.
+        <div className="flex flex-1 flex-col">
           <BackButton label="Back to phone number" onClick={backToPhone} />
           <h1 className="mt-[11vh] text-center text-[30px] font-semibold tracking-[-0.02em]">Enter the code we texted you</h1>
-          <p className="mt-2 text-center text-[15.5px] text-faint">We sent it to {e164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1 ($1) $2-$3")}</p>
+          <p className="mt-2 text-center text-[15.5px] text-faint">{sending ? "Texting it to" : "We sent it to"} {e164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "+1 ($1) $2-$3")}</p>
           <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) verify(code); }}>
-            <div className="relative rounded-[18px] bg-white py-5 ring-1 ring-line" onClick={() => codeRef.current?.focus()}>
-              <div className="flex justify-center gap-3">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <span key={i} className={`grid h-9 w-8 place-items-end justify-center border-b-2 pb-1 text-[24px] tabular-nums ${i === code.length ? "border-ink" : "border-line"}`}>{code[i] ?? ""}</span>
-                ))}
-              </div>
-              <input
-                ref={codeRef} id="one-time-code" name="one-time-code" type="text" inputMode="numeric" pattern="[0-9]*"
-                autoComplete="one-time-code" aria-label="Code" value={code}
-                onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setError(null); if (v.length === 6 && !busy) verify(v); }}
-                // Not opacity-0: iPhones skip the "From Messages" code for a box they treat as hidden.
-                // A clear box over the six slots looks the same and still takes the code.
-                className="absolute inset-0 h-full w-full bg-transparent text-[16px] text-transparent caret-transparent outline-none selection:bg-transparent"
-                style={{ WebkitTextFillColor: "transparent" }}
-              />
-            </div>
+            {/* A real, visible text box over six drawn lines. Not a hidden one with the digits drawn
+                on top: iPhones and Androids look for a box the person can see. Each digit sits on its
+                line because every digit is 1ch wide and the spacing fills the rest of the 44px. */}
+            <label className="block rounded-[18px] bg-white py-5 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink/80">
+              <span className="relative mx-auto block h-9 w-[252px] text-[24px]">
+                <span aria-hidden className="absolute inset-0 flex gap-3">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <span key={i} className={`w-8 border-b-2 ${i === code.length ? "border-ink" : "border-line"}`} />
+                  ))}
+                </span>
+                <input
+                  ref={codeRef} id="one-time-code" name="one-time-code" type="text" inputMode="numeric" pattern="[0-9]*"
+                  autoComplete="one-time-code" aria-label="Verification code" value={code}
+                  onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setError(null); if (v.length === 6 && !busy) verify(v); }}
+                  className="absolute left-0 top-0 h-full w-[290px] bg-transparent text-[1em] tabular-nums outline-none"
+                  style={{ letterSpacing: "calc(44px - 1ch)", paddingLeft: "calc(16px - 0.5ch)" }}
+                />
+              </span>
+            </label>
             {code.length < 6 && (
               <button type="button" onClick={pasteCode} disabled={busy} className="mx-auto mt-3 block text-[15px] font-medium text-brand">Paste code</button>
             )}
             {demo && <p className="mt-3 text-center text-[13px] text-faint">Demo clinic: any 6 digits work.</p>}
             {error && <p className="mt-3 text-center text-[14px] text-red-600">{error}</p>}
-            <button type="submit" disabled={code.length !== 6 || busy} className="btn-ink mt-4">{busy ? "Checking…" : "Continue"}</button>
+            <button type="submit" disabled={code.length !== 6 || busy} className="btn-ink mt-4">{sending ? "Sending the text…" : busy ? "Checking…" : "Continue"}</button>
           </form>
           <Terms />
           <div className="mt-10 flex items-center justify-between">
