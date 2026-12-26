@@ -5,12 +5,13 @@
  *
  *   buildWho      who's due and not booked, then who has gone quiet → a text the staff member sends
  *   buildOffers   gaps in the clinic's offers → a draft in the normal offer editor
- *   buildContent  three post ideas a week → caption, shot list and a picture to approve
+ *   buildContent  the week's four posts, mixed for the clinic's stage → caption, shot list and a picture to approve
  *
  * He only drafts. Sending, saving and posting are always a person's tap.
  */
 import type { DeskOffer, DueRow, GiftOffer, InactivePatient } from "./desk-types";
 import { canPromote, claimIn } from "./atlas-claims";
+import { avoided, DEFAULT_BRAND, pillarsFor, POST_DAYS, stageFrom, type Brand, type Pillar } from "./atlas-brand";
 
 const DAY = 864e5;
 
@@ -190,6 +191,8 @@ export function buildOffers(d: AtlasData, c: AtlasClinic, now = Date.now()): { i
 /** The same shape as content-pool's NewRequest: "Ask the team for these shots" sends it as is. */
 export type ContentRequest = { title: string; detail: string | null; kind: "photo" | "video" | "any"; wanted: number; treatment_id: string | null; due_on: string | null };
 export type ContentIdea = {
+  /** What the post is for, and the day Atlas suggests (CP-330). */
+  pillar: Pillar; day: string;
   id: string; format: "Reel" | "Photo" | "Story"; title: string; why: string;
   shots: string[]; captions: string[]; headline: string; kicker: string;
   treatment_id: string | null; image_url: string | null; request: ContentRequest;
@@ -200,17 +203,15 @@ export const weekOf = (now: number) => { const d = new Date(now); return Math.fl
 const at = <T,>(list: T[], n: number): T | undefined => (list.length ? list[((n % list.length) + list.length) % list.length] : undefined);
 
 export const contentLine = (n: number) => `Here ${n === 1 ? "is a post idea" : `are ${n} post ideas`} for this week. Open one and I'll make the picture and the caption. You post it.`;
-export function buildContent(d: AtlasData, c: AtlasClinic, now = Date.now()): { ideas: ContentIdea[]; say: string } {
-  const week = weekOf(now), ideas: ContentIdea[] = [];
-  const add = (i: Omit<ContentIdea, "request"> & { shotTitle: string }) => {
-    const { shotTitle, ...idea } = i;
-    ideas.push({ ...idea, request: { title: shotTitle.slice(0, 140), detail: idea.shots.join(" ").slice(0, 600), kind: idea.format === "Reel" ? "video" : "any", wanted: idea.shots.length, treatment_id: idea.treatment_id, due_on: null } });
-  };
+type Draft = Omit<ContentIdea, "request" | "pillar" | "day"> & { shotTitle: string };
 
-  const o = c.offersOn ? (d.offers ?? []).filter((x) => live(x, now) && !claimIn(`${x.title} ${x.description ?? ""}`)).sort((a, b) => Number(b.is_featured) - Number(a.is_featured))[0] : undefined;
-  if (o) {
+/** Every post Atlas could suggest this week, by what it's for. Facts come from the clinic's own rows only. */
+function drafts(d: AtlasData, c: AtlasClinic, week: number, now: number): Record<Pillar, Draft[]> {
+  const out: Record<Pillar, Draft[]> = { trust: [], education: [], awareness: [], offers: [], proof: [] };
+  const offers = c.offersOn ? (d.offers ?? []).filter((x) => live(x, now) && !claimIn(`${x.title} ${x.description ?? ""}`)).sort((a, b) => Number(b.is_featured) - Number(a.is_featured)) : [];
+  for (const o of offers.slice(0, 3)) {
     const until = o.expires_at ? ` Ends ${shortDay(new Date(o.expires_at))}.` : "";
-    add({
+    out.offers.push({
       id: `offer-${o.id}-${week}`, format: "Story", title: `Tell people about "${o.title}"`, why: "This offer is live in your app now.", kicker: "In our app", headline: o.title,
       shots: ["Your front desk or sign, 3 seconds.", "A phone showing the offer in your app."], shotTitle: "Front desk and the offer on a phone",
       captions: [
@@ -226,7 +227,7 @@ export function buildContent(d: AtlasData, c: AtlasClinic, now = Date.now()): { 
   const t = at(menu, week);
   if (t) {
     const mins = t.duration_minutes ? ` Plan for about ${t.duration_minutes} minutes.` : "";
-    add({
+    out.education.push({
       id: `spot-${t.id}-${week}`, format: "Reel", title: `Show a visit for ${t.name}`, why: "From your menu. I pick a different treatment every week.", kicker: "Curious about", headline: t.name,
       shots: ["The room, set up and ready.", "The device or products, close up.", "Gloved hands getting ready. No patient needed."], shotTitle: `${t.name}: the room, the setup, the hands`,
       captions: [
@@ -237,9 +238,22 @@ export function buildContent(d: AtlasData, c: AtlasClinic, now = Date.now()): { 
       treatment_id: t.id, image_url: t.image_url ?? null,
     });
   }
+  const q = at(menu, week + Math.max(1, Math.floor(menu.length / 2)));
+  if (q && q !== t) out.education.push({
+    id: `ask-${q.id}-${week}`, format: "Reel", title: `Answer one question about ${q.name}`, why: "A question patients ask you at the desk makes an easy post.", kicker: "You asked", headline: `Your ${q.name} questions, answered`,
+    shots: ["A provider answering one question to camera, 20 seconds.", "The question written on a card."], shotTitle: `One question about ${q.name}, answered on camera`,
+    captions: [`You asked about ${q.name}, so we answered. What should we cover next?`, `One question we hear a lot about ${q.name}. Got another? Send it over.`],
+    treatment_id: q.id, image_url: q.image_url ?? null,
+  });
+  out.education.push({
+    id: `first-${week}`, format: "Photo", title: "Explain a first visit", why: "New patients often don't know what the first visit is like.", kicker: "First time here?", headline: "Here's how your first visit goes",
+    shots: ["The chair and the consult room, daylight.", "A provider with a notepad, listening."], shotTitle: "The consult room and a provider listening",
+    captions: [`First time at ${c.name}? We start with a conversation: what you'd like, your questions, and what your provider suggests. You decide from there.`, `Your first visit starts with questions, yours and ours. Bring as many as you like.`],
+    treatment_id: null, image_url: null,
+  });
 
   const p = at(c.providers, week);
-  if (p) add({
+  if (p) out.trust.push({
     id: `team-${p.id}-${week}`, format: "Photo", title: `Introduce ${p.name}`, why: "People like to know who they'll meet.", kicker: "Meet", headline: p.name,
     shots: [`${p.name} at work or at the front desk, facing a window.`, "One relaxed photo, phone upright."], shotTitle: `A photo of ${p.name}`,
     captions: [
@@ -248,21 +262,58 @@ export function buildContent(d: AtlasData, c: AtlasClinic, now = Date.now()): { 
     ],
     treatment_id: null, image_url: null,
   });
-
-  const q = at(menu, week + Math.max(1, Math.floor(menu.length / 2)));
-  if (q && q !== t && ideas.length < 3) add({
-    id: `ask-${q.id}-${week}`, format: "Reel", title: `Answer one question about ${q.name}`, why: "A question patients ask you at the desk makes an easy post.", kicker: "You asked", headline: `Your ${q.name} questions, answered`,
-    shots: ["A provider answering one question to camera, 20 seconds.", "The question written on a card."], shotTitle: `One question about ${q.name}, answered on camera`,
-    captions: [`You asked about ${q.name}, so we answered. What should we cover next?`, `One question we hear a lot about ${q.name}. Got another? Send it over.`],
-    treatment_id: q.id, image_url: q.image_url ?? null,
-  });
-
-  if (ideas.length < 3) add({
+  out.trust.push({
     id: `room-${week}`, format: "Reel", title: "A quiet look around before you open", why: "Easy to film, and new patients like to know the place first.", kicker: "Welcome to", headline: c.name,
     shots: ["Lights coming on.", "The front desk, tidy and ready.", "One treatment room, wide shot."], shotTitle: "The clinic before opening",
     captions: [`Good morning from ${c.name}. Come see us this week.`, `A minute of calm before the first appointment. See you soon at ${c.name}.`],
     treatment_id: null, image_url: null,
+  }, {
+    id: `prep-${week}`, format: "Reel", title: "Show how you get a room ready", why: "The careful work patients don't usually see.", kicker: "Behind the scenes", headline: "Getting the room ready for you",
+    shots: ["Fresh linens going on.", "Tools and products laid out.", "The door opening for the next patient, nobody in frame."], shotTitle: "Getting a treatment room ready",
+    captions: [`Before every visit, this happens. See you soon at ${c.name}.`, `The part you don't usually see: getting the room ready for you.`],
+    treatment_id: null, image_url: null,
   });
-  const list = ideas.slice(0, 3);
-  return { ideas: list, say: contentLine(list.length) };
+
+  out.awareness.push({
+    id: `find-${week}`, format: "Photo", title: "Show people where to find you", why: "People nearby should know your door when they see it.", kicker: "Find us", headline: `${c.name} is here`,
+    shots: ["Your sign and front door in daylight.", "The view from the parking spot to the door."], shotTitle: "Your sign, your door and the way in",
+    captions: [`This is our front door. Come say hello at ${c.name}.`, `Looking for ${c.name}? This is the door. Tag a friend who lives nearby.`],
+    treatment_id: null, image_url: null,
+  }, {
+    id: `app-${week}`, format: "Story", title: "Tell people you have an app", why: "Patients can only claim offers and earn points once they've joined.", kicker: "We have an app", headline: "Points, offers and your visits in one place",
+    shots: ["A phone with your app open, held at the front desk."], shotTitle: "Your app open on a phone",
+    captions: [`${c.name} has an app. Join, and you'll find your points and our offers there. Ask us at the front desk.`, `Have you joined our app yet? Ask at the front desk on your next visit and we'll help you set it up.`],
+    treatment_id: null, image_url: null,
+  });
+
+  out.proof.push({
+    id: `words-${week}`, format: "Photo", title: "Share a patient's kind words", why: "Pick a recent review and ask the patient if you may share it. Type their exact words into the picture.", kicker: "Kind words", headline: "Thank you for trusting us",
+    shots: ["A calm corner of your clinic, no people."], shotTitle: "A calm corner of the clinic, for a review post",
+    captions: [`Thank you for the kind words. It means a lot to all of us at ${c.name}.`, `Notes like this make our day. Thank you from everyone at ${c.name}.`],
+    treatment_id: null, image_url: null,
+  });
+  return out;
+}
+
+export function buildContent(d: AtlasData, c: AtlasClinic, now = Date.now(), brand: Brand = DEFAULT_BRAND): { ideas: ContentIdea[]; say: string } {
+  const week = weekOf(now), stage = brand.stage ?? stageFrom(d.patients), all = drafts(d, c, week, now);
+  const used = new Set<string>();
+  // When a kind has nothing left to say (no live offer, no team listed), the next most useful one steps in.
+  const spare: Pillar[] = ["education", "trust", "awareness", "proof"];
+  const ideas = pillarsFor(stage, week).flatMap((want, i): ContentIdea[] => {
+    for (const pillar of [want, ...spare]) {
+      const next = all[pillar].find((x) => !used.has(x.id));
+      if (!next) continue;
+      used.add(next.id);
+      const { shotTitle, ...idea } = next;
+      // The clinic's own "never say" words: use the versions without them.
+      const fine = idea.captions.filter((t) => !avoided(t, brand.avoid));
+      return [{
+        ...idea, captions: fine.length ? fine : idea.captions, pillar, day: POST_DAYS[i],
+        request: { title: shotTitle.slice(0, 140), detail: idea.shots.join(" ").slice(0, 600), kind: idea.format === "Reel" ? "video" : "any", wanted: idea.shots.length, treatment_id: idea.treatment_id, due_on: null },
+      }];
+    }
+    return [];
+  });
+  return { ideas, say: contentLine(ideas.length) };
 }

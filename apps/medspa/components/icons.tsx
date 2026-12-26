@@ -70,3 +70,6 @@ export function IcCategory({ name, ...p }: P & { name: string }) {
   const d = /inject|filler|tox|lip/.test(n) ? SYRINGE : /laser|ipl|light/.test(n) ? LASER : /body|sculpt|contour/.test(n) ? BODY : /face|facial/.test(n) ? FACE : SKIN;
   return base(d, { strokeWidth: 1.25, ...p });
 }
+
+/** CP-330: Atlas's helmet as a menu icon, in the same thin line as the others. The visor is filled so he still reads at 19 px. */
+export const AtlasGlyph = (p: P) => base(<><circle cx="12" cy="12" r="7.9" /><path d="M2.3 10.2v3.6M21.7 10.2v3.6" /><rect x="6.9" y="8.7" width="10.2" height="7" rx="3.5" fill="currentColor" stroke="none" /><path d="M9.1 12.6c.3-.9 1.4-.9 1.7 0M13.2 12.6c.3-.9 1.4-.9 1.7 0" stroke="#6BD6FF" strokeWidth={1.25} /></>, p);
