@@ -2,10 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { optimizedUrl } from "@atlas/core/img";
 import { getClinic, treatmentById } from "@/lib/clinic";
-import { bookingOptions } from "@/lib/medspa";
+import { bookingOptions, cherryLink } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
 import { SubBar } from "@/components/chrome";
 import { ActionButton } from "@/components/action-sheet";
+import { CherryButton, CherryMark } from "@/components/cherry";
 import { TrackView } from "@/components/recently-viewed";
 import { IcCheck, IcClock, IcNext, IcSpark } from "@/components/icons";
 
@@ -14,6 +15,7 @@ export default async function TreatmentDetail({ params }: { params: { clinic: st
   const t = treatmentById(clinic, params.id);
   if (!t) notFound();
   const base = `/${clinic.slug}`;
+  const cherry = cherryLink(clinic.cfg);
   const plans = clinic.plans.filter((p) => p.included.some((i) => i.treatment_id === t.id));
   const results = clinic.cfg.gallery.filter((g) => g.consent && g.treatment_id === t.id && g.before_url && g.after_url).slice(0, 4);
 
@@ -34,13 +36,21 @@ export default async function TreatmentDetail({ params }: { params: { clinic: st
         <p className="mt-3 text-[14.5px] leading-relaxed text-sub">{t.description}</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium">
           <span>{t.category}</span>
-          <span className="inline-flex items-center gap-1"><IcClock className="h-3.5 w-3.5" />{t.duration_minutes} min</span>
+          {t.duration_minutes > 0 && <span className="inline-flex items-center gap-1"><IcClock className="h-3.5 w-3.5" />{t.duration_minutes} min</span>}
         </div>
         <p className="mt-4 flex items-center gap-2.5 text-[15px]">
           <span className="font-semibold">{fromPrice(t)}</span>
           {t.member_price_cents ? <><span className="h-4 w-px bg-line" /><span className="font-semibold text-brand">{priceLabel(t.member_price_cents)} for Members</span></> : null}
         </p>
       </section>
+
+      {cherry && t.category !== "Consult" && (
+        <CherryButton url={cherry} clinic={clinic.name} className="mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[14px] bg-[#F4F5F6] px-4 py-3.5 text-left transition active:scale-[0.99]">
+          <CherryMark />
+          <span className="min-w-0 flex-1 text-[14px] font-semibold leading-tight">Pay for this over time</span>
+          <IcNext className="h-4 w-4 shrink-0 text-faint" strokeWidth={2.2} />
+        </CherryButton>
+      )}
 
       {plans.length > 0 && (
         <section className="mx-4 mt-5 rounded-[14px] bg-[#F4F5F6] p-4">
@@ -89,7 +99,7 @@ export default async function TreatmentDetail({ params }: { params: { clinic: st
 
       <section className="sticky z-20 bg-gradient-to-t from-white via-white to-white/0 px-4 pb-4 pt-6" style={{ bottom: "calc(4.2rem + env(safe-area-inset-bottom, 0px))" }}>
         <ActionButton label="Book now" options={bookingOptions(clinic.cfg.booking, clinic.name, clinic.phone, t)}
-          sheet={{ title: `Book ${t.name}`, body: `${t.duration_minutes} minutes · ${fromPrice(t)}` }} />
+          sheet={{ title: `Book ${t.name}`, body: `${t.duration_minutes > 0 ? `${t.duration_minutes} minutes · ` : ""}${fromPrice(t)}` }} />
       </section>
     </article>
   );

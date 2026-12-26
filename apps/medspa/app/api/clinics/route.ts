@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@atlas/core/supabase/admin";
 import { DEMO_SLUG } from "@/lib/clinic";
+import { matchScore } from "@/lib/clinic-search";
 import { searchShowcases } from "@/lib/showcase";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,8 @@ const DEMO: ClinicHit = { slug: DEMO_SLUG, name: "Glow Aesthetics", logoUrl: nul
 
 /**
  * Find a clinic by name (?q=) or by its join / referral code (?code=).
+ * CP-325: names are matched here, not in SQL, so a misspelling still finds
+ * the clinic ("Dreamscapes" → Dermscapes). See lib/clinic-search.ts.
  * Service role on purpose: it only ever returns public fields of active
  * med spas, never other businesses.
  */
@@ -24,12 +27,13 @@ export async function GET(req: NextRequest) {
   try {
     const admin = createAdminClient();
     let query = admin.from("businesses").select("slug, name, logo_url, contact_info")
-      .eq("layout_preset", "medspa").neq("status", "archived").limit(12);
+      .eq("layout_preset", "medspa").neq("status", "archived").order("name").limit(1000);
     if (code) query = query.ilike("join_code", code);
-    else if (q.length >= 2) query = query.ilike("name", `%${q.replace(/[%_]/g, "")}%`);
-    else return NextResponse.json({ hits: [] });
+    else if (q.length < 2) return NextResponse.json({ hits: [] });
     const { data } = await query;
-    hits = ((data ?? []) as Row[]).map((r) => ({ slug: r.slug, name: r.name, logoUrl: r.logo_url, address: r.contact_info?.address ?? null }));
+    let rows = (data ?? []) as Row[];
+    if (!code) rows = rows.map((r) => ({ r, s: matchScore(q, r.name) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r);
+    hits = rows.slice(0, 12).map((r) => ({ slug: r.slug, name: r.name, logoUrl: r.logo_url, address: r.contact_info?.address ?? null }));
   } catch {
     /* No service key (local dev): only the example clinic is searchable. */
   }

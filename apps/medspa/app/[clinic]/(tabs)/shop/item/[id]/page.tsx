@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { optimizedUrl } from "@atlas/core/img";
 import { getClinic } from "@/lib/clinic";
-import { bookingOptions, SHOP_KIND_LABEL } from "@/lib/medspa";
+import { bookingOptions, cherryLink, SHOP_KIND_LABEL } from "@/lib/medspa";
 import { priceLabel } from "@/lib/plans";
 import { SubBar } from "@/components/chrome";
 import { ActionButton } from "@/components/action-sheet";
 import { BuyPanel } from "@/components/buy-panel";
+import { CherryButton, CherryMark } from "@/components/cherry";
+import { IcNext } from "@/components/icons";
 import { TrackView } from "@/components/recently-viewed";
 import { getPatient } from "@/lib/patient";
 import { shopTakesCards } from "@/lib/payments";
@@ -18,6 +20,7 @@ export default async function ShopItem({ params }: { params: { clinic: string; i
     ? item.amounts.map((a) => priceLabel(a)).join(" · ")
     : priceLabel(item.price_cents);
   const [patient, takesCards] = await Promise.all([getPatient(clinic), shopTakesCards(clinic)]);
+  const cherry = item.kind === "package" ? cherryLink(clinic.cfg) : null;
   const forSale = item.kind === "gift_card" ? item.amounts.length > 0 : (item.price_cents ?? 0) > 0;
   const options = bookingOptions({ ...clinic.cfg.booking, message: `Hi {practice}! I'd like to buy ${item.name}.` }, clinic.name, clinic.phone, null);
 
@@ -41,6 +44,13 @@ export default async function ShopItem({ params }: { params: { clinic: string; i
         </p>
         {item.sessions && <p className="mt-1 text-[13.5px] text-sub">{item.sessions} sessions</p>}
       </section>
+      {cherry && (
+        <CherryButton url={cherry} clinic={clinic.name} className="mx-4 mb-3 flex w-[calc(100%-2rem)] items-center gap-3 rounded-[14px] bg-[#F4F5F6] px-4 py-3.5 text-left transition active:scale-[0.99]">
+          <CherryMark />
+          <span className="min-w-0 flex-1 text-[14px] font-semibold leading-tight">Pay for this over time</span>
+          <IcNext className="h-4 w-4 shrink-0 text-faint" strokeWidth={2.2} />
+        </CherryButton>
+      )}
       {forSale ? (
         <BuyPanel slug={clinic.slug} isMember={patient.isMember} takesCards={takesCards} financing={clinic.cfg.shop.financing}
           itemName={item.name} image={item.image_url} pickupNote={item.pickup_note}

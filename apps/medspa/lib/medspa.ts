@@ -27,6 +27,7 @@ export type MedspaTreatment = {
   category: string;
   /** How long results last → when recall fires. null = no recall (consults). */
   recall_weeks: number | null;
+  /** 0 = not known: the app leaves the length out. */
   duration_minutes: number;
   price_cents: number | null;
   /** Shown to members when credits/memberships are on. null = same price. */
@@ -135,7 +136,8 @@ export const DEFAULT_MEDSPA_SHOP: MedspaShop = {
   pay_mode: "stripe",
   intro: "Treatment packages, skincare we use in the room, and gift cards.",
   items: [],
-  financing: { klarna: true, affirm: false },
+  // CP-325: off for new clinics. Many California med spas use Cherry instead (cherry_url below).
+  financing: { klarna: false, affirm: false },
 };
 
 /* ───────────── CP-207 · financing (Klarna, Affirm via Stripe) ───────────── */
@@ -165,6 +167,19 @@ export function financingFor(shop: MedspaShop, totalCents: number | null): Finan
 /** "Klarna or Affirm" / "Klarna" */
 export function financingNames(ms: FinancingMethod[]): string {
   return ms.map((m) => FINANCING_LIMITS[m].label).join(" or ");
+}
+
+/* ───────────── CP-325 · Cherry (patient financing) ───────────── */
+
+/**
+ * The clinic's own Cherry page (pay.withcherry.com/…), or null. Only Cherry's domain over https passes,
+ * so a typo can't send a patient's loan application anywhere else.
+ */
+export function cherryLink(cfg: Pick<MedspaConfig, "cherry_url">): string | null {
+  const url = cleanUrl(cfg.cherry_url);
+  if (!url) return null;
+  const u = new URL(url);
+  return u.protocol === "https:" && !u.username && !u.port && (u.hostname === "withcherry.com" || u.hostname.endsWith(".withcherry.com")) && u.pathname.length > 1 ? u.toString() : null;
 }
 
 /* ───────────── CP-207 · booking (the Dermis model) ───────────── */
@@ -299,6 +314,8 @@ export type MedspaConfig = {
   shop: MedspaShop;
   /** CP-207: how "Book" works (scheduling links, call / text fallback). */
   booking: MedspaBooking;
+  /** CP-325: the clinic's own Cherry application page. Set = the app offers Cherry on Home, the Shop and every treatment. Read it through cherryLink(). */
+  cherry_url?: string;
   /** CP-241: the AI skin scan (Home → Educate yourself). Off for live clinics until the owner turns it on in App Builder. */
   skin_scan?: { enabled: boolean };
   /** CP-214: filled from the example clinic (lib/medspa-example). Example apps
