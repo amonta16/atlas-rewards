@@ -164,7 +164,7 @@ export function OpportunityEditor({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Potential monthly value" error={errors.monthly} hint="What they'd pay per month.">
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-200/40 text-sm">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
               <input className={fieldCls + " pl-6"} value={monthly} inputMode="decimal"
                 onChange={e => setMonthly(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="299" />
             </div>
@@ -204,11 +204,11 @@ export function OpportunityEditor({
 
         {isWon && (
           <div className="rounded-xl px-4 py-3.5"
-            style={{ background: "rgba(52,211,153,0.08)", border: "1px solid rgba(52,211,153,0.3)" }}>
-            <div className="flex items-center gap-2 text-emerald-200 font-bold text-sm">
+            style={{ background: "#ECFDF5", border: "1px solid #A7F3D0" }}>
+            <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm">
               <BadgeDollarSign className="h-4 w-4" /> Won — make it real revenue
             </div>
-            <p className="text-[12px] text-emerald-100/70 mt-1">
+            <p className="text-[12px] text-emerald-700 mt-1">
               A won deal only counts toward <b>Live MRR</b> after its subscription is
               logged{opp?.est_monthly_cents ? ` (deal was ${dollars(opp.est_monthly_cents)}/mo)` : ""}.
               Create the business app if it doesn't exist yet, then log the plan.

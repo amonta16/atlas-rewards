@@ -81,10 +81,10 @@ export function LeadsTab({ data, openId, setOpenId }: { data: OutreachData; open
 }
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" onClick={onClick} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-sky-600 bg-sky-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{children}</button>;
+  return <button type="button" onClick={onClick} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-ocean bg-ocean text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{children}</button>;
 }
 
-const MSG_TINT: Record<string, string> = { draft: "text-sky-700", approved: "text-indigo-700", sending: "text-indigo-700", sent: "text-emerald-700", failed: "text-rose-700", cancelled: "text-slate-400", skipped: "text-slate-400" };
+const MSG_TINT: Record<string, string> = { draft: "text-ocean-hover", approved: "text-ocean-hover", sending: "text-ocean-hover", sent: "text-emerald-700", failed: "text-rose-700", cancelled: "text-slate-400", skipped: "text-slate-400" };
 const MSG_LABEL: Record<string, string> = { draft: "In review", approved: "Queued", sending: "Sending", sent: "Sent", failed: "Failed", cancelled: "Cancelled", skipped: "Skipped" };
 
 function LeadDrawer({ lead, data, onClose }: { lead: Lead; data: OutreachData; onClose: () => void }) {
@@ -122,14 +122,14 @@ function LeadDrawer({ lead, data, onClose }: { lead: Lead; data: OutreachData; o
           <section className="space-y-1 text-slate-600">
             {lead.address && <p>{lead.address}</p>}
             <p className="flex flex-wrap gap-x-4">
-              {lead.website && <a className="inline-flex items-center gap-1 text-sky-700 hover:underline" href={lead.website} target="_blank" rel="noreferrer">{lead.domain ?? "website"} <ExternalLink className="h-3 w-3" /></a>}
-              {lead.phone && <a className="inline-flex items-center gap-1 text-sky-700 hover:underline" href={`tel:${lead.phone}`}><Phone className="h-3 w-3" />{lead.phone}</a>}
-              {lead.instagram && <a className="inline-flex items-center gap-1 text-sky-700 hover:underline" href={instagramUrl(lead.instagram)} target="_blank" rel="noreferrer"><MessageCircle className="h-3 w-3" />@{lead.instagram}</a>}
+              {lead.website && <a className="inline-flex items-center gap-1 text-ocean-hover hover:underline" href={lead.website} target="_blank" rel="noreferrer">{lead.domain ?? "website"} <ExternalLink className="h-3 w-3" /></a>}
+              {lead.phone && <a className="inline-flex items-center gap-1 text-ocean-hover hover:underline" href={`tel:${lead.phone}`}><Phone className="h-3 w-3" />{lead.phone}</a>}
+              {lead.instagram && <a className="inline-flex items-center gap-1 text-ocean-hover hover:underline" href={instagramUrl(lead.instagram)} target="_blank" rel="noreferrer"><MessageCircle className="h-3 w-3" />@{lead.instagram}</a>}
               {lead.rating != null && <span>★ {lead.rating} ({lead.reviews ?? 0})</span>}
             </p>
             {lead.fit && lead.fit_reason && <p><span className="font-medium text-slate-700">{FIT_LABEL[lead.fit]}:</span> {lead.fit_reason}</p>}
             {lead.error && <p className="text-amber-800">{lead.error}</p>}
-            {calls.length > 0 && <p className="text-sky-800">Call due on the To-do list (step {calls[0].step}).</p>}
+            {calls.length > 0 && <p className="text-ocean-deep">Call due on the To-do list (step {calls[0].step}).</p>}
           </section>
 
           <section className="grid gap-3 sm:grid-cols-2">

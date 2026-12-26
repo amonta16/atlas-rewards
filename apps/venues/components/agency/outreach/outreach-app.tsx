@@ -91,9 +91,9 @@ export function OutreachApp({ data }: { data: OutreachData }) {
       <nav className="mt-5 flex gap-1 overflow-x-auto border-b border-slate-200" aria-label="Outreach sections">
         {tabs.map((t) => (
           <button key={t.id} type="button" onClick={() => setTab(t.id)}
-            className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium ${tab === t.id ? "border-sky-600 text-sky-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+            className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium ${tab === t.id ? "border-ocean text-ocean-hover" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
             <t.icon className="h-4 w-4" /> {t.label}
-            {!!t.count && <span className={`rounded-full px-1.5 text-xs ${t.id === "review" || t.id === "inbox" || t.id === "todo" ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-600"}`}>{t.count}</span>}
+            {!!t.count && <span className={`rounded-full px-1.5 text-xs ${t.id === "review" || t.id === "inbox" || t.id === "todo" ? "bg-ocean text-white" : "bg-slate-100 text-slate-600"}`}>{t.count}</span>}
           </button>
         ))}
       </nav>

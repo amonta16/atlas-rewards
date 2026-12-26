@@ -147,7 +147,7 @@ function SubsManager({ businesses, onClose, onChanged }: {
       onClose={onClose}>
       <div className="space-y-4">
         {subs === null ? (
-          <div className="flex items-center gap-2 text-sky-200/60 py-6"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
+          <div className="flex items-center gap-2 text-slate-600 py-6"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>
         ) : subs.length === 0 ? (
           <EmptyState title="No subscriptions logged yet"
             hint="Add the first paying client below — Live MRR builds from these records." />
@@ -157,15 +157,15 @@ function SubsManager({ businesses, onClose, onChanged }: {
               const meta = STATUSES.find(x => x.key === s.status) ?? STATUSES[0];
               const draft = draftAmounts[s.id];
               return (
-                <div key={s.id} className="rounded-xl px-3 py-2.5 flex flex-wrap items-center gap-2 bg-white/[0.03] border border-white/8">
+                <div key={s.id} className="rounded-xl px-3 py-2.5 flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200">
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-white truncate">
+                    <div className="text-sm font-semibold text-slate-900 truncate">
                       {bizName.get(s.business_id) ?? "Unknown business"}
                     </div>
-                    <div className="text-[11px] text-sky-200/45">{s.plan_name} · since {s.started_at.slice(0, 10)}</div>
+                    <div className="text-[11px] text-slate-500">{s.plan_name} · since {s.started_at.slice(0, 10)}</div>
                   </div>
                   <div className="relative w-28">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sky-200/40 text-xs">$</span>
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
                     <input
                       className={fieldCls + " !h-8 pl-5 text-[12px] text-right tabular-nums"}
                       value={draft ?? (s.monthly_cents / 100).toString()}
@@ -177,7 +177,7 @@ function SubsManager({ businesses, onClose, onChanged }: {
                   </div>
                   {draft != null && draft !== (s.monthly_cents / 100).toString() && (
                     <button onClick={() => saveAmount(s)} aria-label="Save amount"
-                      className="h-8 w-8 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 flex items-center justify-center text-emerald-300">
+                      className="h-8 w-8 rounded-md bg-emerald-50 hover:bg-emerald-100 flex items-center justify-center text-emerald-700">
                       {busyId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-4 w-4" />}
                     </button>
                   )}
@@ -191,7 +191,7 @@ function SubsManager({ businesses, onClose, onChanged }: {
                   </select>
                   <Chip tone={meta.tone}>{meta.label}</Chip>
                   <button onClick={() => setDeleting(s)} aria-label="Delete subscription record" title="Delete record (prefer Canceled to keep history)"
-                    className="h-8 w-8 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                    className="h-8 w-8 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -201,8 +201,8 @@ function SubsManager({ businesses, onClose, onChanged }: {
         )}
 
         {/* Add a plan */}
-        <div className="rounded-xl p-3 space-y-2.5" style={{ background: "rgba(56,189,248,0.06)", border: "1px solid rgba(56,189,248,0.18)" }}>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-sky-200/60">Add a client plan</div>
+        <div className="rounded-xl p-3 space-y-2.5" style={{ background: "#F6F9FD", border: "1px solid rgba(11,27,43,0.10)" }}>
+          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-600">Add a client plan</div>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <Field label="Business" required>
               <select className={selectCls + " !h-9 text-[12px]"} value={newBiz} onChange={e => setNewBiz(e.target.value)}>

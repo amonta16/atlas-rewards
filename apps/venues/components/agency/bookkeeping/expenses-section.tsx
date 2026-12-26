@@ -163,7 +163,7 @@ export function ExpensesSection({
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full min-w-[920px] text-sm border-separate border-spacing-0">
             <thead>
-              <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-sky-200/40">
+              <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-slate-500">
                 <th className="pb-2 pr-3">Date</th>
                 <th className="pb-2 pr-3">Vendor</th>
                 <th className="pb-2 pr-3">Category</th>
@@ -181,33 +181,33 @@ export function ExpensesSection({
                 const isSplit = splitTxnIds.has(t.id);
                 return (
                   <tr key={t.id} className="align-middle">
-                    <td className="py-2.5 pr-3 border-t border-white/6 text-[12px] text-sky-100/70 tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 pr-3 border-t border-slate-200 text-[12px] text-slate-600 tabular-nums whitespace-nowrap">
                       {dateLabel(t.paid_date ?? t.txn_date)}
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6">
+                    <td className="py-2.5 pr-3 border-t border-slate-200">
                       <button onClick={() => setEditor({ txn: t })} className="text-left">
-                        <span className={"font-semibold " + (t.archived ? "text-sky-200/40" : "text-white hover:text-sky-300")}>{t.vendor}</span>
-                        <span className="block text-[11px] text-sky-200/45 truncate max-w-[220px]">
+                        <span className={"font-semibold " + (t.archived ? "text-slate-500" : "text-slate-900 hover:text-ocean")}>{t.vendor}</span>
+                        <span className="block text-[11px] text-slate-500 truncate max-w-[220px]">
                           {t.bill_id ? "recurring · " : ""}{t.description ?? t.purpose ?? "—"}
                         </span>
                       </button>
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6">
+                    <td className="py-2.5 pr-3 border-t border-slate-200">
                       <span className="inline-flex items-center gap-1.5">
-                        {cat ? <Chip tone={cat.is_hosting ? "sky" : "slate"}>{cat.name}</Chip> : <span className="text-sky-200/25 text-[12px]">—</span>}
-                        {isSplit && <span title="Split across categories"><SplitSquareHorizontal className="h-3.5 w-3.5 text-violet-300" /></span>}
+                        {cat ? <Chip tone={cat.is_hosting ? "sky" : "slate"}>{cat.name}</Chip> : <span className="text-slate-500 text-[12px]">—</span>}
+                        {isSplit && <span title="Split across categories"><SplitSquareHorizontal className="h-3.5 w-3.5 text-ocean-deep" /></span>}
                       </span>
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6 text-right font-bold text-white tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 pr-3 border-t border-slate-200 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
                       {dollars(t.amount_cents)}
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6">
+                    <td className="py-2.5 pr-3 border-t border-slate-200">
                       {t.status === "paid" && <Chip tone="emerald">Paid</Chip>}
                       {t.status === "scheduled" && <Chip tone="amber">Scheduled</Chip>}
                       {t.status === "cancelled" && <Chip tone="slate">Cancelled</Chip>}
                       {t.archived && <Chip tone="slate" className="ml-1">Archived</Chip>}
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6">
+                    <td className="py-2.5 pr-3 border-t border-slate-200">
                       <select
                         className={selectCls + " !h-7 !w-auto text-[11px]"}
                         value={t.tax_review_status}
@@ -218,20 +218,20 @@ export function ExpensesSection({
                         {TAX_REVIEW_STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
                       </select>
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6"><ReceiptChip doc={doc} /></td>
-                    <td className="py-2.5 border-t border-white/6">
+                    <td className="py-2.5 pr-3 border-t border-slate-200"><ReceiptChip doc={doc} /></td>
+                    <td className="py-2.5 border-t border-slate-200">
                       <div className="flex items-center justify-end gap-1">
                         <button onClick={() => setEditor({ txn: t })} aria-label={`Edit ${t.vendor}`}
-                          className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                          className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button onClick={() => toggleArchive(t)} aria-label={t.archived ? "Restore" : "Archive"}
                           title={t.archived ? "Restore" : "Archive (keep for records)"}
-                          className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                          className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                           {t.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
                         </button>
                         <button onClick={() => setDeleting(t)} aria-label={`Delete ${t.vendor}`} title="Delete permanently"
-                          className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                          className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
@@ -410,7 +410,7 @@ function ExpenseEditor({
           </Field>
           <Field label="Amount" required error={errors.amount}>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-200/40 text-sm">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
               <input className={fieldCls + " pl-6"} value={amount} inputMode="decimal"
                 onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="84.12" />
             </div>
@@ -471,9 +471,9 @@ function ExpenseEditor({
         </Field>
 
         {/* Splits */}
-        <div className="rounded-xl p-3" style={{ background: "rgba(167,139,250,0.06)", border: "1px solid rgba(167,139,250,0.22)" }}>
-          <label className="flex items-center gap-2 text-[12px] font-bold text-violet-200 cursor-pointer">
-            <input type="checkbox" checked={splitOn} onChange={e => setSplitOn(e.target.checked)} className="accent-violet-400" />
+        <div className="rounded-xl p-3" style={{ background: "#F6F9FD", border: "1px solid rgba(11,27,43,0.10)" }}>
+          <label className="flex items-center gap-2 text-[12px] font-bold text-ocean-deep cursor-pointer">
+            <input type="checkbox" checked={splitOn} onChange={e => setSplitOn(e.target.checked)} className="accent-ocean" />
             <SplitSquareHorizontal className="h-3.5 w-3.5" /> Split across categories
           </label>
           {splitOn && (
@@ -487,7 +487,7 @@ function ExpenseEditor({
                     {categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                   <div className="relative w-28">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sky-200/40 text-xs">$</span>
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">$</span>
                     <input className={fieldCls + " !h-8 pl-5 text-[12px] text-right"} value={d.amount} inputMode="decimal"
                       aria-label={`Split ${i + 1} amount`}
                       onChange={e => setSplitDrafts(ds => ds.map((x, xi) => xi === i ? { ...x, amount: e.target.value.replace(/[^0-9.]/g, "") } : x))} />
@@ -497,7 +497,7 @@ function ExpenseEditor({
                     onChange={e => setSplitDrafts(ds => ds.map((x, xi) => xi === i ? { ...x, note: e.target.value } : x))} />
                   {splitDrafts.length > 2 && (
                     <button onClick={() => setSplitDrafts(ds => ds.filter((_, xi) => xi !== i))} aria-label="Remove split"
-                      className="h-8 w-8 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                      className="h-8 w-8 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   )}
@@ -508,11 +508,11 @@ function ExpenseEditor({
                   onClick={() => setSplitDrafts(ds => [...ds, { category_id: "", amount: "", note: "" }])}>
                   <Plus className="h-3.5 w-3.5" /> Add split
                 </HqButton>
-                <span className={"text-[12px] font-bold tabular-nums " + (splitOk ? "text-emerald-300" : "text-amber-300")}>
+                <span className={"text-[12px] font-bold tabular-nums " + (splitOk ? "text-emerald-700" : "text-amber-800")}>
                   ${centsToDecimal(splitSum)} of ${centsToDecimal(totalCents)}
                 </span>
               </div>
-              {errors.splits && <p className="text-[11px] text-amber-300">{errors.splits}</p>}
+              {errors.splits && <p className="text-[11px] text-amber-800">{errors.splits}</p>}
             </div>
           )}
         </div>

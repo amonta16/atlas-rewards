@@ -6,10 +6,10 @@ import { useState } from "react";
 import { FIT_LABEL, FIT_TINT, STATUS_LABEL, STATUS_TINT, type Fit, type LeadStatus } from "@/lib/outreach/shared";
 
 export const card = "rounded-xl border border-slate-200 bg-white";
-export const inputBase = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200";
+export const inputBase = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/25";
 export const input = `${inputBase} w-full`;
 export const btn = "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed";
-export const btnPrimary = `${btn} bg-sky-600 text-white hover:bg-sky-700`;
+export const btnPrimary = `${btn} bg-ocean text-white hover:bg-ocean-hover`;
 export const btnGhost = `${btn} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
 export const btnDanger = `${btn} border border-rose-200 bg-white text-rose-700 hover:bg-rose-50`;
 

@@ -101,9 +101,9 @@ export function RevenueChart({
 
   if (!hasData) {
     return (
-      <div className="rounded-xl border border-dashed border-white/12 bg-white/[0.02] px-4 py-10 text-center">
-        <div className="text-sm font-semibold text-white">Not enough history yet</div>
-        <div className="text-[12px] text-sky-200/50 mt-1 max-w-md mx-auto">
+      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
+        <div className="text-sm font-semibold text-slate-900">Not enough history yet</div>
+        <div className="text-[12px] text-slate-500 mt-1 max-w-md mx-auto">
           The chart draws only real recorded values. Live MRR builds from your
           subscription records; pipeline history starts recording from today
           forward — check back after a few days of activity.
@@ -119,7 +119,7 @@ export function RevenueChart({
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-3 mb-2">
         {series.map(s => (
-          <span key={s.key} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-sky-100/80">
+          <span key={s.key} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-600">
             <span className="inline-block h-0.5 w-5 rounded-full" style={{
               background: s.color,
               ...(s.dashed ? { backgroundImage: `repeating-linear-gradient(90deg, ${s.color} 0 4px, transparent 4px 7px)`, backgroundColor: "transparent" } : {}),
@@ -141,9 +141,9 @@ export function RevenueChart({
         {ticks.map(t => (
           <g key={t}>
             <line x1={PAD_L} x2={w - PAD_R} y1={y(t)} y2={y(t)}
-              stroke="rgba(148,197,255,0.10)" strokeWidth="1" />
+              stroke="rgba(11,27,43,0.08)" strokeWidth="1" />
             <text x={PAD_L - 6} y={y(t) + 3} textAnchor="end"
-              fontSize="10" fill="rgba(186,230,253,0.45)">
+              fontSize="10" fill="#5B6878">
               {formatValue(t)}
             </text>
           </g>
@@ -154,7 +154,7 @@ export function RevenueChart({
           .filter((v, i, a) => a.indexOf(v) === i)
           .map(i => (
             <text key={i} x={x(i)} y={h - 8} textAnchor="middle"
-              fontSize="10" fill="rgba(186,230,253,0.45)">
+              fontSize="10" fill="#5B6878">
               {shortDate(dates[i])}
             </text>
           ))}
@@ -163,20 +163,19 @@ export function RevenueChart({
         {series.map((s, si) => paths[si] && (
           <path key={s.key} d={paths[si]} fill="none" stroke={s.color} strokeWidth="2"
             strokeLinejoin="round" strokeLinecap="round"
-            strokeDasharray={s.dashed ? "5 4" : undefined}
-            style={{ filter: `drop-shadow(0 0 5px ${s.color}55)` }} />
+            strokeDasharray={s.dashed ? "5 4" : undefined} />
         ))}
 
         {/* Hover crosshair + dots */}
         {hoverIdx != null && (
           <g>
             <line x1={x(hoverIdx)} x2={x(hoverIdx)} y1={PAD_T} y2={h - PAD_B}
-              stroke="rgba(186,230,253,0.35)" strokeWidth="1" strokeDasharray="3 3" />
+              stroke="rgba(11,27,43,0.3)" strokeWidth="1" strokeDasharray="3 3" />
             {series.map((s, si) => {
               const v = maps[si].get(dates[hoverIdx]);
               return v == null ? null : (
                 <circle key={s.key} cx={x(hoverIdx)} cy={y(v)} r="3.5"
-                  fill={s.color} stroke="#04132a" strokeWidth="1.5" />
+                  fill={s.color} stroke="#ffffff" strokeWidth="1.5" />
               );
             })}
           </g>
@@ -189,19 +188,19 @@ export function RevenueChart({
           className="pointer-events-none absolute top-2 rounded-lg px-3 py-2 text-[12px] z-10"
           style={{
             left: `calc(${((x(hoverIdx) / w) * 100).toFixed(2)}% ${x(hoverIdx) > w * 0.6 ? "- 160px" : "+ 10px"})`,
-            background: "rgba(4,19,42,0.95)",
-            border: "1px solid rgba(56,189,248,0.3)",
-            boxShadow: "0 8px 24px -8px rgba(0,0,0,0.8)",
+            background: "#ffffff",
+            border: "1px solid rgba(11,27,43,0.10)",
+            boxShadow: "0 12px 28px -12px rgba(6,49,143,0.35)",
           }}
         >
-          <div className="font-bold text-white mb-1">{shortDate(hover)}</div>
+          <div className="font-bold text-slate-900 mb-1">{shortDate(hover)}</div>
           {series.map((s, si) => {
             const v = maps[si].get(hover);
             return (
-              <div key={s.key} className="flex items-center gap-2 text-sky-100/80 tabular-nums">
+              <div key={s.key} className="flex items-center gap-2 text-slate-600 tabular-nums">
                 <span className="h-2 w-2 rounded-full shrink-0" style={{ background: s.color }} />
                 <span className="flex-1 pr-3">{s.label}</span>
-                <span className="font-semibold text-white">{v != null ? formatValue(v) : "not recorded"}</span>
+                <span className="font-semibold text-slate-900">{v != null ? formatValue(v) : "not recorded"}</span>
               </div>
             );
           })}

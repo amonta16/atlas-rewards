@@ -69,16 +69,12 @@ export function HeadquartersClient({
     <div className="min-h-screen" style={{ background: HQ.canvas }}>
       {/* Header */}
       <header className="relative px-4 sm:px-8 pt-10 pb-6 overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 right-10 h-64 w-64 rounded-full blur-3xl opacity-25"
-          style={{ background: "#22d3ee" }} />
-        <div className="pointer-events-none absolute -top-10 -left-10 h-48 w-48 rounded-full blur-3xl opacity-20"
-          style={{ background: "#1d6fa5" }} />
         <div className="relative">
-          <div className="text-[11px] uppercase tracking-[0.3em] font-extrabold text-sky-300/70">Atlas Engine · Headquarters</div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-1 drop-shadow">
+          <div className="text-xs font-semibold uppercase tracking-[0.12em] text-ocean">Headquarters</div>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
             Welcome to HQ, {friendlyName}
           </h1>
-          <p className="text-sm text-sky-200/60 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Priorities, sales days, commitments — and how close we are to revenue.
           </p>
         </div>
@@ -190,28 +186,28 @@ function StripCard({ href, icon, label, value, sub, warn, highlight }: {
       className="relative rounded-xl px-3.5 py-3 h-full overflow-hidden transition-transform hover:-translate-y-0.5 focus-visible:outline-none"
       style={{
         background: warn
-          ? "linear-gradient(180deg, rgba(251,191,36,0.10), rgba(255,255,255,0.02))"
-          : "linear-gradient(180deg, rgba(56,189,248,0.08), rgba(255,255,255,0.02))",
+          ? "#FFFBEB"
+          : "#ffffff",
         border: warn
-          ? "1px solid rgba(251,191,36,0.30)"
+          ? "1px solid #FDE68A"
           : highlight
-            ? "1px solid rgba(56,189,248,0.45)"
-            : "1px solid rgba(56,189,248,0.16)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+            ? "1px solid rgba(11,95,214,0.35)"
+            : "1px solid rgba(11,27,43,0.10)",
+        boxShadow: "0 1px 2px rgba(11,27,43,0.04), 0 16px 32px -28px rgba(6,49,143,0.28)",
       }}
     >
       <div className="flex items-center gap-1.5">
-        <span className={warn ? "text-amber-300" : "text-sky-300/80"}>{icon}</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-sky-200/60">{label}</span>
+        <span className={warn ? "text-amber-800" : "text-ocean"}>{icon}</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600">{label}</span>
       </div>
-      <div className="mt-1.5 text-lg font-extrabold text-white tabular-nums leading-tight">{value}</div>
-      {sub && <div className="text-[11px] text-sky-200/50 mt-0.5 truncate">{sub}</div>}
+      <div className="mt-1.5 text-lg font-bold text-slate-900 tabular-nums leading-tight">{value}</div>
+      {sub && <div className="text-[11px] text-slate-500 mt-0.5 truncate">{sub}</div>}
     </div>
   );
 
   return href.startsWith("#") ? (
-    <a href={href} className="block focus-visible:ring-2 focus-visible:ring-sky-400/50 rounded-xl" aria-label={label}>{inner}</a>
+    <a href={href} className="block focus-visible:ring-2 focus-visible:ring-ocean/40 rounded-xl" aria-label={label}>{inner}</a>
   ) : (
-    <Link href={href} className="block focus-visible:ring-2 focus-visible:ring-sky-400/50 rounded-xl" aria-label={label}>{inner}</Link>
+    <Link href={href} className="block focus-visible:ring-2 focus-visible:ring-ocean/40 rounded-xl" aria-label={label}>{inner}</Link>
   );
 }

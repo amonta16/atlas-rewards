@@ -137,12 +137,12 @@ export function SalesCalendar({
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <div className="flex items-center gap-1">
           <button onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month"
-            className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/70">
+            className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <div className="w-40 text-center text-sm font-bold text-white">{monthTitle(month)}</div>
+          <div className="w-40 text-center text-sm font-bold text-slate-900">{monthTitle(month)}</div>
           <button onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month"
-            className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/70">
+            className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
             <ChevronRight className="h-4 w-4" />
           </button>
           <HqButton kind="ghost" className="h-8 px-2.5 text-[12px]" onClick={() => setMonth(monthOf(todayIso))}>
@@ -150,7 +150,7 @@ export function SalesCalendar({
           </HqButton>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 ml-auto">
-          <Filter className="h-3.5 w-3.5 text-sky-200/40" aria-hidden />
+          <Filter className="h-3.5 w-3.5 text-slate-500" aria-hidden />
           <select className={selectCls + " !h-8 !w-auto text-[12px]"} value={fMember} onChange={e => setFMember(e.target.value)} aria-label="Filter by team member">
             <option value="">All members</option>
             {memberOptions.map(m => <option key={m} value={m}>{m}</option>)}
@@ -179,7 +179,7 @@ export function SalesCalendar({
         <div className="min-w-[640px]">
           <div className="grid grid-cols-7 gap-1 mb-1">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => (
-              <div key={d} className="text-center text-[10px] font-bold uppercase tracking-widest text-sky-200/40 py-1">{d}</div>
+              <div key={d} className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-500 py-1">{d}</div>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1">
@@ -194,20 +194,20 @@ export function SalesCalendar({
                   className={
                     "relative text-left rounded-lg p-1.5 min-h-[76px] transition-colors align-top " +
                     (cell.inMonth
-                      ? "bg-white/[0.03] border border-white/8 hover:border-sky-400/40 hover:bg-sky-400/5"
-                      : "bg-transparent border border-white/[0.03] opacity-40 hover:opacity-70") +
-                    (isToday ? " ring-1 ring-sky-400/60" : "")
+                      ? "bg-slate-50 border border-slate-200 hover:border-ocean/40 hover:bg-ocean-ice"
+                      : "bg-transparent border border-slate-200 opacity-40 hover:opacity-70") +
+                    (isToday ? " ring-1 ring-ocean/40" : "")
                   }
                 >
                   <span className={
                     "inline-flex items-center justify-center h-5 min-w-5 px-1 rounded text-[11px] font-bold tabular-nums " +
-                    (isToday ? "bg-sky-400 text-slate-900" : "text-sky-200/60")
+                    (isToday ? "bg-ocean text-white" : "text-slate-600")
                   }>
                     {Number(cell.iso.slice(8, 10))}
                   </span>
                   {dayEvents.length > 0 && (
                     <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full"
-                      style={{ background: "#38bdf8", boxShadow: "0 0 6px #38bdf8" }} aria-hidden />
+                      style={{ background: "#0B5FD6" }} aria-hidden />
                   )}
                   <div className="mt-1 space-y-0.5">
                     {dayEvents.slice(0, 2).map(e => (
@@ -220,17 +220,17 @@ export function SalesCalendar({
                         className={
                           "block truncate rounded px-1.5 py-0.5 text-[10.5px] font-semibold border " +
                           (e.status === "completed"
-                            ? "bg-emerald-400/10 border-emerald-400/25 text-emerald-200"
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
                             : e.status === "cancelled"
-                              ? "bg-white/5 border-white/10 text-sky-200/35 line-through"
-                              : "bg-sky-400/12 border-sky-400/30 text-sky-100 hover:bg-sky-400/20")
+                              ? "bg-slate-100 border-slate-200 text-slate-500 line-through"
+                              : "bg-ocean-ice border-ocean/25 text-slate-700 hover:bg-ocean-ice")
                         }
                       >
                         {e.start_time ? timeLabel(e.start_time).replace(" ", "").toLowerCase() + " · " : ""}{e.city}
                       </span>
                     ))}
                     {dayEvents.length > 2 && (
-                      <span className="block text-[10px] text-sky-200/50 px-1">+{dayEvents.length - 2} more</span>
+                      <span className="block text-[10px] text-slate-500 px-1">+{dayEvents.length - 2} more</span>
                     )}
                   </div>
                 </button>
@@ -242,7 +242,7 @@ export function SalesCalendar({
 
       {/* Upcoming sessions strip (also the phone-friendly view) */}
       <div className="mt-4">
-        <div className="text-[11px] font-bold uppercase tracking-widest text-sky-200/50 mb-2">
+        <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2">
           Upcoming sessions{filtersActive ? " (filtered)" : ""}
         </div>
         {upcoming.length === 0 ? (
@@ -255,25 +255,25 @@ export function SalesCalendar({
           <div className="grid sm:grid-cols-2 gap-2">
             {upcoming.map(e => (
               <div key={e.id} className="rounded-xl px-3.5 py-3"
-                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+                style={{ background: "#F6F9FD", border: "1px solid rgba(11,27,43,0.10)" }}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <MapPin className="h-4 w-4 text-sky-300 shrink-0" />
-                    <span className="font-bold text-white text-sm truncate">{e.city}</span>
+                    <MapPin className="h-4 w-4 text-ocean shrink-0" />
+                    <span className="font-bold text-slate-900 text-sm truncate">{e.city}</span>
                     <Chip tone={STATUS_META[e.status].tone}>{STATUS_META[e.status].label}</Chip>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button onClick={() => setEditor({ mode: "edit", event: e })} aria-label={`Edit ${e.city} session`}
-                      className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                      className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button onClick={() => setDeleting(e)} aria-label={`Delete ${e.city} session`}
-                      className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                      className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-                <div className="text-[12px] text-sky-200/60 mt-1 tabular-nums">
+                <div className="text-[12px] text-slate-600 mt-1 tabular-nums">
                   {dateLabel(e.event_date)}
                   {e.start_time && <> · {timeLabel(e.start_time)}{e.end_time ? `–${timeLabel(e.end_time)}` : ""}</>}
                   {e.location && <> · {e.location}</>}
@@ -283,7 +283,7 @@ export function SalesCalendar({
                     {e.members.map(m => <Chip key={m} tone="slate">{m}</Chip>)}
                   </div>
                 )}
-                {e.notes && <p className="text-[12px] text-sky-200/45 mt-1.5 line-clamp-2">{e.notes}</p>}
+                {e.notes && <p className="text-[12px] text-slate-500 mt-1.5 line-clamp-2">{e.notes}</p>}
               </div>
             ))}
           </div>
@@ -414,12 +414,12 @@ function FieldSalesEditor({ admins, date, event, onClose, onSaved, onConflict, o
         <Field label="Who's going">
           <div className="flex flex-wrap gap-1.5 mb-2">
             {members.map(m => (
-              <span key={m} className="inline-flex items-center gap-1 rounded-full bg-sky-400/12 border border-sky-400/25 text-sky-100 text-[12px] font-semibold px-2.5 py-1">
+              <span key={m} className="inline-flex items-center gap-1 rounded-full bg-ocean-ice border border-ocean/25 text-slate-700 text-[12px] font-semibold px-2.5 py-1">
                 {m}
-                <button onClick={() => setMembers(members.filter(x => x !== m))} aria-label={`Remove ${m}`} className="text-sky-200/60 hover:text-white">×</button>
+                <button onClick={() => setMembers(members.filter(x => x !== m))} aria-label={`Remove ${m}`} className="text-slate-600 hover:text-slate-900">×</button>
               </span>
             ))}
-            {members.length === 0 && <span className="text-[12px] text-sky-200/35">No one assigned yet.</span>}
+            {members.length === 0 && <span className="text-[12px] text-slate-500">No one assigned yet.</span>}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {admins
@@ -427,7 +427,7 @@ function FieldSalesEditor({ admins, date, event, onClose, onSaved, onConflict, o
               .filter(n => n && !members.includes(n))
               .map(n => (
                 <button key={n} onClick={() => addMember(n)}
-                  className="rounded-full border border-white/12 bg-white/5 hover:bg-white/10 text-sky-100/80 text-[12px] px-2.5 py-1">
+                  className="rounded-full border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 text-[12px] px-2.5 py-1">
                   + {n}
                 </button>
               ))}

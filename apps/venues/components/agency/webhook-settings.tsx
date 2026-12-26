@@ -154,7 +154,7 @@ Body:
       <div className="rounded-2xl border bg-white p-6">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-start gap-3">
-            <div className="h-10 w-10 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-lg bg-ocean-ice text-ocean-hover flex items-center justify-center shrink-0">
               <ArrowUpFromLine className="h-5 w-5" />
             </div>
             <div>
@@ -208,7 +208,7 @@ Body:
                     <button key={et.value}
                       onClick={() => setNewEvents(checked ? newEvents.filter(e => e !== et.value) : [...newEvents, et.value])}
                       className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${
-                        checked ? "bg-zinc-900 text-white border-zinc-900" : "bg-white text-zinc-700"
+                        checked ? "bg-ocean text-white border-ocean" : "bg-white text-zinc-700"
                       }`}>
                       {et.label}
                     </button>
@@ -236,7 +236,7 @@ Body:
           ) : deliveries.map(d => (
             <div key={d.id} className="px-5 py-3 flex items-center gap-3 text-sm">
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                d.direction === "inbound" ? "bg-emerald-50 text-emerald-700" : "bg-indigo-50 text-indigo-700"
+                d.direction === "inbound" ? "bg-emerald-50 text-emerald-700" : "bg-ocean-ice text-ocean-hover"
               }`}>
                 {d.direction === "inbound" ? "IN" : "OUT"}
               </span>

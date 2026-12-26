@@ -11,7 +11,7 @@ export type PitchAppRow = {
 type Job = { name: string; state: "waiting" | "building" | "done" | "failed"; note?: string; url?: string };
 
 const AT_ONCE = 3;
-const input = "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200";
+const input = "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/25";
 
 async function call(method: string, body: unknown): Promise<{ ok: boolean; error?: string; url?: string; build_error?: string | null }> {
   try {
@@ -68,7 +68,7 @@ export function PitchApps({ rows }: { rows: PitchAppRow[] }) {
         <label className="text-sm font-medium text-slate-700">Med spas, one per line: name | website | phone | address (only the name is required)
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} disabled={running} placeholder={"Glow Aesthetics | glowaesthetics.com\nPure Skin | pureskin.com | (661) 555-0100"} className="mt-1 w-full rounded-lg border border-slate-300 p-3 font-mono text-[13px]" />
         </label>
-        <button disabled={running || !text.trim()} className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60">
+        <button disabled={running || !text.trim()} className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg bg-ocean px-4 text-sm font-semibold text-white disabled:opacity-60">
           {running && <Loader2 className="h-4 w-4 animate-spin" />}{running ? "Building… keep this page open" : "Build apps"}
         </button>
         {jobs.length > 0 && (
@@ -100,7 +100,7 @@ export function PitchApps({ rows }: { rows: PitchAppRow[] }) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap items-center gap-3 text-sm font-medium">
-                    <a href={r.open_url} className="text-sky-700 hover:underline">Open in MedSpa App</a>
+                    <a href={r.open_url} className="text-ocean-hover hover:underline">Open in MedSpa App</a>
                     <button type="button" disabled={!!busy} onClick={() => setEdit(edit?.id === r.id ? null : { id: r.id, logo_url: "", primary: "" })} className="text-slate-700 hover:underline">Fix logo or color</button>
                     <button type="button" disabled={!!busy} onClick={() => act(r.id, "PATCH", { rebuild: true })} className="text-slate-700 hover:underline">Rebuild</button>
                     <button type="button" disabled={!!busy} onClick={() => { if (window.confirm(`Delete ${r.business_name}'s pitch app? Its link stops working.`)) void act(r.id, "DELETE", {}); }} className="text-red-700 hover:underline">Delete</button>
@@ -110,7 +110,7 @@ export function PitchApps({ rows }: { rows: PitchAppRow[] }) {
                     <form onSubmit={(e) => { e.preventDefault(); void act(r.id, "PATCH", { logo_url: edit.logo_url, primary: edit.primary }); }} className="mt-3 flex flex-wrap gap-2">
                       <input aria-label="Logo image link" placeholder="Logo image link" value={edit.logo_url} onChange={(e) => setEdit({ ...edit, logo_url: e.target.value })} className={`${input} max-w-[260px]`} />
                       <input aria-label="Main color" placeholder="#8A5A44" value={edit.primary} onChange={(e) => setEdit({ ...edit, primary: e.target.value })} className={`${input} max-w-[120px]`} />
-                      <button disabled={!!busy} className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white">Save</button>
+                      <button disabled={!!busy} className="h-10 rounded-lg bg-ocean px-4 text-sm font-semibold text-white">Save</button>
                     </form>
                   )}
                 </td>

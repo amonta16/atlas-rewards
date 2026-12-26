@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Sidebar } from "@/components/agency/sidebar";
+import { AdminFrame } from "@/components/agency/admin-frame";
 
 export const dynamic = "force-dynamic";
 
@@ -21,17 +21,6 @@ export default async function AgencyLayout({ children }: { children: React.React
     roles.includes("agency_admin") ? "agency_admin" : "agency_va";
 
   return (
-    <div
-      className="min-h-screen flex"
-      style={{
-        // Soft ocean wash behind the content — gives the white cards more
-        // contrast without going all-in on a colored canvas.
-        background:
-          "linear-gradient(180deg, #eaf3f8 0%, #f1f5f9 35%, #f8fafc 100%)",
-      }}
-    >
-      <Sidebar role={agencyRole} />
-      <main className="flex-1 min-w-0">{children}</main>
-    </div>
+    <AdminFrame role={agencyRole}>{children}</AdminFrame>
   );
 }

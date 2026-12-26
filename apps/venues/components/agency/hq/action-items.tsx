@@ -157,14 +157,14 @@ export function ActionItems({
     >
       {/* Progress summary */}
       <div className="rounded-xl px-3.5 py-3 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2"
-        style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+        style={{ background: "#F6F9FD", border: "1px solid rgba(11,27,43,0.10)" }}>
         <div className="flex-1 min-w-[160px]">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-sky-200/60 mb-1">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
             <span>{doneCount} of {total || 0} done</span><span className="tabular-nums">{pct}%</span>
           </div>
-          <div className="h-1.5 rounded-full bg-white/8 overflow-hidden">
+          <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div className="h-full rounded-full transition-all"
-              style={{ width: `${pct}%`, background: "linear-gradient(90deg,#38bdf8,#34d399)" }} />
+              style={{ width: `${pct}%`, background: "linear-gradient(90deg,#0B5FD6,#059669)" }} />
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -236,11 +236,11 @@ export function ActionItems({
             return (
               <li key={item.id}
                 className={"rounded-xl px-3 py-2.5 flex items-start gap-2.5 " +
-                  (item.status === "blocked" ? "border border-amber-400/30 bg-amber-400/[0.05]" : "border border-white/8 bg-white/[0.03]")}>
+                  (item.status === "blocked" ? "border border-amber-200 bg-amber-50" : "border border-slate-200 bg-slate-50")}>
                 <button
                   onClick={() => toggleComplete(item)}
                   aria-label={`Mark “${item.title}” complete`}
-                  className="mt-0.5 shrink-0 text-sky-200/50 hover:text-emerald-300 transition-colors"
+                  className="mt-0.5 shrink-0 text-slate-500 hover:text-emerald-700 transition-colors"
                 >
                   {busyId === item.id
                     ? <Loader2 className="h-5 w-5 animate-spin" />
@@ -248,36 +248,36 @@ export function ActionItems({
                 </button>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-white leading-tight">{item.title}</span>
+                    <span className="text-sm font-semibold text-slate-900 leading-tight">{item.title}</span>
                     {item.priority === "high" && <Chip tone="amber">High</Chip>}
                     {item.priority === "low" && <Chip tone="slate">Low</Chip>}
                     {item.status === "blocked" && <Chip tone="amber"><OctagonAlert className="h-3 w-3" /> Blocked</Chip>}
                     {item.status === "in_progress" && <Chip tone="sky">In progress</Chip>}
                   </div>
-                  <div className="text-[12px] text-sky-200/50 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <div className="text-[12px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
                     <span>{ownerDisplay(item, admins)}</span>
                     {item.due_date && (
-                      <span className={"tabular-nums " + (isOverdue ? "text-amber-300 font-semibold" : "")}>
+                      <span className={"tabular-nums " + (isOverdue ? "text-amber-800 font-semibold" : "")}>
                         · due {dateLabel(item.due_date)}{isOverdue ? " (overdue)" : ""}
                       </span>
                     )}
                     {meeting && (
-                      <span className="inline-flex items-center gap-1 text-sky-300/70">
+                      <span className="inline-flex items-center gap-1 text-ocean">
                         <Link2 className="h-3 w-3" /> {meeting.title}
                       </span>
                     )}
                   </div>
                   {item.description && (
-                    <p className="text-[12px] text-sky-200/45 mt-1 line-clamp-2 whitespace-pre-wrap">{item.description}</p>
+                    <p className="text-[12px] text-slate-500 mt-1 line-clamp-2 whitespace-pre-wrap">{item.description}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button onClick={() => setEditor({ mode: "edit", item })} aria-label={`Edit ${item.title}`}
-                    className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                    className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
                   <button onClick={() => setDeleting(item)} aria-label={`Delete ${item.title}`}
-                    className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                    className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -290,17 +290,17 @@ export function ActionItems({
       {/* Recently completed */}
       {recentlyDone.length > 0 && (
         <div className="mt-4">
-          <div className="text-[11px] font-bold uppercase tracking-widest text-sky-200/50 mb-2">Recently completed</div>
+          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2">Recently completed</div>
           <ul className="space-y-1">
             {recentlyDone.map(item => (
-              <li key={item.id} className="rounded-lg px-3 py-2 flex items-center gap-2.5 bg-white/[0.02] border border-white/6">
-                <CheckCircle2 className="h-4 w-4 text-emerald-300/80 shrink-0" />
-                <span className="text-[13px] text-sky-100/60 line-through truncate flex-1">{item.title}</span>
-                <span className="text-[11px] text-sky-200/35 tabular-nums shrink-0">
+              <li key={item.id} className="rounded-lg px-3 py-2 flex items-center gap-2.5 bg-slate-50 border border-slate-200">
+                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
+                <span className="text-[13px] text-slate-600 line-through truncate flex-1">{item.title}</span>
+                <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
                   {item.completed_at ? dateLabel(item.completed_at.slice(0, 10)) : ""}
                 </span>
                 <button onClick={() => toggleComplete(item)} aria-label={`Reopen ${item.title}`} title="Reopen"
-                  className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/50 hover:text-white shrink-0">
+                  className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 shrink-0">
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               </li>
