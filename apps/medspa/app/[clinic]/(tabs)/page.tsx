@@ -10,7 +10,7 @@ import "@fontsource/caveat/600.css";
 import { optimizedUrl } from "@atlas/core/img";
 import { activeTreatments, DEMO_SLUG, getClinic, skinScanOn } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
-import { bookingOptions, FINANCING_LIMITS, type FinancingMethod } from "@/lib/medspa";
+import { bookingOptions, cherryLink, FINANCING_LIMITS, type FinancingMethod } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
 import { TopBar, Wordmark } from "@/components/chrome";
 import { ActionButton } from "@/components/action-sheet";
@@ -19,6 +19,7 @@ import { InstallCard } from "@/components/install-app";
 import { IcCalendar, IcLock, IcNext, IcPin } from "@/components/icons";
 import { ScanCard } from "@/components/skin-scan/scan-card";
 import { GlideLink } from "@/components/glide";
+import { CherryButton, CherryMark } from "@/components/cherry";
 
 export default async function Home({ params }: { params: { clinic: string } }) {
   const clinic = (await getClinic(params.clinic))!;
@@ -31,6 +32,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
   const book = bookingOptions(clinic.cfg.booking, clinic.name, clinic.phone, null);
   const team = clinic.cfg.providers.filter((p) => p.is_active);
   const payLater = clinic.cfg.shop.enabled ? (["klarna", "affirm"] as FinancingMethod[]).filter((m) => clinic.cfg.shop.financing[m]) : [];
+  const cherry = cherryLink(clinic.cfg);
   const about = clinic.about || team[0]?.bio || null;
   const scanOn = skinScanOn(clinic);
   const guides = treatments.filter((t) => t.image_url && !/consult/i.test(t.name)).slice(0, 8);
@@ -80,8 +82,18 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
       <RecentlyViewed slug={clinic.slug} catalog={catalog} />
 
-      {/* Pay later */}
-      {payLater.length > 0 && (
+      {/* Pay later: Cherry first (treatments), else the Shop's Klarna / Affirm */}
+      {cherry && (
+        <CherryButton url={cherry} clinic={clinic.name} className="mx-4 mt-7 flex w-[calc(100%-2rem)] items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4 text-left transition active:scale-[0.99]">
+          <CherryMark />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-semibold leading-tight">Treat today. Pay over time.</span>
+            <span className="mt-0.5 block text-[12.5px] leading-snug text-sub">Apply for a payment plan with Cherry.</span>
+          </span>
+          <IcNext className="h-4 w-4 shrink-0 text-faint" strokeWidth={2.2} />
+        </CherryButton>
+      )}
+      {!cherry && payLater.length > 0 && (
         <Link href={`${base}/shop?tab=browse`} className="mx-4 mt-7 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
           <span className="shrink-0 rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-bold" style={{ background: payLater[0] === "klarna" ? "#FFB3C7" : "#fff", color: "#111" }}>{FINANCING_LIMITS[payLater[0]].label}</span>
           <span className="min-w-0 flex-1">
@@ -138,7 +150,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black text-white"><IcCalendar className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">Book your next visit</span>
-            <span className="block text-[13px] text-sub">Online, by text, or give us a call</span>
+            <span className="block text-[13px] text-sub">{[book.url && "Online", (book.sms || book.whatsapp) && "By text", book.phone && "By phone"].filter(Boolean).join(" · ") || `Ask ${clinic.name}`}</span>
           </span>
           <IcNext className="h-4 w-4 text-faint" strokeWidth={2.2} />
         </ActionButton>

@@ -81,6 +81,7 @@ import type { PreviewBookingTag } from "@/components/customer-preview/customer-p
 // ones when layout_preset === "medspa". All edit businesses.medspa_config.
 import { TreatmentsEditor, CreditsEditor, ProvidersEditor, AftercareEditor, GalleryEditor, ShopEditor } from "@/components/medspa-builder/medspa-studio";
 import { readMedspaConfig, type MedspaConfig } from "@/lib/medspa";
+import { SiteImportCard } from "@/components/medspa-builder/site-import-card";
 // Med spa split (Phase 5): plans the med spa app sells (medspa_config.memberships).
 import { PlansEditor } from "@/components/medspa-builder/plans-editor";
 const MEDSPA_HOST = (process.env.NEXT_PUBLIC_MEDSPA_HOST ?? "med.atlas-engine.app").replace(/^https?:\/\//, "");
@@ -1546,6 +1547,7 @@ export function BrandEditor({ initial }: { initial: Business }) {
           {activeTab === "waivers" && <WaiversManager business={b} />}
 
           {/* CP-185: med spa practice tabs. */}
+          {medspa && (activeTab === "treatments" || activeTab === "shop") && <SiteImportCard business={b} cfg={medspaCfg} onChange={setMedspa} />}
           {medspa && activeTab === "treatments" && <TreatmentsEditor business={b} cfg={medspaCfg} onChange={setMedspa} />}
           {medspa && activeTab === "providers"  && <ProvidersEditor business={b} cfg={medspaCfg} onChange={setMedspa} />}
           {medspa && activeTab === "aftercare"  && <AftercareEditor business={b} cfg={medspaCfg} onChange={setMedspa} />}

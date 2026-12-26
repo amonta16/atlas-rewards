@@ -55,9 +55,9 @@ async function pool<T, R>(items: T[], size: number, fn: (t: T) => Promise<R>): P
 export async function hostPhotos(
   wanted: Array<{ url: string; kind: PhotoKind }>,
   upload: (jpeg: Buffer, kind: PhotoKind) => Promise<string | null>,
-  opts: { deadline?: number; concurrency?: number } = {},
+  opts: { deadline?: number; concurrency?: number; max?: number } = {},
 ): Promise<Map<string, string>> {
-  const unique = wanted.filter((w, i) => wanted.findIndex((x) => x.url === w.url) === i).slice(0, 16);
+  const unique = wanted.filter((w, i) => wanted.findIndex((x) => x.url === w.url) === i).slice(0, opts.max ?? 16);
   const hosted = new Map<string, string>();
   await pool(unique, opts.concurrency ?? 4, async ({ url, kind }) => {
     if (opts.deadline && Date.now() > opts.deadline) return;

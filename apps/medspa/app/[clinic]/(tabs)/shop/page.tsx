@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { optimizedUrl } from "@atlas/core/img";
 import { activeTreatments, getClinic, type Clinic } from "@/lib/clinic";
-import { SHOP_KIND_LABEL, type FinancingMethod, FINANCING_LIMITS } from "@/lib/medspa";
+import { cherryLink, SHOP_KIND_LABEL, type FinancingMethod, FINANCING_LIMITS } from "@/lib/medspa";
 import { fromPrice, priceLabel, type MedspaPlan } from "@/lib/plans";
 import { TopBar } from "@/components/chrome";
 import { TreatmentList } from "@/components/treatment-list";
 import { PayLaterBanner } from "@/components/pay-later-banner";
+import { CherryButton } from "@/components/cherry";
 import { IcCategory } from "@/components/icons";
 import { GlideLink, GlideTabLink } from "@/components/glide";
 
@@ -73,9 +74,17 @@ function Browse({ clinic, base }: { clinic: Clinic; base: string }) {
   const kinds = (["package", "product", "gift_card"] as const).filter((k) => items.some((i) => i.kind === k));
   const payLater = clinic.cfg.shop.enabled ? (["klarna", "affirm"] as FinancingMethod[]).filter((m) => clinic.cfg.shop.financing[m]).map((m) => FINANCING_LIMITS[m].label) : [];
 
+  const cherry = cherryLink(clinic.cfg);
+
   return (
     <div className="pt-3">
-      {payLater.length > 0 && <PayLaterBanner lenders={payLater} clinic={clinic.name} />}
+      {cherry && (
+        <section className="card-sheen mx-4 rounded-[14px] px-5 py-5 text-center text-white">
+          <h3 className="text-[19px] font-semibold leading-[1.25] tracking-[-0.01em]">Treat today.<br />Pay over time with Cherry.</h3>
+          <CherryButton url={cherry} clinic={clinic.name} className="mt-3.5 h-10 rounded-[10px] bg-white px-5 text-[13.5px] font-semibold text-ink">How does it work?</CherryButton>
+        </section>
+      )}
+      {!cherry && payLater.length > 0 && <PayLaterBanner lenders={payLater} clinic={clinic.name} />}
 
       {cats.length > 0 && (
         <div className="grid grid-cols-3 gap-y-4 px-4 pt-5">

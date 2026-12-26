@@ -253,3 +253,39 @@ export function stylesheetLinks(html: string, base: string, max = 2): string[] {
   }
   return out;
 }
+
+/* ───────────── CP-325: website import (the whole menu, not just the front page) ───────────── */
+
+export type SiteLink = { url: string; text: string; score: number };
+
+const SKIP_PATH = /\/(?:blog|news|events?|careers?|jobs|privacy|terms|policy|policies|login|log-in|account|cart|checkout|contact|gallery|before-and-after|before-after|reviews?|testimonials?|faqs?|financing|tag|category|author|feed|comments|wp-json|wp-admin|wp-content|xmlrpc\.php|sitemap)(?:[/?.-]|$)|\/\d{4}\/\d{2}\/|\.(?:pdf|jpe?g|png|webp|gif|svg|zip|docx?|mp4|ics|xml)$/i;
+const MENU_WORDS = /service|treatment|procedure|menu|pric|product|skin-?care|shop|store|inject|botox|dysport|filler|facial|laser|peel|needl|body|contour|sculpt|iv[- ]|drip|vitamin|wellness|weight|hormone|lash|wax|brow|hair|skin|aesthet|esthet|derma|ultherapy|hydra|morpheus/i;
+
+/** Every same-site page a menu could be on, likeliest first, each once. http/https, "www." and the #hash don't make a new page. */
+export function menuLinks(html: string, base: string): SiteLink[] {
+  let root: URL;
+  try { root = new URL(base); } catch { return []; }
+  const host = root.hostname.replace(/^www\./, "");
+  const out = new Map<string, SiteLink>();
+  const re = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const href = m[1].match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const url = absolutize(decodeEntities(href?.[1] ?? href?.[2] ?? href?.[3] ?? ""), base);
+    if (!url) continue;
+    const u = new URL(url);
+    if (u.hostname.replace(/^www\./, "") !== host || SKIP_PATH.test(u.pathname) || pageKey(url) === pageKey(base)) continue;
+    u.hash = "";
+    const text = decodeEntities(m[2].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 80);
+    const score = MENU_WORDS.test(`${u.pathname} ${text}`) ? 2 : 1;
+    const key = pageKey(url);
+    const had = out.get(key);
+    if (!had || score > had.score) out.set(key, { url: u.toString(), text: text || had?.text || "", score });
+  }
+  return [...out.values()].sort((a, b) => b.score - a.score);
+}
+
+/** The same page, however it was linked. */
+export function pageKey(url: string): string {
+  try { const u = new URL(url); return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "").toLowerCase()}${u.search}`; } catch { return url; }
+}

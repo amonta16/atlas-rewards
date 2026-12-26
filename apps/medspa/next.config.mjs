@@ -10,6 +10,13 @@ const nextConfig = {
   },
   typescript: { ignoreBuildErrors: false },
   eslint: { ignoreDuringBuilds: true },
+  // CP-325: a pitch app whose med spa went live now opens the real app (and never replays the pitch's gift).
+  async redirects() {
+    return [["pv-tour-dermscapes-medical-spa-yxgyrl", "dermscapes"]].flatMap(([pitch, slug]) => [
+      { source: `/open/${pitch}`, destination: `/${slug}`, permanent: false },
+      { source: `/${pitch}/:path*`, destination: `/${slug}/:path*`, permanent: false },
+    ]);
+  },
   async headers() {
     return [
       {

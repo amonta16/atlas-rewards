@@ -23,7 +23,7 @@ import { glidePanel } from "../glide";
 import { createClient } from "@atlas/core/supabase/client";
 import { shrinkImage } from "@atlas/core/shrink-image";
 import type { BuilderData } from "@/lib/builder-data";
-import { BOOKING_METHOD_LABEL, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
+import { BOOKING_METHOD_LABEL, cherryLink, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
 import type { MedspaPlan } from "@/lib/plans";
 import type { DeskApi, GiftOffer, RewardRow } from "@/lib/desk-api";
 import { AutomationsSection } from "./automations-view";
@@ -34,6 +34,7 @@ import { OffersView } from "./marketing-views";
 import { EngineGate, LockPill, useEngineLocked } from "./engine-lock";
 import { offerArtPath, offerArtUrl } from "@/lib/offer-art";
 import { OfferPerformance } from "./offer-performance";
+import { SiteImportPanel } from "./site-import-panel";
 
 export type Section = "brand" | "clinic" | "treatments" | "skinscan" | "memberships" | "shop" | "booking" | "providers" | "results" | "care" | "gifts" | "oneoff" | "automations" | "rewards" | "scans";
 type Tab = "journey" | "products" | "skinscan" | "membership" | "rewards" | "settings";
@@ -143,6 +144,7 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
         <div className="min-w-0 space-y-5">
           {section === "brand" && canBrand && <BrandSection d={d} set={(p) => setD({ ...d, ...p })} upload={upload} />}
           {section === "clinic" && <ClinicSection d={d} set={(p) => setD({ ...d, ...p })} />}
+          {(section === "treatments" || section === "shop") && canBrand && !clinic.demo && <SiteImportPanel slug={clinic.slug} cfg={cfg} setCfg={setCfg} />}
           {section === "treatments" && <TreatmentsSection cfg={cfg} setCfg={setCfg} upload={upload} />}
           {section === "memberships" && <PlansSection cfg={cfg} setCfg={setCfg} upload={upload} />}
           {section === "shop" && <ShopSection cfg={cfg} setCfg={setCfg} upload={upload} />}
@@ -385,7 +387,7 @@ function TreatmentsSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg)
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-[20px] border border-line">
           {list.map((t) => <Row key={t.id} img={t.image_url} title={t.name} on={t.is_active} onClick={() => setEdit({ ...t })} onToggle={(v) => put({ ...t, is_active: v })}
-            meta={[t.category, `${t.duration_minutes} min`, price(t.price_cents), t.recall_weeks ? `due again in ${t.recall_weeks} wk` : "no recall"].join(" · ")} />)}
+            meta={[t.category, t.duration_minutes > 0 ? `${t.duration_minutes} min` : "No length yet", price(t.price_cents), t.recall_weeks ? `due again in ${t.recall_weeks} wk` : "no recall"].join(" · ")} />)}
         </ul>
       )}
       {edit && (
@@ -500,6 +502,14 @@ function ShopSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg) => vo
   const fin = shop.financing.klarna ? "klarna" : shop.financing.affirm ? "affirm" : "off";
   return (
     <>
+      <Panel title="Cherry financing" sub="Many California med spas use it. Patients apply on Cherry's own page; the clinic charges the plan in its Cherry account.">
+        <Field label="The clinic's Cherry link" hint="From the clinic's Cherry account, for example pay.withcherry.com/clinic-name. Blank = the app doesn't mention Cherry.">
+          <Text value={cfg.cherry_url ?? ""} onChange={(v) => setCfg({ ...cfg, cherry_url: v })} inputMode="url" placeholder="https://pay.withcherry.com/…" />
+        </Field>
+        {!!cfg.cherry_url?.trim() && (cherryLink(cfg)
+          ? <p className="mt-2 text-[13px] text-sub">Patients see it on Home, in the Shop and on every treatment. Staff can&apos;t fill in any part of the application for a patient (California B&amp;P Code 654.3).</p>
+          : <p className="mt-2 text-[13px] text-red-600">Use the clinic&apos;s own link on withcherry.com. Until then the app doesn&apos;t show Cherry.</p>)}
+      </Panel>
       <Panel title="Shop" sub="Packages, skincare and gift cards patients buy in the app. Packages track sessions at the desk; gift cards get a code.">
         <div className="space-y-3">
           <Toggle on={shop.enabled} onChange={(v) => setShop({ enabled: v })} title="Show the Shop" sub="Off = patients only see memberships and treatments" />
@@ -507,7 +517,7 @@ function ShopSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg) => vo
             <Field label="How patients pay" hint={shop.pay_mode === "stripe" ? "Card, Apple Pay, Google Pay through your Stripe. Falls back to the desk if Stripe isn't connected." : "Orders are reserved; staff take payment at the desk."}>
               <Segmented value={shop.pay_mode} options={[{ id: "stripe", label: "In the app" }, { id: "in_person", label: "At the desk" }]} onChange={(v) => setShop({ pay_mode: v })} />
             </Field>
-            <Field label="Pay over time" hint="Also switch it on in your Stripe dashboard → Payment methods.">
+            <Field label="Klarna or Affirm at checkout" hint="For Shop orders paid by card. Also switch it on in your Stripe dashboard → Payment methods.">
               <Segmented value={fin} options={[{ id: "off", label: "Off" }, { id: "klarna", label: "Klarna" }, { id: "affirm", label: "Affirm" }]} onChange={(v) => setShop({ financing: { klarna: v === "klarna", affirm: v === "affirm" } })} />
             </Field>
           </div>
