@@ -6,6 +6,8 @@
  *  HubHome    Atlas: Chats / Clinics tabs. Clinic staff: their clinic(s).
  *  HubClinic  one clinic: group chat (Atlas can add internal notes) + the content pool.
  *
+ * CP-326 · each clinic also has an Atlas tab: the desk's assistant section, unchanged.
+ *
  * CP-295 · onboarding left the app. The checklist, call booking and procedures live in the
  * admin dashboard (atlas-engine.app/agency/onboarding); here a clinic that isn't live yet
  * only wears an "Onboarding" tag.
@@ -14,6 +16,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { IcBack, IcChat, IcFilm, IcLock, IcOut, IcPeople, IcSearch } from "../icons";
 import { ContentView } from "../desk/content-view";
+import { AtlasView } from "../desk/atlas-view";
+import { AtlasHead } from "../atlas/head";
+import type { AtlasTeamClinic } from "@/lib/atlas-context";
+import { demoDeskApi, liveDeskApi, type DeskApi } from "@/lib/desk-api";
 import {
   ago, demoHubApi, health, healthTone, isLive, liveHubApi, looksLikePassword, progress, stageOf, waitingOnAtlas,
   type HubApi, type HubClinic, type HubHome, type HubMsg,
@@ -233,7 +239,11 @@ function ClinicHome({ mode, home }: { mode: HubMode; home: HubHome }) {
             return (
               <li key={c.id} className={`${card} p-4`}>
                 <div className="flex items-center gap-3"><Icon c={c} /><span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold">{c.name}</span><span className="text-[13px] text-sub">Your team + Atlas</span></span></div>
-                <Link href={href} className="mt-4 flex h-12 items-center justify-center gap-2 rounded-[14px] bg-ink text-[14.5px] font-semibold text-white"><IcChat className="h-[18px] w-[18px]" />Chat with Atlas{c.unread ? <Badge n={c.unread} light /> : null}</Link>
+                <Link href={href} className="mt-4 flex h-12 items-center justify-center gap-2 rounded-[14px] bg-ink text-[14.5px] font-semibold text-white"><IcChat className="h-[18px] w-[18px]" />Chat with the Atlas team{c.unread ? <Badge n={c.unread} light /> : null}</Link>
+                <Link href={`${href}${href.includes("?") ? "&" : "?"}tab=atlas`} className="mt-2 flex h-[60px] items-center gap-3 rounded-[14px] bg-[#EAF3FF] px-4">
+                  <AtlasHead size={40} />
+                  <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-semibold">Ask Atlas</span><span className="block truncate text-[12.5px] text-sub">Who&apos;s due, offers and post ideas</span></span>
+                </Link>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <Link href={`${href}${href.includes("?") ? "&" : "?"}tab=content`} className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#EFEFF1] text-[14.5px] font-semibold"><IcFilm className="h-[18px] w-[18px]" />Content</Link>
                   <a href={mode.demo ? "/demo/desk" : `/${c.slug}/desk`} className="flex h-12 items-center justify-center rounded-[14px] bg-[#EFEFF1] text-[14.5px] font-semibold">Front desk</a>
@@ -257,18 +267,23 @@ const QUICK = [
 ];
 
 type Treatment = { id: string; name: string };
+export type ClinicTab = "chat" | "atlas" | "content";
 
-export function HubClinic({ mode, clinicId, initialTab = "chat", treatments = [] }: { mode: HubMode; clinicId: string; initialTab?: "chat" | "content"; treatments?: Treatment[] }) {
+export function HubClinic({ mode, clinicId, initialTab = "chat", treatments = [], atlas = null }: { mode: HubMode; clinicId: string; initialTab?: ClinicTab; treatments?: Treatment[]; atlas?: AtlasTeamClinic | null }) {
   const api = useApi(mode);
   const { home, error, load } = useHome(api);
-  const [tab, setTabState] = useState<"chat" | "content">(initialTab);
+  const [tab, setTabState] = useState<ClinicTab>(initialTab === "atlas" && !atlas ? "chat" : initialTab);
+  const desk = useMemo<DeskApi | null>(() => (!atlas ? null : mode.demo ? demoDeskApi(atlas.rewards, atlas.treatments, atlas.slug) : liveDeskApi(atlas.id, atlas.slug, atlas.pointsPerDollar)), [atlas, mode.demo]);
   const [toast, setToast] = useState<string | null>(null);
   const say = useCallback((t: string) => { setToast(t); window.setTimeout(() => setToast((x) => (x === t ? null : x)), 3500); }, []);
-  const setTab = (t: "chat" | "content") => {
+  const setTab = (t: ClinicTab) => {
     setTabState(t);
     const u = new URL(window.location.href); if (t === "chat") u.searchParams.delete("tab"); else u.searchParams.set("tab", t); window.history.replaceState(null, "", u);
   };
   const c = home?.clinics.find((x) => x.id === clinicId) ?? null;
+  // The hub demo's sample clinics borrow the example clinic's menu, under their own name.
+  const demoName = mode.demo ? c?.name : undefined;
+  const helper = useMemo(() => (atlas ? { ...atlas, name: demoName ?? atlas.name } : null), [atlas, demoName]);
 
   if (error) return <Shell><p className={`${card} p-6 text-center text-[14.5px] text-sub`}>Couldn&apos;t open this clinic. {error}</p></Shell>;
   if (!home) return <Shell><div className={`${card} h-[60dvh] animate-pulse`} /></Shell>;
@@ -291,11 +306,11 @@ export function HubClinic({ mode, clinicId, initialTab = "chat", treatments = []
           <a href={mode.demo ? "/demo/desk" : `/${c.slug}/desk`} className="flex h-9 items-center rounded-full bg-[#EFEFF1] px-3.5 text-[13px] font-semibold">Desk</a>
         </div>
         <div className="mx-auto max-w-[520px] px-4 pb-2.5">
-          <div className="grid grid-cols-2 rounded-[13px] bg-[#EFEFF1] p-1" role="tablist">
-            {(["chat", "content"] as const).map((t) => (
+          <div className={`grid ${atlas ? "grid-cols-3" : "grid-cols-2"} rounded-[13px] bg-[#EFEFF1] p-1`} role="tablist">
+            {(atlas ? ["chat", "atlas", "content"] as const : ["chat", "content"] as const).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-                className={`h-9 rounded-[10px] text-[14px] font-semibold ${tab === t ? "bg-white shadow-[0_1px_3px_rgba(23,27,38,.1)]" : "text-sub"}`}>
-                {t === "chat" ? "Chat" : "Content"}
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-semibold ${tab === t ? "bg-white shadow-[0_1px_3px_rgba(23,27,38,.1)]" : "text-sub"}`}>
+                {t === "atlas" && <AtlasHead size={22} still={tab !== "atlas"} />}{t === "chat" ? "Chat" : t === "atlas" ? "Atlas" : "Content"}
               </button>
             ))}
           </div>
@@ -306,7 +321,10 @@ export function HubClinic({ mode, clinicId, initialTab = "chat", treatments = []
         : (
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto max-w-[520px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-4">
-              <ContentView clinicId={c.id} demo={mode.demo} isManager={home.atlas || c.my_role === "business_manager"} treatments={treatments} say={say} inTeamApp />
+              {tab === "atlas" && helper && desk ? (
+                <AtlasView api={desk} clinic={helper} isManager={home.atlas || c.my_role === "business_manager"} contentPool say={say}
+                  onGo={(p) => { window.location.assign(`/${helper.slug}/desk?view=${p.to === "patient" ? "due" : p.to === "gifts" || p.to === "treatments" ? "builder" : p.to}`); }} />
+              ) : <ContentView clinicId={c.id} demo={mode.demo} isManager={home.atlas || c.my_role === "business_manager"} treatments={treatments} say={say} inTeamApp />}
             </div>
           </div>
         )}
