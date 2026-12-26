@@ -3,6 +3,7 @@ import { getPatient } from "@/lib/patient";
 import { GateProvider } from "@/components/gate";
 import { TabBar } from "@/components/chrome";
 import { NotifyAfterSignIn } from "@/components/notifications";
+import { ClinicIconOffer } from "@/components/clinic-icon";
 import { ReferralCapture } from "@/components/referral-capture";
 
 /** The five-tab app (Home · Shop · Scan · Rewards · Profile). Login lives outside it. */
@@ -21,6 +22,7 @@ export default async function TabsLayout({ children, params }: { children: React
       <main style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" }}>{children}</main>
       <ReferralCapture slug={clinic.slug} clinicId={clinic.id} signedIn={patient.signedIn} demo={clinic.isExample && clinic.id === "example"} />
       {!clinic.preview && <NotifyAfterSignIn clinicId={clinic.id} clinicName={clinic.name} slug={clinic.slug} demo={clinic.isExample && clinic.id === "example"} signedIn={patient.signedIn} />}
+      {!clinic.isExample && <ClinicIconOffer key={clinic.slug} slug={clinic.slug} clinicName={clinic.name} iconUrl={clinic.appIconUrl} joined={!!patient.membershipId} />}
       <TabBar slug={clinic.slug} dot={canRedeem ? "rewards" : null} />
     </GateProvider>
     </div>
