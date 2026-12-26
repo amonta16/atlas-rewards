@@ -16,6 +16,9 @@ import { shrinkImage } from "@atlas/core/shrink-image";
 import { offerArtPath } from "./offer-art";
 import type { MonthlyReport } from "@atlas/core/reports/monthly";
 import SUITE_CATALOG from "./suite-catalog.json";
+import type { DeskOffer, DueRow, GiftOffer, InactivePatient } from "./desk-types";
+
+export type { DeskOffer, DueRow, GiftOffer, InactivePatient };
 
 export type DeskMember = {
   membership_id: string; user_id: string; full_name: string | null; email: string | null; phone: string | null;
@@ -44,7 +47,6 @@ export type PatientDetail = {
   points: number; visits: number; lastVisit: string | null; joined: string | null; lifetime: number;
   vip: VipStatus; store: StoreRow[]; ledger: LedgerRow[]; packages: PackageRow[]; treatments: TreatmentRow[];
 };
-export type DueRow = { membership_id: string; full_name: string | null; phone: string | null; points_balance: number; treatment_name: string; performed_at: string; due_at: string; has_upcoming_booking: boolean; visit_count: number | null; user_id: string; email: string | null; tier: string | null; joined_at: string | null };
 export type OrderRow = { id: string; user_id: string; full_name: string | null; phone: string | null; item_name: string; kind: string; quantity: number; amount_cents: number; status: string; pay_method: string; sessions_total: number | null; sessions_used: number; gift_code: string | null; recipient_name: string | null; created_at: string };
 export type ActivityRow = { id: string; delta: number; rule_type: string; notes: string | null; created_at: string; customer_name: string | null };
 export type PendingReview = { id: string; member_name: string | null; member_email: string | null; submitted_at: string; platform?: string | null; verification_data?: { review_link?: string } | null };
@@ -81,13 +83,6 @@ export type TeamRow = {
 export type NewStaff = { email: string; full_name: string; role: "business_staff" | "business_manager"; password: string };
 export type CreatedStaff = { email: string; password: string | null; created_new: boolean };
 
-export type GiftOffer = {
-  template_id: string; slug: string; name: string; emoji: string | null; description: string | null; default_image_url: string | null;
-  trigger_type: "date" | "birthday" | "anniversary" | "signup" | "inactivity"; trigger_config: Record<string, unknown>;
-  config_id: string | null; is_active: boolean; custom_title: string | null; custom_description: string | null; custom_image_url: string | null;
-  discount_type: "none" | "percent" | "flat_cents" | "points_bonus" | "reward"; discount_value: number | null;
-  voice_message_url: string | null; gift_reward_id: string | null; custom_trigger_config: Record<string, unknown> | null;
-};
 export type Journey = {
   key: string; grp: string; name: string; why: string; trigger_text: string; timing_text: string; channels: string[];
   reward_text: string | null; engine: "workflow" | "legacy"; enabled: boolean; entered_30d: number; sent_30d: number; converted_30d: number;
@@ -119,12 +114,10 @@ export type InsightsWeek = { week_start: string; visits: number; new_members: nu
 export type SpinStats = { spins: number; spinners: number; checkin_spins: number; prizes_won: number; points_won: number; visited_after: number; notified: number; members_reached: number; spun_after_push: number };
 export type WeeklySpin = { enabled: boolean; members: number; week_start: string; this_week: SpinStats; d30: SpinStats; prev30: SpinStats; weeks: { week_start: string; spins: number }[] };
 export type TopPatient = { membership_id: string; full_name: string | null; email: string | null; lifetime_points: number; points_balance: number; visit_count: number; last_visit_at: string | null; total_spent_cents?: number };
-export type InactivePatient = { membership_id: string; full_name: string | null; email: string | null; phone: string | null; last_visit_at: string | null; days_since_last: number | null; visit_count: number; joined_at?: string | null };
 export type WinbackReward = { id: string; name: string; point_cost: number; image_url: string | null };
 export type Winback = { message: string; bonusPoints: number; rewardId: string | null; expiresDays: number };
 export type ReportArchiveRow = { month: string; data: MonthlyReport; emailed_at: string | null; emailed_to: string[] | null };
 export type ReportRecipients = { custom: string[] | null; effective: { email: string; name: string }[]; managers: string[]; me: string | null };
-export type DeskOffer = { id: string | null; title: string; description: string | null; image_url: string | null; expires_at: string | null; is_active: boolean; is_featured: boolean };
 /** The clinic's single membership (business_membership_billing). Every column is sent back on save, so nothing is wiped. */
 export type MembershipSetup = {
   is_enabled: boolean; membership_name: string; image_url: string | null; perks: string[]; points_multiplier: number; has_priority_booking: boolean;

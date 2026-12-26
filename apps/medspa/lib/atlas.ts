@@ -9,8 +9,7 @@
  *
  * He only drafts. Sending, saving and posting are always a person's tap.
  */
-import type { DeskOffer, DueRow, GiftOffer, InactivePatient } from "./desk-api";
-import type { NewRequest } from "./content-pool";
+import type { DeskOffer, DueRow, GiftOffer, InactivePatient } from "./desk-types";
 import { canPromote, claimIn } from "./atlas-claims";
 
 const DAY = 864e5;
@@ -188,10 +187,12 @@ export function buildOffers(d: AtlasData, c: AtlasClinic, now = Date.now()): { i
 
 /* ───────────── content ───────────── */
 
+/** The same shape as content-pool's NewRequest: "Ask the team for these shots" sends it as is. */
+export type ContentRequest = { title: string; detail: string | null; kind: "photo" | "video" | "any"; wanted: number; treatment_id: string | null; due_on: string | null };
 export type ContentIdea = {
   id: string; format: "Reel" | "Photo" | "Story"; title: string; why: string;
   shots: string[]; captions: string[]; headline: string; kicker: string;
-  treatment_id: string | null; image_url: string | null; request: NewRequest;
+  treatment_id: string | null; image_url: string | null; request: ContentRequest;
 };
 
 /** Monday-based week number, so ideas change on Monday and stay put all week. */
