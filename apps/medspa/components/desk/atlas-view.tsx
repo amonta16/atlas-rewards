@@ -13,6 +13,7 @@ import { buildContent, buildOffers, buildWho, contentLine, offerLine, offerTitle
 import { IcCheck, IcClose, IcFilm, IcNext } from "../icons";
 import { AtlasSays } from "../atlas/says";
 import { FORMAT_NOTE, PostMaker } from "../atlas/post-maker";
+import { ContentView } from "./content-view";
 import { OfferModal } from "./marketing-views";
 
 export type AtlasPlace = { to: "patient"; row: WhoRow } | { to: "gifts" | "treatments" | "checkin" | "due" };
@@ -32,15 +33,20 @@ function useHidden(slug: string) {
   return { ids, hide };
 }
 
-export function AtlasView({ api, clinic, isManager, contentPool, imported = false, say, onGo }: {
+export function AtlasView({ api, clinic, isManager, contentPool, startOn, rollTreatments, inTeamApp = false, imported = false, say, onGo }: {
   api: DeskApi;
   clinic: AtlasClinic & { id: string; slug: string; primary: string; demo: boolean };
   isManager: boolean; contentPool: boolean;
+  /** Open straight on the camera roll (old ?view=content and ?tab=content links). */
+  startOn?: "roll";
+  rollTreatments?: { id: string; name: string }[]; inTeamApp?: boolean;
   /** A preview desk showing the owner's own patient file: sample numbers stay out of it. */
   imported?: boolean;
   say: (t: string) => void; onGo: (p: AtlasPlace) => void;
 }) {
-  const [tab, setTab] = useState<Tab>("who");
+  const [tab, setTab] = useState<Tab>(startOn === "roll" ? "content" : "who");
+  // CP-329: the camera roll lives here, next to the post ideas that use it.
+  const [part, setPart] = useState<"ideas" | "roll">(startOn === "roll" && contentPool ? "roll" : "ideas");
   const [data, setData] = useState<AtlasData | null>(null);
   const [offer, setOffer] = useState<DeskOffer | null>(null);
   const [post, setPost] = useState<ContentIdea | null>(null);
@@ -61,6 +67,7 @@ export function AtlasView({ api, clinic, isManager, contentPool, imported = fals
   const posts = (found?.content.ideas ?? []).filter((i) => !hidden.includes(i.id));
   const line = !found ? "" : tab === "who" ? found.who.say
     : tab === "offers" ? (offerIdeas.length ? offerLine(offerIdeas.length) : !found.offers.ideas.length ? found.offers.say : "That's everything for now. I'll speak up when something changes.")
+    : part === "roll" ? "This is your team's camera roll. Real photos and clips from your clinic make the best posts."
     : posts.length ? contentLine(posts.length) : "That's this week done. I'll have new ideas on Monday.";
   const nothing = tab === "who" && !!found && !found.who.due.length && !found.who.quiet.length && !found.who.gap && data?.due !== null;
 
@@ -108,6 +115,17 @@ export function AtlasView({ api, clinic, isManager, contentPool, imported = fals
           </ul>
         </>
       ) : (
+        <>
+        {contentPool && (
+          <div role="tablist" aria-label="Content" className="flex gap-5 border-b border-line px-1">
+            {([["ideas", "Post ideas"], ["roll", "Camera roll"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={part === id} onClick={() => setPart(id)} className={`-mb-px flex h-11 items-center gap-2 border-b-2 text-[14.5px] font-semibold ${part === id ? "border-brand text-ink" : "border-transparent text-sub"}`}>
+                {label}{id === "roll" && <span className="rounded-full bg-[#F3D48C] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-[#6B4A00]">Building</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        {part === "roll" && contentPool ? <ContentView clinicId={clinic.id} demo={clinic.demo} isManager={isManager} treatments={rollTreatments ?? clinic.treatments} say={say} inTeamApp={inTeamApp} /> : (
         <ul className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
           {posts.map((i) => (
             <li key={i.id} className={`${card} flex flex-col p-5`}>
@@ -123,6 +141,8 @@ export function AtlasView({ api, clinic, isManager, contentPool, imported = fals
             </li>
           ))}
         </ul>
+        )}
+        </>
       )}
     </div>
 
