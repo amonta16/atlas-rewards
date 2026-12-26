@@ -195,44 +195,42 @@ export function AppsAdminClient({
     drill && typeof drill === "object" ? folders.find(f => f.id === drill.folderId) ?? null : null;
 
   return (
-    <div className="min-h-screen" style={{ background: "linear-gradient(180deg, #061a32 0%, #04132a 50%, #020c1c 100%)" }}>
+    <div className="min-h-screen" style={{ background: "transparent" }}>
       {/* ============ Header ============ */}
       <header className="relative px-8 pt-10 pb-6 overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 right-10 h-64 w-64 rounded-full blur-3xl opacity-30" style={{ background: "#22d3ee" }} />
-        <div className="pointer-events-none absolute -top-10 -left-10 h-48 w-48 rounded-full blur-3xl opacity-20" style={{ background: "#1d6fa5" }} />
         <div className="relative flex items-start justify-between gap-4 flex-wrap">
-          <div className="text-white">
-            <div className="text-[11px] uppercase tracking-[0.3em] font-extrabold text-sky-300/70">Atlas Engine · App Command</div>
-            <h1 className="text-4xl font-extrabold tracking-tight mt-1 drop-shadow">Welcome back, {friendlyName}. 👋</h1>
-            <p className="text-sm text-sky-200/60 mt-1">Your app portfolio, organized. Open a folder to manage its apps.</p>
+          <div className="text-slate-900">
+            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-ocean">App Command</div>
+            <h1 className="text-4xl font-bold tracking-tight mt-1">Welcome back, {friendlyName}. 👋</h1>
+            <p className="text-sm text-slate-600 mt-1">Your app portfolio, organized. Open a folder to manage its apps.</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {/* CP-111: the old Pipeline board became Founder Headquarters. */}
             <Link href="/agency/headquarters">
-              <Button variant="outline" className="border-sky-400/30 bg-white/5 text-white hover:bg-white/10">
+              <Button variant="outline" className="border-ocean/25 bg-slate-100 text-slate-900 hover:bg-slate-200">
                 <Radar className="h-4 w-4 mr-1.5" /> Headquarters
               </Button>
             </Link>
-            <Button className="bg-sky-400 text-slate-900 hover:bg-sky-300 shadow-lg shadow-sky-500/20 font-semibold" onClick={() => setNewOpen(true)}>
+            <Button className="adm-primary font-semibold" onClick={() => setNewOpen(true)}>
               <Plus className="h-4 w-4 mr-1" /> Add Business
             </Button>
           </div>
         </div>
 
         {/* Phase 5: Venues | Med Spas. Med spas run in their own patient app (med.atlas-engine.app). */}
-        <div className="relative mt-6 inline-flex rounded-full bg-white/5 p-1 ring-1 ring-white/10" role="tablist" aria-label="Product">
+        <div className="relative mt-6 inline-flex rounded-full bg-white p-1 ring-1 ring-slate-200" role="tablist" aria-label="Product">
           {([["venues", "Venues", list.length - medspaCount], ["medspa", "Med Spas", medspaCount]] as const).map(([id, label, n]) => (
             <button key={id} type="button" role="tab" aria-selected={product === id} onClick={() => pickProduct(id)}
-              className={cn("h-9 rounded-full px-5 text-sm font-semibold transition", product === id ? "bg-sky-400 text-slate-900" : "text-sky-100/70 hover:text-white")}>
-              {label} <span className={cn("ml-1 text-xs", product === id ? "text-slate-900/60" : "text-sky-200/40")}>{n}</span>
+              className={cn("h-9 rounded-full px-5 text-sm font-semibold transition", product === id ? "bg-ocean text-white" : "text-slate-600 hover:text-slate-900")}>
+              {label} <span className={cn("ml-1 text-xs", product === id ? "text-white/85" : "text-slate-500")}>{n}</span>
             </button>
           ))}
         </div>
 
         <div className="relative mt-4 max-w-md">
-          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-sky-200/40" />
+          <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <Input placeholder={product === "medspa" ? "Search med spas…" : "Search venues…"} value={query} onChange={e => setQuery(e.target.value)}
-            className="pl-9 bg-white/5 border-white/10 text-white placeholder:text-sky-200/30" />
+            className="pl-9 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400" />
         </div>
       </header>
 
@@ -263,7 +261,7 @@ export function AppsAdminClient({
               <FolderCard
                 label="All Apps"
                 count={shown.length}
-                accent="linear-gradient(135deg,#0ea5e9,#22d3ee)"
+                accent="linear-gradient(135deg,#06318F,#39A0FF)"
                 icon={<LayoutGrid className="h-6 w-6" />}
                 onClick={() => setDrill("ALL")}
               />
@@ -292,14 +290,14 @@ export function AppsAdminClient({
               <button
                 type="button"
                 onClick={() => setFolderModal({ folder: null })}
-                className="group relative rounded-2xl border-2 border-dashed border-white/15 hover:border-sky-400/50 flex flex-col items-center justify-center gap-2 min-h-[9.5rem] text-sky-200/50 hover:text-sky-200 transition-colors"
+                className="group relative rounded-2xl border-2 border-dashed border-slate-200 hover:border-ocean/40 flex flex-col items-center justify-center gap-2 min-h-[9.5rem] text-slate-500 hover:text-ocean transition-colors"
               >
                 <FolderPlus className="h-7 w-7" />
                 <span className="text-sm font-semibold">New folder</span>
               </button>
             </div>
             {shown.length === 0 && (
-              <p className="text-center text-sky-200/50 mt-8">No apps yet. Click "Add Business" to create your first sub-account.</p>
+              <p className="text-center text-slate-500 mt-8">No apps yet. Click "Add Business" to create your first sub-account.</p>
             )}
           </Section>
         ) : (
@@ -311,7 +309,7 @@ export function AppsAdminClient({
                   onClick={() => setDrill(activeFolder?.parent_folder_id
                     ? { folderId: activeFolder.parent_folder_id }
                     : null)}
-                  className="h-9 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-sky-100 flex items-center gap-1.5 text-sm shrink-0">
+                  className="h-9 px-3 rounded-lg bg-white ring-1 ring-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1.5 text-sm shrink-0">
                   <ArrowLeft className="h-4 w-4" />
                   {activeFolder?.parent_folder_id
                     ? (folders.find(f => f.id === activeFolder.parent_folder_id)?.name ?? "Back")
@@ -321,18 +319,18 @@ export function AppsAdminClient({
                   className="h-11 w-11 rounded-xl flex items-center justify-center text-white shrink-0 bg-cover bg-center"
                   style={activeFolder?.cover_image_url
                     ? { backgroundImage: `url("${activeFolder.cover_image_url}")` }
-                    : { background: drill === "ALL" ? "linear-gradient(135deg,#0ea5e9,#22d3ee)" : drill === "UNFILED" ? "#475569" : gradientFor(activeFolder?.name ?? "") }}>
+                    : { background: drill === "ALL" ? "linear-gradient(135deg,#06318F,#39A0FF)" : drill === "UNFILED" ? "#475569" : gradientFor(activeFolder?.name ?? "") }}>
                   {!activeFolder?.cover_image_url && (drill === "ALL" ? <LayoutGrid className="h-5 w-5" /> : <Folder className="h-5 w-5" />)}
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold text-white truncate">
+                  <h2 className="text-xl font-bold text-slate-900 truncate">
                     {drill === "ALL" ? "All Apps" : drill === "UNFILED" ? "Unfiled" : activeFolder?.name}
                   </h2>
-                  <p className="text-[12px] text-sky-200/50">{drilledApps().length} app{drilledApps().length === 1 ? "" : "s"}</p>
+                  <p className="text-[12px] text-slate-500">{drilledApps().length} app{drilledApps().length === 1 ? "" : "s"}</p>
                 </div>
               </div>
               {activeFolder && (
-                <Button variant="outline" size="sm" className="border-sky-400/30 bg-white/5 text-white hover:bg-white/10"
+                <Button variant="outline" size="sm" className="border-ocean/25 bg-slate-100 text-slate-900 hover:bg-slate-200"
                   onClick={() => setFolderModal({ folder: activeFolder })}>
                   <Pencil className="h-3.5 w-3.5 mr-1.5" /> Edit folder
                 </Button>
@@ -417,7 +415,7 @@ export function AppsAdminClient({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h2 className="text-[11px] uppercase tracking-[0.25em] font-extrabold text-sky-300/60 mb-4">{title}</h2>
+      <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 mb-4">{title}</h2>
       {children}
     </div>
   );
@@ -433,8 +431,8 @@ function FolderCard({
   return (
     <div
       onClick={onClick}
-      className="group relative rounded-2xl overflow-hidden cursor-pointer min-h-[9.5rem] ring-1 ring-white/10 hover:ring-sky-400/50 transition-all hover:-translate-y-0.5"
-      style={{ boxShadow: "0 10px 30px -12px rgba(0,0,0,0.6)" }}
+      className="group relative rounded-2xl overflow-hidden cursor-pointer min-h-[9.5rem] ring-1 ring-slate-200 hover:ring-ocean/40 transition-all hover:-translate-y-0.5"
+      style={{ boxShadow: "0 18px 36px -26px rgba(6,49,143,0.45)" }}
     >
       {/* cover / accent */}
       <div className="absolute inset-0 bg-cover bg-center"
@@ -442,12 +440,12 @@ function FolderCard({
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(2,10,25,0.15) 0%, rgba(2,10,25,0.78) 100%)" }} />
       {/* glow on hover */}
       <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{ boxShadow: "inset 0 0 40px rgba(56,189,248,0.35)" }} />
+        style={{ boxShadow: "inset 0 0 40px rgba(57,160,255,0.45)" }} />
 
       {onEdit && (
         <button
           onClick={e => { e.stopPropagation(); onEdit(); }}
-          className="absolute top-2.5 right-2.5 z-10 h-8 w-8 rounded-lg bg-black/40 hover:bg-black/70 text-white/80 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute top-2.5 right-2.5 z-10 h-8 w-8 rounded-lg bg-black/40 hover:bg-black/70 text-white/80 hover:text-white flex items-center justify-center opacity-0 focus-visible:opacity-100 group-hover:opacity-100 transition-opacity"
           title={`Edit ${label}`}
         >
           <Pencil className="h-3.5 w-3.5" />
@@ -455,12 +453,12 @@ function FolderCard({
       )}
 
       <div className="relative h-full flex flex-col justify-between p-4 text-white">
-        <div className="h-10 w-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/20">
+        <div className="h-10 w-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/25">
           {icon}
         </div>
         <div>
           <div className="font-bold text-[15px] leading-tight drop-shadow truncate">{label}</div>
-          <div className="text-[12px] text-white/70">{count} app{count === 1 ? "" : "s"}</div>
+          <div className="text-[12px] text-white/80">{count} app{count === 1 ? "" : "s"}</div>
         </div>
       </div>
     </div>
@@ -482,7 +480,7 @@ function AppGrid({
   emptyHint?: string;
 }) {
   if (apps.length === 0) {
-    return <p className="text-center text-sky-200/50 py-12">{emptyHint ?? "No apps here."}</p>;
+    return <p className="text-center text-slate-500 py-12">{emptyHint ?? "No apps here."}</p>;
   }
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -510,18 +508,18 @@ function AppTile({
   const [menuOpen, setMenuOpen] = useState(false);
   // CP-229: only this tab's folders count; a folder from the other tab shows as Unfiled.
   const curFolder = folders.find(f => f.id === b.folder_id) ?? null;
-  const primary = b.brand_colors?.primary ?? "#1d6fa5";
+  const primary = b.brand_colors?.primary ?? "#0B5FD6";
 
   return (
-    <div className="group relative rounded-2xl overflow-hidden ring-1 ring-white/10 hover:ring-sky-400/50 transition-all hover:-translate-y-0.5"
-      style={{ background: "rgba(255,255,255,0.03)", boxShadow: "0 10px 30px -14px rgba(0,0,0,0.6)" }}>
+    <div className="group relative rounded-2xl overflow-hidden ring-1 ring-slate-200 hover:ring-ocean/40 transition-all hover:-translate-y-0.5"
+      style={{ background: "#fff", boxShadow: "0 18px 36px -28px rgba(6,49,143,0.4)" }}>
       {/* cover strip */}
       <Link href={builderHref(b)} target={medspaNewBuilder(b) ? "_blank" : undefined} className="block">
         <div className="h-24 bg-cover bg-center relative"
           style={b.hero_image_url ? { backgroundImage: `url("${b.hero_image_url}")` } : { background: `linear-gradient(135deg, ${primary}, ${b.brand_colors?.secondary ?? primary})` }}>
           <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(2,10,25,0) 0%, rgba(2,10,25,0.55) 100%)" }} />
           <span className={cn("absolute top-2.5 left-2.5 text-[10px] px-2 py-0.5 rounded-full font-medium backdrop-blur-sm",
-            b.status === "active" ? "bg-emerald-400/25 text-emerald-100" : "bg-black/40 text-white/70")}>
+            b.status === "active" ? "bg-white/90 text-emerald-700" : "bg-black/50 text-white")}>
             {b.status === "active" ? "● Active" : b.status}
           </span>
         </div>
@@ -531,15 +529,15 @@ function AppTile({
       <div className="p-3.5 flex items-center gap-3">
         {b.logo_url ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={b.logo_url} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/15 -mt-9 relative bg-white shrink-0" />
+          <img src={b.logo_url} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-slate-200 -mt-9 relative bg-white shrink-0" />
         ) : (
-          <div className="h-11 w-11 rounded-xl flex items-center justify-center text-white font-bold -mt-9 relative ring-1 ring-white/15 shrink-0" style={{ background: primary }}>
+          <div className="h-11 w-11 rounded-xl flex items-center justify-center text-white font-bold -mt-9 relative ring-1 ring-slate-200 shrink-0" style={{ background: primary }}>
             {b.name[0]}
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <Link href={builderHref(b)} target={medspaNewBuilder(b) ? "_blank" : undefined} className="font-semibold text-white truncate block hover:text-sky-200">{b.name}</Link>
-          <div className="text-[11px] text-sky-200/40 truncate">{b.industry ?? "Uncategorized"} · <code className="text-sky-300/60">{isMedspaBiz(b) ? `${MEDSPA_HOST}/${b.slug}` : `${b.slug}.${rootDomain}`}</code></div>
+          <Link href={builderHref(b)} target={medspaNewBuilder(b) ? "_blank" : undefined} className="font-semibold text-slate-900 truncate block hover:text-ocean">{b.name}</Link>
+          <div className="text-[11px] text-slate-500 truncate">{b.industry ?? "Uncategorized"} · <code className="text-ocean">{isMedspaBiz(b) ? `${MEDSPA_HOST}/${b.slug}` : `${b.slug}.${rootDomain}`}</code></div>
         </div>
       </div>
 
@@ -548,7 +546,7 @@ function AppTile({
         <div className="relative">
           <button onClick={() => setMenuOpen(o => !o)}
             className={cn("h-8 px-2.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-colors",
-              curFolder ? "bg-sky-400/15 text-sky-200 hover:bg-sky-400/25" : "bg-white/5 text-sky-200/60 hover:bg-white/10")}>
+              curFolder ? "bg-ocean-ice text-ocean hover:bg-ocean-ice" : "bg-slate-100 text-slate-600 hover:bg-slate-200")}>
             <FolderInput className="h-3.5 w-3.5" />
             {curFolder ? curFolder.name : "Move"}
           </button>
@@ -556,24 +554,24 @@ function AppTile({
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
               <div className="absolute left-0 bottom-full mb-1.5 z-50 w-52 rounded-xl overflow-hidden shadow-xl"
-                style={{ background: "#0b2036", border: "1px solid rgba(56,189,248,0.2)" }}>
-                <div className="px-3 py-2 text-[10px] uppercase tracking-wider font-bold text-sky-200/40">Move to folder</div>
+                style={{ background: "#ffffff", border: "1px solid rgba(11,27,43,0.10)" }}>
+                <div className="px-3 py-2 text-[10px] uppercase tracking-wider font-bold text-slate-500">Move to folder</div>
                 <div className="max-h-48 overflow-y-auto">
                   {folders.map(f => (
                     <button key={f.id} onClick={() => { onMove(b, f.id); setMenuOpen(false); }}
                       style={f.parent_folder_id ? { paddingLeft: "1.75rem" } : undefined}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-[13px] text-sky-100 hover:bg-white/5">
-                      <span className="truncate flex items-center gap-2"><Folder className="h-3.5 w-3.5 text-sky-300/60" />{f.name}</span>
-                      {b.folder_id === f.id && <Check className="h-3.5 w-3.5 text-sky-300" />}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-[13px] text-slate-700 hover:bg-slate-50">
+                      <span className="truncate flex items-center gap-2"><Folder className="h-3.5 w-3.5 text-ocean" />{f.name}</span>
+                      {b.folder_id === f.id && <Check className="h-3.5 w-3.5 text-ocean" />}
                     </button>
                   ))}
                   <button onClick={() => { onMove(b, null); setMenuOpen(false); }}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-[13px] text-sky-200/60 hover:bg-white/5">
-                    <span>Unfiled</span>{!curFolder && <Check className="h-3.5 w-3.5 text-sky-300" />}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-[13px] text-slate-600 hover:bg-slate-50">
+                    <span>Unfiled</span>{!curFolder && <Check className="h-3.5 w-3.5 text-ocean" />}
                   </button>
                 </div>
                 <button onClick={() => { onNewFolder(); setMenuOpen(false); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-left text-[13px] text-sky-300 hover:bg-white/5 border-t border-white/10">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-left text-[13px] text-ocean hover:bg-white border-t border-slate-200">
                   <FolderPlus className="h-3.5 w-3.5" /> New folder…
                 </button>
               </div>
@@ -581,17 +579,17 @@ function AppTile({
           )}
         </div>
         <Link href={builderHref(b)} target={medspaNewBuilder(b) ? "_blank" : undefined}
-          className="h-8 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-sky-100 flex items-center gap-1.5 text-[11px] font-medium">
+          className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 text-[11px] font-medium">
           <ArrowUpRight className="h-3.5 w-3.5" /> Open
         </Link>
         {isVa && pending ? (
-          <span className="h-8 ml-auto px-2.5 rounded-lg bg-amber-400/15 text-amber-200 text-[11px] font-semibold flex items-center gap-1.5"
+          <span className="h-8 ml-auto px-2.5 rounded-lg bg-amber-50 text-amber-800 text-[11px] font-semibold flex items-center gap-1.5"
             title="A delete request is awaiting admin approval">
             <Clock className="h-3.5 w-3.5" /> Delete requested
           </span>
         ) : (
           <button onClick={() => onDelete(b)}
-            className="h-8 w-8 ml-auto rounded-lg text-sky-200/40 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition"
+            className="h-8 w-8 ml-auto rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-100 flex items-center justify-center transition"
             aria-label={isVa ? `Request deletion of ${b.name}` : `Delete ${b.name}`}
             title={isVa ? `Request deletion of ${b.name}` : `Delete ${b.name}`}>
             <Trash2 className="h-4 w-4" />
@@ -602,10 +600,10 @@ function AppTile({
   );
 }
 
-/** Deterministic pleasant gradient from a folder name (fallback when no cover). */
+/** Steady gradient from a folder name (fallback when no cover), kept inside the Atlas blues. */
 function gradientFor(name: string): string {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
-  const h2 = (h + 40) % 360;
-  return `linear-gradient(135deg, hsl(${h} 65% 42%), hsl(${h2} 70% 52%))`;
+  const hue = 202 + (h % 24);
+  return `linear-gradient(135deg, hsl(${hue} 85% ${24 + (h % 4) * 4}%), hsl(${hue} 90% 52%))`;
 }

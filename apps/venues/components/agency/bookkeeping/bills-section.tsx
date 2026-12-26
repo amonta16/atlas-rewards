@@ -163,9 +163,9 @@ export function BillsSection({
     >
       {bigRenewals.length > 0 && (
         <div className="rounded-xl px-3.5 py-2.5 mb-3 flex flex-wrap items-center gap-2"
-          style={{ background: "rgba(251,191,36,0.07)", border: "1px solid rgba(251,191,36,0.28)" }}>
-          <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0" />
-          <span className="text-[12.5px] text-amber-100/90">
+          style={{ background: "#FFFBEB", border: "1px solid #FDE68A" }}>
+          <AlertTriangle className="h-4 w-4 text-amber-800 shrink-0" />
+          <span className="text-[12.5px] text-amber-800">
             Renewing within 14 days:{" "}
             {bigRenewals.slice(0, 3).map((b, i) => (
               <b key={b.id}>{i > 0 ? " · " : ""}{b.vendor} {dollars(b.amount_cents)} ({dateLabel(b.next_due_date)})</b>
@@ -211,7 +211,7 @@ export function BillsSection({
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full min-w-[900px] text-sm border-separate border-spacing-0">
             <thead>
-              <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-sky-200/40">
+              <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-slate-500">
                 <th className="pb-2 pr-3">Vendor / service</th>
                 <th className="pb-2 pr-3">Category</th>
                 <th className="pb-2 pr-3 text-right">Amount</th>
@@ -229,28 +229,28 @@ export function BillsSection({
                 const doc = b.document_id ? documents.get(b.document_id) : null;
                 return (
                   <tr key={b.id} className="align-middle">
-                    <td className="py-2.5 pr-3 border-t border-white/6">
+                    <td className="py-2.5 pr-3 border-t border-slate-200">
                       <button onClick={() => setEditor({ bill: b })} className="text-left">
-                        <span className={"font-semibold " + (b.status === "cancelled" ? "text-sky-200/40 line-through" : "text-white hover:text-sky-300")}>
+                        <span className={"font-semibold " + (b.status === "cancelled" ? "text-slate-500 line-through" : "text-slate-900 hover:text-ocean")}>
                           {b.vendor}
                         </span>
-                        <span className="block text-[11px] text-sky-200/45 truncate max-w-[220px]">
+                        <span className="block text-[11px] text-slate-500 truncate max-w-[220px]">
                           {b.service_name ?? b.description ?? "—"}
                           {b.auto_renew && b.status === "active" ? " · auto-renews" : ""}
                         </span>
                       </button>
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6">
-                      {cat ? <Chip tone={cat.is_hosting ? "sky" : "slate"}>{cat.name}</Chip> : <span className="text-sky-200/25 text-[12px]">—</span>}
+                    <td className="py-2.5 pr-3 border-t border-slate-200">
+                      {cat ? <Chip tone={cat.is_hosting ? "sky" : "slate"}>{cat.name}</Chip> : <span className="text-slate-500 text-[12px]">—</span>}
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6 text-right whitespace-nowrap">
-                      <span className="font-bold text-white tabular-nums">{dollars(b.amount_cents)}</span>
-                      <span className="text-[11px] text-sky-200/45"> {frequencyLabel(b.frequency).toLowerCase()}</span>
+                    <td className="py-2.5 pr-3 border-t border-slate-200 text-right whitespace-nowrap">
+                      <span className="font-bold text-slate-900 tabular-nums">{dollars(b.amount_cents)}</span>
+                      <span className="text-[11px] text-slate-500"> {frequencyLabel(b.frequency).toLowerCase()}</span>
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6 text-right tabular-nums text-sky-300 font-semibold whitespace-nowrap">
+                    <td className="py-2.5 pr-3 border-t border-slate-200 text-right tabular-nums text-ocean font-semibold whitespace-nowrap">
                       {dollars(monthlyEquivalentCents(b.amount_cents, b.frequency))}
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6 whitespace-nowrap">
+                    <td className="py-2.5 pr-3 border-t border-slate-200 whitespace-nowrap">
                       {b.status === "cancelled" ? (
                         <Chip tone="slate">Cancelled</Chip>
                       ) : st === "overdue" ? (
@@ -258,52 +258,52 @@ export function BillsSection({
                       ) : st === "due_soon" ? (
                         <Chip tone="amber">{dateLabel(b.next_due_date)}</Chip>
                       ) : (
-                        <span className="text-[12px] text-sky-100/70 tabular-nums">{dateLabel(b.next_due_date)}</span>
+                        <span className="text-[12px] text-slate-600 tabular-nums">{dateLabel(b.next_due_date)}</span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6 text-[12px] text-sky-100/70 whitespace-nowrap">
+                    <td className="py-2.5 pr-3 border-t border-slate-200 text-[12px] text-slate-600 whitespace-nowrap">
                       {hosting
                         ? (b.business_id
                             ? <>{bizName.get(b.business_id) ?? "Client"}{b.allocation_pct != null ? ` · ${b.allocation_pct}%` : ""}</>
                             : <Chip tone="slate">Shared</Chip>)
                         : (b.payment_method_label ?? "—")}
                     </td>
-                    <td className="py-2.5 pr-3 border-t border-white/6">
+                    <td className="py-2.5 pr-3 border-t border-slate-200">
                       <span className="inline-flex items-center gap-2">
                         <ReceiptChip doc={doc} />
                         {b.billing_url && isValidHttpUrl(b.billing_url) && (
                           <a href={b.billing_url} target="_blank" rel="noopener noreferrer" title="Open billing dashboard"
-                            className="text-sky-300/70 hover:text-sky-200"><ExternalLink className="h-3.5 w-3.5" /></a>
+                            className="text-ocean hover:text-ocean"><ExternalLink className="h-3.5 w-3.5" /></a>
                         )}
                       </span>
                     </td>
-                    <td className="py-2.5 border-t border-white/6">
+                    <td className="py-2.5 border-t border-slate-200">
                       <div className="flex items-center justify-end gap-1">
                         {b.status === "active" && (
                           <button onClick={() => markPaid(b)} disabled={busyId === b.id} title={`Mark ${dateLabel(b.next_due_date)} paid`}
                             aria-label={`Mark ${b.vendor} paid`}
-                            className="h-7 px-2 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 flex items-center gap-1 text-emerald-300 text-[11px] font-bold">
+                            className="h-7 px-2 rounded-md bg-emerald-50 hover:bg-emerald-100 flex items-center gap-1 text-emerald-700 text-[11px] font-bold">
                             {busyId === b.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                             Paid
                           </button>
                         )}
                         <button onClick={() => setEditor({ bill: b })} aria-label={`Edit ${b.vendor}`}
-                          className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                          className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
                         {b.status === "active" ? (
                           <button onClick={() => setStatus(b, "cancelled")} title="Cancel subscription (keeps history)" aria-label={`Cancel ${b.vendor}`}
-                            className="h-7 w-7 rounded-md bg-white/5 hover:bg-amber-500/15 flex items-center justify-center text-sky-200/60 hover:text-amber-300">
+                            className="h-7 w-7 rounded-md bg-slate-100 hover:bg-amber-100 flex items-center justify-center text-slate-600 hover:text-amber-800">
                             <Ban className="h-3.5 w-3.5" />
                           </button>
                         ) : (
                           <button onClick={() => setStatus(b, "active")} title="Reactivate" aria-label={`Reactivate ${b.vendor}`}
-                            className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60">
+                            className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
                             <RotateCcw className="h-3.5 w-3.5" />
                           </button>
                         )}
                         <button onClick={() => setDeleting(b)} aria-label={`Delete ${b.vendor}`} title="Delete template (past payments kept)"
-                          className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                          className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
@@ -319,28 +319,28 @@ export function BillsSection({
       {/* Hosting economics — only where allocation data honestly exists */}
       {hosting && economics && (economics.rows.length > 0 || economics.sharedMonthlyCents > 0) && (
         <div className="mt-5">
-          <div className="text-[11px] font-bold uppercase tracking-widest text-sky-200/50 mb-2">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             Per-client hosting economics
           </div>
           <div className="flex flex-wrap gap-2 mb-2">
             <Chip tone="slate">Shared / unallocated: {dollars(economics.sharedMonthlyCents)}/mo</Chip>
             {economics.sharedMonthlyCents > 0 && (
-              <span className="text-[11px] text-sky-200/40 self-center">
+              <span className="text-[11px] text-slate-500 self-center">
                 Shared costs stay agency-wide — per-client margins below EXCLUDE them, so they're estimates.
               </span>
             )}
           </div>
           {economics.rows.length === 0 ? (
-            <p className="text-[12px] text-sky-200/40">No client-specific hosting costs tracked yet — assign a bill to a client to see its economics.</p>
+            <p className="text-[12px] text-slate-500">No client-specific hosting costs tracked yet — assign a bill to a client to see its economics.</p>
           ) : (
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
               {economics.rows.map(r => (
-                <div key={r.businessId} className={"rounded-xl px-3.5 py-2.5 " + (r.flag ? "border border-amber-400/30 bg-amber-400/[0.04]" : "border border-white/8 bg-white/[0.03]")}>
+                <div key={r.businessId} className={"rounded-xl px-3.5 py-2.5 " + (r.flag ? "border border-amber-200 bg-amber-50" : "border border-slate-200 bg-slate-50")}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-white truncate">{r.businessName}</span>
+                    <span className="text-sm font-semibold text-slate-900 truncate">{r.businessName}</span>
                     {r.flag && <Chip tone="amber">High cost</Chip>}
                   </div>
-                  <div className="text-[12px] text-sky-200/60 mt-1 tabular-nums">
+                  <div className="text-[12px] text-slate-600 mt-1 tabular-nums">
                     MRR {dollars(r.mrrCents)} · hosting {dollars(r.hostingMonthlyCents)}/mo
                     {r.marginPct != null && <> · est. margin {r.marginPct}%</>}
                     {r.marginPct == null && <> · margin n/a</>}
@@ -491,7 +491,7 @@ function BillEditor({ hosting, bill, categories, businesses, documents, onDocume
           </Field>
           <Field label="Amount" required error={errors.amount}>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sky-200/40 text-sm">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
               <input className={fieldCls + " pl-6"} value={amount} inputMode="decimal"
                 onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="20" />
             </div>

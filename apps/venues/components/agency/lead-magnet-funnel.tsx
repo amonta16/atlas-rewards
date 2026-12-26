@@ -17,9 +17,9 @@ export function LeadMagnetFolder({ stages, days, ranges, children, note }: {
 }) {
   const [open, setOpen] = useState(true);
   return (
-    <section className="mt-8 overflow-hidden rounded-2xl border border-sky-200 bg-gradient-to-b from-sky-50/70 to-white">
+    <section className="mt-8 overflow-hidden rounded-2xl border border-ocean/25 bg-gradient-to-b from-ocean-ice/70 to-white">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-sky-50">
+        className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-ocean-ice">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0B5FD6] text-white"><Folder className="h-5 w-5" aria-hidden /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold text-slate-900">Lead magnet for ads</span>
@@ -28,13 +28,13 @@ export function LeadMagnetFolder({ stages, days, ranges, children, note }: {
         <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
-        <div className="border-t border-sky-100 px-5 pb-6 pt-5">
+        <div className="border-t border-ocean-ice px-5 pb-6 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-sm font-semibold text-slate-900">Funnel performance · last {days} days</h3>
             <div className="flex gap-1" role="group" aria-label="Date range">
               {ranges.map((d) => (
                 <a key={d} href={`?days=${d}`} aria-current={d === days ? "true" : undefined}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${d === days ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{d} days</a>
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${d === days ? "bg-ocean text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{d} days</a>
               ))}
             </div>
           </div>
@@ -72,7 +72,7 @@ function FunnelChart({ stages }: { stages: FunnelStage[] }) {
             <li key={s.id} className="relative">
               <div tabIndex={0} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
                 aria-label={`${s.label}: ${s.n ?? "not tracked"}${i && s.n != null && prev ? `, ${pct(s.n, prev)} of the step before` : ""}`}
-                className={`grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 outline-none sm:grid-cols-[minmax(0,14rem)_1fr_8.5rem] ${on ? "bg-slate-50" : ""} focus-visible:ring-2 focus-visible:ring-sky-400`}>
+                className={`grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 rounded-lg px-2 py-1.5 outline-none sm:grid-cols-[minmax(0,14rem)_1fr_8.5rem] ${on ? "bg-slate-50" : ""} focus-visible:ring-2 focus-visible:ring-ocean/60`}>
                 <span className="truncate text-[13px] text-slate-700"><span className="mr-1.5 tabular-nums text-slate-400">{i + 1}</span>{s.label}</span>
                 <span className="relative h-6 rounded bg-slate-100">
                   {/* the bar: brand ocean, 4px rounded data end, anchored left */}

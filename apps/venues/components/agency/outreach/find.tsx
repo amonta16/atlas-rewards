@@ -97,7 +97,7 @@ export function FindTab({ campaigns, disabled, placesReady, onDone }: { campaign
                     <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{h.address ?? "—"}</span>
                       {h.rating != null && <span className="inline-flex items-center gap-1"><Star className="h-3 w-3" />{h.rating} ({h.reviews ?? 0})</span>}
-                      {h.website ? <span className="truncate text-sky-700">{h.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</span> : <span className="text-amber-700">no website</span>}
+                      {h.website ? <span className="truncate text-ocean-hover">{h.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</span> : <span className="text-amber-700">no website</span>}
                     </span>
                   </span>
                 </label>

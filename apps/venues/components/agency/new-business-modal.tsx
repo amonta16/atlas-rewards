@@ -117,7 +117,7 @@ export function NewBusinessModal({ onClose, initialName, defaultLayout }: { onCl
       <div className="w-full max-w-xl bg-white rounded-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div className="p-5 flex items-center justify-between border-b">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <div className="h-9 w-9 rounded-lg bg-ocean-ice text-ocean flex items-center justify-center">
               <Building2 className="h-4 w-4" />
             </div>
             <h2 className="font-bold">
@@ -152,12 +152,12 @@ export function NewBusinessModal({ onClose, initialName, defaultLayout }: { onCl
                 onClick={() => setIsDemo(v => !v)}
                 className={cn(
                   "w-full text-left rounded-xl border-2 p-3 transition flex items-start gap-3",
-                  isDemo ? "border-indigo-400 bg-indigo-50/60" : "border-zinc-200 hover:border-zinc-300",
+                  isDemo ? "border-ocean/60 bg-ocean-ice/60" : "border-zinc-200 hover:border-zinc-300",
                 )}
               >
                 <span className={cn(
                   "h-5 w-5 rounded-md flex items-center justify-center shrink-0 mt-0.5",
-                  isDemo ? "bg-indigo-600 text-white" : "bg-zinc-200",
+                  isDemo ? "bg-ocean text-white" : "bg-zinc-200",
                 )}>
                   {isDemo && <Check className="h-3.5 w-3.5" />}
                 </span>
@@ -196,7 +196,7 @@ export function NewBusinessModal({ onClose, initialName, defaultLayout }: { onCl
                       )}
                     >
                       {active && (
-                        <span className="absolute top-2 right-2 h-5 w-5 rounded-full bg-zinc-900 text-white flex items-center justify-center">
+                        <span className="absolute top-2 right-2 h-5 w-5 rounded-full bg-ocean text-white flex items-center justify-center">
                           <Check className="h-3 w-3" />
                         </span>
                       )}
@@ -221,7 +221,7 @@ export function NewBusinessModal({ onClose, initialName, defaultLayout }: { onCl
 
           {step === "baseline" && (
             <div className="p-6 space-y-4">
-              <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3 text-xs text-indigo-900">
+              <div className="rounded-xl bg-ocean-ice border border-ocean-ice p-3 text-xs text-ocean-deep">
                 <b>Snapshot their last year</b> — these are the numbers we'll compare against in Insights so the operator sees exactly how much Atlas moved the needle. <span className="italic">Required.</span>
               </div>
 

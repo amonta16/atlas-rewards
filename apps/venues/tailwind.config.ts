@@ -17,6 +17,8 @@ const config: Config = {
           secondary: "hsl(var(--brand-secondary) / <alpha-value>)",
           accent:    "hsl(var(--brand-accent) / <alpha-value>)",
         },
+        // The Atlas brand palette (same values as --s-* in app/site.css), used by the admin.
+        ocean: { DEFAULT: "#0B5FD6", hover: "#0A52BA", deep: "#06318F", sky: "#39A0FF", ice: "#E6F1FF" },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card:       "hsl(var(--card))",

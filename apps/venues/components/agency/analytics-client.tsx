@@ -195,13 +195,13 @@ export function AnalyticsClient({
       .map(d => ({ date: d.day, value: d.mrr_cents }));
     const snaps = snapshots.filter(s => s.snapshot_date >= since);
     return [
-      { key: "live", label: "Actual Live MRR", color: "#34d399", points: live },
+      { key: "live", label: "Actual Live MRR", color: "#059669", points: live },
       {
-        key: "raw", label: "Raw Pipeline MRR", color: "#38bdf8", dashed: true,
+        key: "raw", label: "Raw Pipeline MRR", color: "#0B5FD6", dashed: true,
         points: snaps.map(s => ({ date: s.snapshot_date, value: s.pipeline_raw_cents })),
       },
       {
-        key: "weighted", label: "Weighted Pipeline MRR", color: "#a78bfa",
+        key: "weighted", label: "Weighted Pipeline MRR", color: "#06318F",
         points: snaps.map(s => ({ date: s.snapshot_date, value: s.pipeline_weighted_cents })),
       },
     ];
@@ -283,15 +283,13 @@ export function AnalyticsClient({
     <div className="min-h-screen" style={{ background: HQ.canvas }}>
       {/* Header */}
       <header className="relative px-4 sm:px-8 pt-10 pb-6 overflow-hidden">
-        <div className="pointer-events-none absolute -top-24 right-10 h-64 w-64 rounded-full blur-3xl opacity-25" style={{ background: "#22d3ee" }} />
-        <div className="pointer-events-none absolute -top-10 -left-10 h-48 w-48 rounded-full blur-3xl opacity-20" style={{ background: "#1d6fa5" }} />
         <div className="relative flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.3em] font-extrabold text-sky-300/70">Atlas Engine · Revenue Analytics</div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-1 drop-shadow">
+            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-ocean">Revenue Analytics</div>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
               The revenue picture, {friendlyName}
             </h1>
-            <p className="text-sm text-sky-200/60 mt-1">
+            <p className="text-sm text-slate-600 mt-1">
               What's live, what's in the pipeline, and how the gap is closing.
             </p>
           </div>
@@ -307,11 +305,11 @@ export function AnalyticsClient({
         {/* Summary cards */}
         <div className="relative mt-6 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5">
           <SummaryCard icon={<TrendingUp className="h-4 w-4" />} label="Actual Live MRR"
-            value={dollars(liveMrrCents)} sub={`${activeClients} active client${activeClients === 1 ? "" : "s"}`} accent="#34d399" />
+            value={dollars(liveMrrCents)} sub={`${activeClients} active client${activeClients === 1 ? "" : "s"}`} accent="#059669" />
           <SummaryCard icon={<Hourglass className="h-4 w-4" />} label="Raw Pipeline MRR"
-            value={dollars(totals.rawCents)} sub={`${totals.openCount} open deal${totals.openCount === 1 ? "" : "s"}`} accent="#38bdf8" />
+            value={dollars(totals.rawCents)} sub={`${totals.openCount} open deal${totals.openCount === 1 ? "" : "s"}`} accent="#0B5FD6" />
           <SummaryCard icon={<Scale className="h-4 w-4" />} label="Weighted Pipeline"
-            value={dollars(totals.weightedCents)} sub="Probability-adjusted" accent="#a78bfa" />
+            value={dollars(totals.weightedCents)} sub="Probability-adjusted" accent="#06318F" />
           <SummaryCard icon={<Users2 className="h-4 w-4" />} label="Active clients"
             value={String(activeClients)} sub="Paying subscriptions" />
           <SummaryCard icon={<FolderKanban className="h-4 w-4" />} label="Open opportunities"
@@ -335,7 +333,7 @@ export function AnalyticsClient({
               {RANGES.map(r => (
                 <button key={r.key} onClick={() => setRangeDays(r.key)}
                   className={"h-8 px-2.5 rounded-lg text-[12px] font-bold transition-colors " +
-                    (rangeDays === r.key ? "bg-sky-400 text-slate-900" : "text-sky-200/60 hover:bg-white/8 hover:text-white")}>
+                    (rangeDays === r.key ? "bg-ocean text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900")}>
                   {r.label}
                 </button>
               ))}
@@ -348,15 +346,15 @@ export function AnalyticsClient({
         {/* Won but not yet live — the honesty gap */}
         {wonNotLive.length > 0 && (
           <div className="rounded-xl px-4 py-3 flex flex-wrap items-center gap-2"
-            style={{ background: "rgba(251,191,36,0.07)", border: "1px solid rgba(251,191,36,0.28)" }}>
-            <span className="text-[13px] text-amber-100/90">
+            style={{ background: "#FFFBEB", border: "1px solid #FDE68A" }}>
+            <span className="text-[13px] text-amber-800">
               <b>{wonNotLive.length} won deal{wonNotLive.length === 1 ? "" : "s"}</b> not counted in Live MRR yet —
               log the subscription and link the app to make {wonNotLive.length === 1 ? "it" : "them"} real revenue.
             </span>
             <div className="flex flex-wrap gap-1.5">
               {wonNotLive.slice(0, 4).map(o => (
                 <button key={o.id} onClick={() => setEditor({ opp: o })}
-                  className="rounded-full border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 text-amber-100 text-[12px] font-semibold px-2.5 py-1">
+                  className="rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[12px] font-semibold px-2.5 py-1">
                   {o.name}
                 </button>
               ))}
@@ -373,7 +371,7 @@ export function AnalyticsClient({
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-1.5 mb-3">
             <div className="relative">
-              <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-sky-200/40" aria-hidden />
+              <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden />
               <input className={fieldCls + " !h-8 !w-52 pl-8 text-[12px]"} value={q} onChange={e => setQ(e.target.value)}
                 placeholder="Search business / contact…" aria-label="Search opportunities" />
             </div>
@@ -419,7 +417,7 @@ export function AnalyticsClient({
             <div className="overflow-x-auto -mx-1 px-1">
               <table className="w-full min-w-[880px] text-sm border-separate border-spacing-0">
                 <thead>
-                  <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-sky-200/40">
+                  <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-slate-500">
                     <th className="pb-2 pr-3">Business</th>
                     <th className="pb-2 pr-3">Owner</th>
                     <th className="pb-2 pr-3">Source</th>
@@ -438,18 +436,18 @@ export function AnalyticsClient({
                     const doubled = isDoubleCounted(o, liveIds);
                     return (
                       <tr key={o.id} className="group align-middle">
-                        <td className="py-2.5 pr-3 border-t border-white/6">
+                        <td className="py-2.5 pr-3 border-t border-slate-200">
                           <button onClick={() => setEditor({ opp: o })} className="text-left group/name">
-                            <span className="font-semibold text-white group-hover/name:text-sky-300 transition-colors">{o.name}</span>
-                            <span className="block text-[11px] text-sky-200/45">
+                            <span className="font-semibold text-slate-900 group-hover/name:text-ocean transition-colors">{o.name}</span>
+                            <span className="block text-[11px] text-slate-500">
                               {o.contact_name ?? o.contact_info ?? "No contact"}
                               {o.next_action ? ` · ${o.next_action}` : ""}
                             </span>
                           </button>
                         </td>
-                        <td className="py-2.5 pr-3 border-t border-white/6 text-[12px] text-sky-100/70 whitespace-nowrap">{ownerName(o.owner_user_id)}</td>
-                        <td className="py-2.5 pr-3 border-t border-white/6 text-[12px] text-sky-100/70 whitespace-nowrap">{sourceLabel(o.lead_source)}</td>
-                        <td className="py-2.5 pr-3 border-t border-white/6">
+                        <td className="py-2.5 pr-3 border-t border-slate-200 text-[12px] text-slate-600 whitespace-nowrap">{ownerName(o.owner_user_id)}</td>
+                        <td className="py-2.5 pr-3 border-t border-slate-200 text-[12px] text-slate-600 whitespace-nowrap">{sourceLabel(o.lead_source)}</td>
+                        <td className="py-2.5 pr-3 border-t border-slate-200">
                           <span className="inline-flex items-center gap-1.5">
                             <span className="h-2 w-2 rounded-full shrink-0" style={{ background: meta.tint, boxShadow: `0 0 6px ${meta.tint}` }} />
                             <select
@@ -457,27 +455,27 @@ export function AnalyticsClient({
                               onChange={e => quickStage(o, e.target.value)}
                               disabled={busyId === o.id}
                               aria-label={`Stage for ${o.name}`}
-                              className="h-7 rounded-md bg-white/5 border border-white/10 text-[11px] text-sky-100 px-1 [&>option]:bg-slate-800"
+                              className="h-7 rounded-md bg-slate-100 border border-slate-200 text-[11px] text-slate-700 px-1 "
                             >
                               {SALES_STAGES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
                             </select>
-                            {busyId === o.id && <Loader2 className="h-3 w-3 animate-spin text-sky-300" />}
+                            {busyId === o.id && <Loader2 className="h-3 w-3 animate-spin text-ocean" />}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-3 border-t border-white/6 text-right font-bold text-sky-300 tabular-nums whitespace-nowrap">
+                        <td className="py-2.5 pr-3 border-t border-slate-200 text-right font-bold text-ocean tabular-nums whitespace-nowrap">
                           {o.est_monthly_cents > 0 ? dollars(o.est_monthly_cents) : "—"}
                         </td>
-                        <td className="py-2.5 pr-3 border-t border-white/6 text-right tabular-nums text-sky-100/70">
-                          {effectiveProbability(o)}%{o.win_probability == null && <span className="text-sky-200/30">*</span>}
+                        <td className="py-2.5 pr-3 border-t border-slate-200 text-right tabular-nums text-slate-600">
+                          {effectiveProbability(o)}%{o.win_probability == null && <span className="text-slate-500">*</span>}
                         </td>
-                        <td className="py-2.5 pr-3 border-t border-white/6 whitespace-nowrap">
+                        <td className="py-2.5 pr-3 border-t border-slate-200 whitespace-nowrap">
                           {o.next_followup_date ? (
-                            <span className={"text-[12px] tabular-nums " + (followupOverdue ? "text-amber-300 font-semibold" : "text-sky-100/70")}>
+                            <span className={"text-[12px] tabular-nums " + (followupOverdue ? "text-amber-800 font-semibold" : "text-slate-600")}>
                               {dateLabel(o.next_followup_date)}{followupOverdue ? " · due" : ""}
                             </span>
-                          ) : <span className="text-sky-200/25 text-[12px]">—</span>}
+                          ) : <span className="text-slate-500 text-[12px]">—</span>}
                         </td>
-                        <td className="py-2.5 pr-3 border-t border-white/6">
+                        <td className="py-2.5 pr-3 border-t border-slate-200">
                           {o.status === "open" && <Chip tone="sky">Open</Chip>}
                           {o.status === "won" && (doubled
                             ? <Chip tone="emerald">Won · live</Chip>
@@ -485,25 +483,25 @@ export function AnalyticsClient({
                           {o.status === "lost" && <Chip tone="slate">Lost</Chip>}
                           {o.status === "archived" && <Chip tone="slate">Archived</Chip>}
                         </td>
-                        <td className="py-2.5 border-t border-white/6">
+                        <td className="py-2.5 border-t border-slate-200">
                           <div className="flex items-center justify-end gap-1">
                             <button onClick={() => setEditor({ opp: o })} aria-label={`Edit ${o.name}`}
-                              className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60 hover:text-white">
+                              className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900">
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
                             {o.status !== "archived" ? (
                               <button onClick={() => setStatusOnly(o, "archived")} aria-label={`Archive ${o.name}`} title="Archive (keeps history)"
-                                className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60 hover:text-white">
+                                className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900">
                                 <Archive className="h-3.5 w-3.5" />
                               </button>
                             ) : (
                               <button onClick={() => setStatusOnly(o, "open")} aria-label={`Restore ${o.name}`} title="Restore to open"
-                                className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/60 hover:text-white">
+                                className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900">
                                 <ArchiveRestore className="h-3.5 w-3.5" />
                               </button>
                             )}
                             <button onClick={() => setDeleting(o)} aria-label={`Delete ${o.name}`} title="Delete permanently"
-                              className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/60 hover:text-rose-300">
+                              className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
@@ -513,7 +511,7 @@ export function AnalyticsClient({
                   })}
                 </tbody>
               </table>
-              <p className="text-[11px] text-sky-200/35 mt-2">* stage default probability — set a per-deal % in the editor.</p>
+              <p className="text-[11px] text-slate-500 mt-2">* stage default probability — set a per-deal % in the editor.</p>
             </div>
           )}
         </GlassPanel>
@@ -561,7 +559,7 @@ export function AnalyticsClient({
           {totals.expectedThisMonthCents > 0 && <Chip tone="violet">Expected to close this month: {dollars(totals.expectedThisMonthCents)}</Chip>}
           {totals.followupsDue > 0 && <Chip tone="amber"><PhoneOutgoing className="h-3 w-3" /> {totals.followupsDue} follow-ups due</Chip>}
           {winRate == null && cycleDays == null && (
-            <span className="text-[12px] text-sky-200/40">Win-rate and cycle-length stats appear once deals close.</span>
+            <span className="text-[12px] text-slate-500">Win-rate and cycle-length stats appear once deals close.</span>
           )}
         </div>
       </div>
@@ -641,17 +639,17 @@ function OperatingCosts({
     }
     const hasAnyExpense = expenseMonthly.some(m => m.total_cents > 0);
     return [
-      { key: "mrr", label: "Live MRR (month-end)", color: "#34d399", points: mrrPts },
+      { key: "mrr", label: "Live MRR (month-end)", color: "#059669", points: mrrPts },
       {
-        key: "hosting", label: "Hosting paid", color: "#38bdf8", dashed: true,
+        key: "hosting", label: "Hosting paid", color: "#0B5FD6", dashed: true,
         points: hasAnyExpense ? expenseMonthly.map(m => ({ date: m.month_start, value: m.hosting_cents })) : [],
       },
       {
-        key: "total", label: "Total expenses paid", color: "#fbbf24",
+        key: "total", label: "Total expenses paid", color: "#B45309",
         points: hasAnyExpense ? expenseMonthly.map(m => ({ date: m.month_start, value: m.total_cents })) : [],
       },
       {
-        key: "remainder", label: "Est. remainder", color: "#a78bfa",
+        key: "remainder", label: "Est. remainder", color: "#06318F",
         points: hasAnyExpense
           ? expenseMonthly.map(m => {
               const hit = mrrByMonth.get(m.month_start.slice(0, 7));
@@ -669,7 +667,7 @@ function OperatingCosts({
       icon={<Server className="h-4 w-4" />}
       right={
         <Link href="/agency/bookkeeping"
-          className="inline-flex items-center gap-1.5 rounded-lg h-9 px-3 text-sm border border-sky-400/30 text-sky-100 hover:bg-sky-400/10 transition-colors">
+          className="inline-flex items-center gap-1.5 rounded-lg h-9 px-3 text-sm border border-ocean/25 text-slate-700 hover:bg-ocean-ice transition-colors">
           <Wallet className="h-4 w-4" /> Open Bookkeeping
         </Link>
       }
@@ -685,7 +683,7 @@ function OperatingCosts({
           value={dollars(totalPaid)} sub={`${dollars(snap.monthlyCommitmentCents)}/mo committed`} />
         <SummaryCard icon={<Scale className="h-4 w-4" />} label="Est. remainder"
           value={liveMrrCents > 0 || totalPaid > 0 ? dollars(remainder) : "—"}
-          sub="MRR − paid · estimate" accent="#a78bfa" />
+          sub="MRR − paid · estimate" accent="#06318F" />
         <SummaryCard icon={<TrendingUp className="h-4 w-4" />} label="Hosting % / margin"
           value={hostingPct != null ? `${hostingPct}% / ${marginPct}%` : "—"}
           sub="Of live MRR · estimate" warn={hostingPct != null && hostingPct > 50} />
@@ -695,7 +693,7 @@ function OperatingCosts({
 
       {snap.upcomingBills.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-sky-200/50">Upcoming commitments:</span>
+          <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Upcoming commitments:</span>
           {snap.upcomingBills.slice(0, 5).map(b => (
             <Chip key={b.id} tone="amber">{b.vendor} · {dollars(b.amount_cents)} · {dateLabel(b.next_due_date)}</Chip>
           ))}
@@ -707,23 +705,22 @@ function OperatingCosts({
 
 /* ─────────────────────────── Summary card ───────────────────────── */
 
-function SummaryCard({ icon, label, value, sub, accent = "#38bdf8", warn }: {
+function SummaryCard({ icon, label, value, sub, accent = "#0B5FD6", warn }: {
   icon: React.ReactNode; label: string; value: string; sub?: string; accent?: string; warn?: boolean;
 }) {
   return (
     <div className="relative rounded-xl px-3.5 py-3 overflow-hidden"
       style={{
-        background: "linear-gradient(180deg, rgba(56,189,248,0.08), rgba(255,255,255,0.02))",
-        border: warn ? "1px solid rgba(251,191,36,0.30)" : "1px solid rgba(56,189,248,0.16)",
-        boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+        background: "#ffffff",
+        border: warn ? "1px solid #FDE68A" : "1px solid rgba(11,27,43,0.10)",
+        boxShadow: "0 1px 2px rgba(11,27,43,0.04), 0 16px 32px -28px rgba(6,49,143,0.28)",
       }}>
-      <div className="pointer-events-none absolute -top-8 -right-6 h-20 w-20 rounded-full blur-2xl opacity-25" style={{ background: accent }} />
       <div className="relative flex items-center gap-1.5">
-        <span style={{ color: warn ? "#fbbf24" : accent }}>{icon}</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-sky-200/60">{label}</span>
+        <span style={{ color: warn ? "#B45309" : accent }}>{icon}</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600">{label}</span>
       </div>
-      <div className="relative mt-1.5 text-xl font-extrabold text-white tabular-nums leading-tight">{value}</div>
-      {sub && <div className={"relative text-[11px] mt-0.5 " + (warn ? "text-amber-200/80" : "text-sky-200/50")}>{sub}</div>}
+      <div className="relative mt-1.5 text-xl font-bold text-slate-900 tabular-nums leading-tight">{value}</div>
+      {sub && <div className={"relative text-[11px] mt-0.5 " + (warn ? "text-amber-800" : "text-slate-500")}>{sub}</div>}
     </div>
   );
 }

@@ -45,7 +45,7 @@ function ReplyCard({ r, lead, data, showLead }: { r: Reply; lead: OutreachData["
     <article className={`${card} p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          {lead ? <button type="button" className="font-medium text-slate-900 hover:text-sky-700" onClick={() => showLead(lead.id)}>{lead.business_name}</button> : <span className="font-medium text-slate-900">Not matched to a lead</span>}
+          {lead ? <button type="button" className="font-medium text-slate-900 hover:text-ocean-hover" onClick={() => showLead(lead.id)}>{lead.business_name}</button> : <span className="font-medium text-slate-900">Not matched to a lead</span>}
           <p className="text-xs text-slate-500">{r.from_email} · {when(r.received_at)}{r.subject ? ` · ${r.subject}` : ""}</p>
         </div>
         {r.class && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${CLASS_TINT[r.class] ?? ""}`}>{REPLY_LABEL[r.class]}</span>}
