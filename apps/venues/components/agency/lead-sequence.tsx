@@ -13,9 +13,9 @@ import { MERGE_TAGS, SAMPLE_VALUES, renderStep } from "@/lib/landing/lead-nurtur
 import { CHANNEL_LABEL, DEFAULT_SEQUENCE, OUTCOMES, fill, smsSegments, whenLabel, type Channel, type LogStatus, type Outcome, type SeqStep } from "@/lib/landing/lead-sequence";
 
 const card = "rounded-xl border border-slate-200 bg-white";
-const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200";
+const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/25";
 const ICON: Record<Channel, typeof Mail> = { email: Mail, sms: MessageSquare, call: Phone };
-const TINT: Record<Channel, string> = { email: "text-sky-700 bg-sky-50", sms: "text-violet-700 bg-violet-50", call: "text-amber-800 bg-amber-50" };
+const TINT: Record<Channel, string> = { email: "text-ocean-hover bg-ocean-ice", sms: "text-ocean-hover bg-ocean-ice", call: "text-amber-800 bg-amber-50" };
 
 export type SequenceProps = { steps: SeqStep[]; saved: boolean; emailLive: boolean; smsLive: boolean; hasPostal: boolean; reached: Record<number, number> };
 
@@ -89,7 +89,7 @@ export function SequenceEditor({ steps: initial, saved, emailLive, smsLive, hasP
             return (
               <li key={s.step}>
                 <button type="button" onClick={() => pick(s.step)} aria-current={on ? "step" : undefined}
-                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${on ? "border-sky-500 bg-sky-50/60 ring-2 ring-sky-100" : "border-slate-200 bg-white hover:border-slate-300"} ${s.enabled ? "" : "opacity-60"}`}>
+                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${on ? "border-ocean bg-ocean-ice/60 ring-2 ring-ocean-ice" : "border-slate-200 bg-white hover:border-slate-300"} ${s.enabled ? "" : "opacity-60"}`}>
                   <span className="flex items-center justify-between gap-2 text-xs">
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold ${TINT[s.channel]}`}><I className="h-3.5 w-3.5" />{whenLabel(s.delay_minutes)} · {CHANNEL_LABEL[s.channel]}</span>
                     <span className={`rounded-full px-2 py-0.5 font-semibold ${s.enabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{s.enabled ? "On" : "Off"}</span>
@@ -134,11 +134,11 @@ export function SequenceEditor({ steps: initial, saved, emailLive, smsLive, hasP
                 hint={draft.channel === "email" ? "A line with only {walkthrough_link}, {app_link} or {desk_link} becomes a button." : draft.channel === "sms" ? `${seg.chars} characters with sample links · ${seg.segments} segment${seg.segments === 1 ? "" : "s"}${seg.unicode ? " (emoji/accents make segments shorter)" : ""}. Keep "Reply STOP to opt out."` : "Shown on the call task with their numbers filled in."}>
                 <textarea ref={body} className={`${input} ${draft.channel === "sms" ? "h-32" : "h-72"} resize-y font-mono text-[13px] leading-relaxed`} value={draft.body} onChange={(e) => set({ body: e.target.value })} maxLength={draft.channel === "sms" ? 600 : 6000} />
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {MERGE_TAGS.map((t) => <button key={t.tag} type="button" onClick={() => insert(t.tag)} title={t.what} className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11.5px] text-slate-700 hover:bg-sky-50 hover:text-sky-800">{t.tag}</button>)}
+                  {MERGE_TAGS.map((t) => <button key={t.tag} type="button" onClick={() => insert(t.tag)} title={t.what} className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11.5px] text-slate-700 hover:bg-ocean-ice hover:text-ocean-deep">{t.tag}</button>)}
                 </div>
               </Field>
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button type="button" onClick={save} disabled={busy !== null || !dirty || !saved} className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-40">{busy === "save" && <Loader2 className="h-4 w-4 animate-spin" />}Save</button>
+                <button type="button" onClick={save} disabled={busy !== null || !dirty || !saved} className="inline-flex h-10 items-center gap-2 rounded-lg bg-ocean px-4 text-sm font-semibold text-white disabled:opacity-40">{busy === "save" && <Loader2 className="h-4 w-4 animate-spin" />}Save</button>
                 {draft.channel === "email" && <button type="button" onClick={test} disabled={busy !== null} className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-40">{busy === "test" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Send me a test</button>}
                 {dirty && <button type="button" onClick={() => setDraft(cur)} className="h-10 px-2 text-sm text-slate-500 hover:text-slate-900">Discard</button>}
                 {DEFAULT_SEQUENCE.find((x) => x.step === draft.step) && (
@@ -153,7 +153,7 @@ export function SequenceEditor({ steps: initial, saved, emailLive, smsLive, hasP
               {email && (
                 <div className="overflow-hidden rounded-xl border border-slate-200">
                   <div className="flex items-start gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-600 text-xs font-bold text-white">AE</span>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ocean text-xs font-bold text-white">AE</span>
                     <span className="min-w-0 text-sm"><b className="block text-slate-900">Atlas Engine</b><span className="block truncate font-semibold text-slate-800">{email.subject}</span><span className="block truncate text-slate-500">{email.preheader}</span></span>
                   </div>
                   <iframe title="Email preview" srcDoc={email.html} className="h-[560px] w-full bg-white" sandbox="" />
@@ -218,7 +218,7 @@ const CELL: Record<LogStatus | "due" | "later", { cls: string; label: string }> 
   task_open: { cls: "bg-amber-400 text-amber-950", label: "Call task open" },
   task_done: { cls: "bg-amber-600 text-white", label: "Called" },
   cancelled: { cls: "bg-white text-slate-300 ring-1 ring-slate-200 line-through", label: "Cancelled" },
-  due: { cls: "bg-white text-sky-700 ring-2 ring-sky-400", label: "Due now (next run)" },
+  due: { cls: "bg-white text-ocean-hover ring-2 ring-ocean/60", label: "Due now (next run)" },
   later: { cls: "bg-white text-slate-300 ring-1 ring-slate-200", label: "Not yet" },
 };
 
@@ -249,8 +249,8 @@ export function FollowThrough({ data, steps }: { data: FollowData; steps: SeqSte
                 <div>
                   <p className="font-semibold text-slate-900">{t.spa}</p>
                   <p className="text-xs text-slate-500">{t.name} · due {fmt(t.dueAt)}</p>
-                  {t.phone ? <a href={`tel:${t.phone}`} className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white"><Phone className="h-3.5 w-3.5" />{t.phone}</a> : <p className="mt-1.5 text-sm text-red-600">No number</p>}
-                  <p className="mt-1 text-[11px] text-slate-500">{t.whose} · <a href={t.appUrl} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">their app</a></p>
+                  {t.phone ? <a href={`tel:${t.phone}`} className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-ocean px-3 py-1.5 text-sm font-semibold text-white"><Phone className="h-3.5 w-3.5" />{t.phone}</a> : <p className="mt-1.5 text-sm text-red-600">No number</p>}
+                  <p className="mt-1 text-[11px] text-slate-500">{t.whose} · <a href={t.appUrl} target="_blank" rel="noreferrer" className="text-ocean-hover hover:underline">their app</a></p>
                 </div>
                 <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-[13px] leading-relaxed text-slate-700">{t.script}</p>
                 <div className="flex flex-wrap content-start gap-1.5 lg:w-[220px]">
@@ -299,7 +299,7 @@ export function FollowThrough({ data, steps }: { data: FollowData; steps: SeqSte
                   <td className="px-5 py-2.5 text-xs">
                     {l.stopped ? <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">Ended: {l.stopped}</span> : (
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800">Running</span>
+                        <span className="rounded-full bg-ocean-ice px-2 py-0.5 font-semibold text-ocean-deep">Running</span>
                         {!l.smsOk && <span className="text-slate-500">no SMS consent</span>}
                         {l.smsStopped && <span className="text-slate-500">texts stopped (replied)</span>}
                         {l.unsubscribed && <span className="text-slate-500">unsubscribed</span>}

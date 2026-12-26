@@ -30,7 +30,7 @@ export function parseTreatmentLines(text: string) {
   });
 }
 
-const input = "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200";
+const input = "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/25";
 
 export function PreviewsAdmin({ rows }: { rows: AdminPreviewRow[] }) {
   const router = useRouter();
@@ -78,10 +78,10 @@ export function PreviewsAdmin({ rows }: { rows: AdminPreviewRow[] }) {
           <label className="text-sm font-medium text-slate-700">Second color<input value={f.secondary} onChange={set("secondary")} placeholder="optional" className={`${input} mt-1`} /></label>
         </div>
         <label className="text-sm font-medium text-slate-700 md:col-span-2">Treatments (one per line: name | category | price)
-          <textarea value={f.treatments} onChange={set("treatments")} rows={5} placeholder={"Botox | Injectables | 150\nHydraFacial | Skin | 180\nMicroneedling | Skin"} className="mt-1 w-full rounded-lg border border-slate-300 p-3 font-mono text-[13px] focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200" />
+          <textarea value={f.treatments} onChange={set("treatments")} rows={5} placeholder={"Botox | Injectables | 150\nHydraFacial | Skin | 180\nMicroneedling | Skin"} className="mt-1 w-full rounded-lg border border-slate-300 p-3 font-mono text-[13px] focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/25" />
         </label>
         <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-          <button disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-60">
+          <button disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-lg bg-ocean px-4 text-sm font-semibold text-white disabled:opacity-60">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}{busy ? "Building… (up to 2 minutes)" : "Create preview"}
           </button>
           {msg && (
@@ -96,8 +96,8 @@ export function PreviewsAdmin({ rows }: { rows: AdminPreviewRow[] }) {
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm"><b className="text-slate-900">{leads.filter((r) => new Date(r.contact_at!).getTime() > weekAgo).length}</b> <span className="text-slate-500">leads this week</span></div>
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm"><b className="text-slate-900">{leads.length}</b> <span className="text-slate-500">leads · {rows.length} previews</span></div>
         <div className="ml-auto inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-sm shadow-sm">
-          <button type="button" onClick={() => setLeadsOnly(true)} className={`rounded-md px-3 py-1.5 ${leadsOnly ? "bg-slate-900 text-white" : "text-slate-600"}`}>Leads</button>
-          <button type="button" onClick={() => setLeadsOnly(false)} className={`rounded-md px-3 py-1.5 ${!leadsOnly ? "bg-slate-900 text-white" : "text-slate-600"}`}>All previews</button>
+          <button type="button" onClick={() => setLeadsOnly(true)} className={`rounded-md px-3 py-1.5 ${leadsOnly ? "bg-ocean text-white" : "text-slate-600"}`}>Leads</button>
+          <button type="button" onClick={() => setLeadsOnly(false)} className={`rounded-md px-3 py-1.5 ${!leadsOnly ? "bg-ocean text-white" : "text-slate-600"}`}>All previews</button>
         </div>
       </div>
 
@@ -115,7 +115,7 @@ export function PreviewsAdmin({ rows }: { rows: AdminPreviewRow[] }) {
                   <td className="px-4 py-3">
                     <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:underline">{r.business_name}<ExternalLink className="h-3.5 w-3.5" /></a>
                     <div className="text-xs text-slate-500">{r.website ?? "no website"} · {r.source}</div>
-                    {r.owner_url && <a href={r.owner_url} target="_blank" rel="noreferrer" title="Their page with the launch bonus on a demo clock. Only you see it; nothing is recorded. Don't send this link to the owner." className="mt-0.5 inline-block text-xs font-medium text-sky-700 hover:underline">Owner view</a>}
+                    {r.owner_url && <a href={r.owner_url} target="_blank" rel="noreferrer" title="Their page with the launch bonus on a demo clock. Only you see it; nothing is recorded. Don't send this link to the owner." className="mt-0.5 inline-block text-xs font-medium text-ocean-hover hover:underline">Owner view</a>}
                   </td>
                   <td className="px-4 py-3">{expired ? "expired" : r.status}{r.claimed_at && <div className="text-xs text-emerald-700">claimed</div>}</td>
                   <td className="px-4 py-3 text-xs text-slate-600">
@@ -127,8 +127,8 @@ export function PreviewsAdmin({ rows }: { rows: AdminPreviewRow[] }) {
                     {r.contact_name || r.contact_phone || r.contact_email ? (
                       <div className="space-y-0.5">
                         {r.contact_name && <div className="font-medium text-slate-900">{r.contact_name}</div>}
-                        {r.contact_phone && <a href={`tel:${r.contact_phone}`} className="block text-sky-700 hover:underline">{r.contact_phone}</a>}
-                        {r.contact_email && <a href={`mailto:${r.contact_email}`} className="block break-all text-sky-700 hover:underline">{r.contact_email}</a>}
+                        {r.contact_phone && <a href={`tel:${r.contact_phone}`} className="block text-ocean-hover hover:underline">{r.contact_phone}</a>}
+                        {r.contact_email && <a href={`mailto:${r.contact_email}`} className="block break-all text-ocean-hover hover:underline">{r.contact_email}</a>}
                       </div>
                     ) : <span className="text-slate-400">–</span>}
                     {r.phone && <div className="mt-1 text-xs text-slate-400">Spa: {r.phone}</div>}
@@ -138,7 +138,7 @@ export function PreviewsAdmin({ rows }: { rows: AdminPreviewRow[] }) {
                         {r.booking_system && <div>Uses {r.booking_system}</div>}
                         {!!r.priorities?.length && <div>Wants: {r.priorities.map(labelOf).join("; ")}</div>}
                         {!!r.challenges?.length && <div className="text-slate-400">Stuck on: {r.challenges.map(labelOf).join("; ")}</div>}
-                        {r.landing_lead_id && <div className="text-sky-700">In the call funnel</div>}
+                        {r.landing_lead_id && <div className="text-ocean-hover">In the call funnel</div>}
                       </div>
                     )}
                   </td>

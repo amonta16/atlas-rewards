@@ -73,11 +73,11 @@ export function DeleteRequestsPanel({
   }
 
   return (
-    <div className="mb-8 rounded-2xl overflow-hidden ring-1 ring-amber-300/30"
-      style={{ background: "rgba(251, 191, 36, 0.08)" }}>
-      <div className="px-5 py-3 flex items-center gap-2 border-b border-amber-300/20">
-        <AlertTriangle className="h-4 w-4 text-amber-400" />
-        <h2 className="text-sm font-bold text-amber-100">
+    <div className="mb-8 rounded-2xl overflow-hidden ring-1 ring-amber-200"
+      style={{ background: "#FFFBEB" }}>
+      <div className="px-5 py-3 flex items-center gap-2 border-b border-amber-200">
+        <AlertTriangle className="h-4 w-4 text-amber-800" />
+        <h2 className="text-sm font-bold text-amber-800">
           Delete requests waiting on you
         </h2>
         <span className="ml-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">
@@ -85,21 +85,21 @@ export function DeleteRequestsPanel({
         </span>
       </div>
 
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-slate-100">
         {pending.map(r => (
           <div key={r.id} className="px-5 py-4 flex items-start gap-4 flex-wrap">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-white">{r.business_name}</span>
+                <span className="font-bold text-slate-900">{r.business_name}</span>
                 {r.business_slug && (
-                  <code className="text-[11px] text-amber-200/60">{r.business_slug}</code>
+                  <code className="text-[11px] text-amber-800">{r.business_slug}</code>
                 )}
-                <span className="text-[11px] text-amber-200/40 flex items-center gap-1">
+                <span className="text-[11px] text-amber-800 flex items-center gap-1">
                   <Clock className="h-3 w-3" /> {timeAgo(r.created_at)}
                 </span>
               </div>
-              <p className="text-sm text-amber-50/80 mt-1 whitespace-pre-wrap">"{r.reason}"</p>
-              <p className="text-[11px] text-amber-200/50 mt-1">
+              <p className="text-sm text-amber-800 mt-1 whitespace-pre-wrap">"{r.reason}"</p>
+              <p className="text-[11px] text-amber-800 mt-1">
                 Requested by {r.requested_by_email ?? "a VA"}
               </p>
             </div>
@@ -108,14 +108,14 @@ export function DeleteRequestsPanel({
               <button
                 onClick={() => reject(r)}
                 disabled={busyId === r.id}
-                className="h-9 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 text-sm font-medium flex items-center gap-1.5"
+                className="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium flex items-center gap-1.5"
               >
                 <X className="h-4 w-4" /> Decline
               </button>
               <button
                 onClick={() => approve(r)}
                 disabled={busyId === r.id}
-                className="h-9 px-3 rounded-lg bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold flex items-center gap-1.5"
+                className="h-9 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold flex items-center gap-1.5"
               >
                 {busyId === r.id
                   ? <Loader2 className="h-4 w-4 animate-spin" />

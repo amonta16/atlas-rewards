@@ -83,7 +83,7 @@ export function FolderEditModal({
       <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b">
           <div className="flex items-center gap-2 font-bold text-zinc-900">
-            <Folder className="h-4 w-4 text-sky-600" />
+            <Folder className="h-4 w-4 text-ocean" />
             {folder ? "Edit folder" : "New folder"}
           </div>
           <button onClick={onClose} className="text-zinc-400 hover:text-zinc-700"><X className="h-5 w-5" /></button>
@@ -147,7 +147,7 @@ export function FolderEditModal({
           ) : <span />}
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button size="sm" onClick={save} disabled={saving} className="bg-sky-500 hover:bg-sky-600 text-white">
+            <Button size="sm" onClick={save} disabled={saving} className="bg-ocean hover:bg-ocean text-white">
               {saving ? "Saving…" : folder ? "Save" : "Create folder"}
             </Button>
           </div>

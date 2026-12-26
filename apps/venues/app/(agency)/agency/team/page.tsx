@@ -29,7 +29,7 @@ export default async function AgencyTeamPage() {
   return (
     <div className="px-6 lg:px-10 py-8 w-full">
       <div className="flex items-center gap-3 mb-2">
-        <div className="h-10 w-10 rounded-xl bg-zinc-900 text-white flex items-center justify-center">
+        <div className="h-10 w-10 rounded-xl bg-ocean text-white flex items-center justify-center">
           <Shield className="h-5 w-5" />
         </div>
         <div>

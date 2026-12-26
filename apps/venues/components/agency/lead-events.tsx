@@ -57,7 +57,7 @@ export function RenderToBookPanel({ d }: { d: EventsData }) {
             return (
               <li key={e.id} className="grid grid-cols-[180px_1fr_120px] items-center gap-3 text-sm" title={`${e.label}: ${n} previews`}>
                 <span className="truncate text-slate-700">{e.label}</span>
-                <span className="h-5 rounded bg-white/70 ring-1 ring-slate-200/70"><span className={`block h-full rounded-r ${e.id === "book_clicked" ? "bg-emerald-600" : e.id === "app_rendered" ? "bg-sky-700" : "bg-sky-500"}`} style={{ width: `${n ? Math.max(1.5, (n / max) * 100) : 0}%` }} /></span>
+                <span className="h-5 rounded bg-white/70 ring-1 ring-slate-200/70"><span className={`block h-full rounded-r ${e.id === "book_clicked" ? "bg-emerald-600" : e.id === "app_rendered" ? "bg-ocean-hover" : "bg-ocean"}`} style={{ width: `${n ? Math.max(1.5, (n / max) * 100) : 0}%` }} /></span>
                 <span className="text-right tabular-nums"><b className="text-slate-900">{n.toLocaleString("en-US")}</b>{e.id !== "build_started" && e.id !== "app_rendered" && <span className="ml-1.5 text-xs text-slate-500">{renders ? pct(n / renders) : "—"}</span>}</span>
               </li>
             );

@@ -32,8 +32,8 @@ const pct = (a: number | null, b: number | null) => (a == null || !b ? "—" : `
 const fmt = (n: number | null) => (n == null ? "—" : n.toLocaleString("en-US"));
 const STAGE: Record<OptinRow["stage"], { label: string; cls: string }> = {
   opted_in: { label: "Opted in", cls: "bg-slate-100 text-slate-700" },
-  booked: { label: "Walkthrough booked", cls: "bg-sky-50 text-sky-800" },
-  showed: { label: "Showed", cls: "bg-indigo-50 text-indigo-800" },
+  booked: { label: "Walkthrough booked", cls: "bg-ocean-ice text-ocean-deep" },
+  showed: { label: "Showed", cls: "bg-ocean-ice text-ocean-deep" },
   paid: { label: "Paid", cls: "bg-emerald-50 text-emerald-800" },
   lost: { label: "Not a fit", cls: "bg-slate-100 text-slate-500" },
 };
@@ -57,8 +57,8 @@ export function LeadFunnel({ data, steps, stepsSaved, reached, sending, hasPosta
       <div className="flex gap-6 border-b border-slate-200" role="tablist">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={`relative pb-2.5 text-sm ${tab === id ? "font-semibold text-sky-700" : "text-slate-500 hover:text-slate-900"}`}>
-            {label}{tab === id && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-sky-600" />}
+            className={`relative pb-2.5 text-sm ${tab === id ? "font-semibold text-ocean-hover" : "text-slate-500 hover:text-slate-900"}`}>
+            {label}{tab === id && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-ocean" />}
           </button>
         ))}
       </div>
@@ -110,7 +110,7 @@ function Overview({ d }: { d: FunnelData }) {
             <li key={f.label} className="grid grid-cols-[150px_1fr_110px] items-center gap-3 text-sm" title={`${f.label}: ${fmt(f.value)}`}>
               <span className="text-slate-600">{f.label}</span>
               <span className="h-6 rounded bg-slate-50">
-                <span className="block h-full rounded-r bg-sky-600 transition-all" style={{ width: `${Math.max(f.value ? 1.5 : 0, ((f.value ?? 0) / max) * 100)}%` }} />
+                <span className="block h-full rounded-r bg-ocean transition-all" style={{ width: `${Math.max(f.value ? 1.5 : 0, ((f.value ?? 0) / max) * 100)}%` }} />
               </span>
               <span className="text-right tabular-nums"><b className="text-slate-900">{fmt(f.value)}</b>{i > 0 && <span className="ml-1.5 text-xs text-slate-500">{pct(f.value, funnel[i - 1].value)}</span>}</span>
             </li>
@@ -138,7 +138,7 @@ function Overview({ d }: { d: FunnelData }) {
       </section>
 
       <section className={`${card} overflow-hidden`}>
-        <div className="flex items-center justify-between px-5 pt-4"><h2 className="text-sm font-semibold text-slate-900">Latest opt-ins</h2><Link href="/agency/previews" className="text-xs font-medium text-sky-700 hover:underline">All previews →</Link></div>
+        <div className="flex items-center justify-between px-5 pt-4"><h2 className="text-sm font-semibold text-slate-900">Latest opt-ins</h2><Link href="/agency/previews" className="text-xs font-medium text-ocean-hover hover:underline">All previews →</Link></div>
         <div className="overflow-x-auto">
           <table className="mt-2 w-full min-w-[720px] text-sm">
             <thead className="text-left text-xs text-slate-500"><tr><th className="px-5 py-2 font-medium">Owner</th><th className="px-3 py-2 font-medium">Opted in</th><th className="px-3 py-2 font-medium">Campaign</th><th className="px-3 py-2 font-medium">Stage</th><th className="px-5 py-2 font-medium">Follow-up</th></tr></thead>
@@ -187,7 +187,7 @@ function DayChart({ title, rows, unit }: { title: string; rows: { day: string; v
       <div className="mt-4 flex h-32 items-end gap-[2px] border-b border-slate-200" onMouseLeave={() => setHover(null)} role="img" aria-label={`${title}: ${total} in total`}>
         {rows.map((r, i) => (
           <div key={r.day} className="flex h-full flex-1 items-end" onMouseEnter={() => setHover(i)}>
-            <div className={`w-full rounded-t-[3px] ${hover === i ? "bg-sky-800" : "bg-sky-600"}`} style={{ height: r.v ? `${Math.max(3, (r.v / max) * 100)}%` : "0" }} />
+            <div className={`w-full rounded-t-[3px] ${hover === i ? "bg-ocean-deep" : "bg-ocean"}`} style={{ height: r.v ? `${Math.max(3, (r.v / max) * 100)}%` : "0" }} />
           </div>
         ))}
       </div>
@@ -198,7 +198,7 @@ function DayChart({ title, rows, unit }: { title: string; rows: { day: string; v
 
 /* ───────────────────────── Follow-up emails ───────────────────────── */
 
-const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-200";
+const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/25";
 
 function Emails({ steps: initial, stepsSaved, reached, sending, hasPostal }: { steps: EmailStep[]; stepsSaved: boolean; reached: Record<number, number>; sending: boolean; hasPostal: boolean }) {
   const router = useRouter();
@@ -265,9 +265,9 @@ function Emails({ steps: initial, stepsSaved, reached, sending, hasPostal }: { s
             return (
               <li key={s.step}>
                 <button type="button" onClick={() => pick(s.step)} aria-current={on ? "step" : undefined}
-                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${on ? "border-sky-500 bg-sky-50/60 ring-2 ring-sky-100" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${on ? "border-ocean bg-ocean-ice/60 ring-2 ring-ocean-ice" : "border-slate-200 bg-white hover:border-slate-300"}`}>
                   <span className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-sky-700">Email {s.step} · {describeDelay(s.delay_hours).replace(" after opt-in", "")}</span>
+                    <span className="font-semibold text-ocean-hover">Email {s.step} · {describeDelay(s.delay_hours).replace(" after opt-in", "")}</span>
                     <span className={`rounded-full px-2 py-0.5 font-semibold ${s.enabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{s.enabled ? "On" : "Off"}</span>
                   </span>
                   <span className="mt-1 block text-sm font-semibold text-slate-900">{s.name}</span>
@@ -310,12 +310,12 @@ function Emails({ steps: initial, stepsSaved, reached, sending, hasPostal }: { s
                 <textarea ref={body} className={`${input} h-72 resize-y font-mono text-[13px] leading-relaxed`} value={draft.body} onChange={(e) => set({ body: e.target.value })} maxLength={6000} />
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {MERGE_TAGS.map((t) => (
-                    <button key={t.tag} type="button" onClick={() => insert(t.tag)} title={t.what} className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11.5px] text-slate-700 hover:bg-sky-50 hover:text-sky-800">{t.tag}</button>
+                    <button key={t.tag} type="button" onClick={() => insert(t.tag)} title={t.what} className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[11.5px] text-slate-700 hover:bg-ocean-ice hover:text-ocean-deep">{t.tag}</button>
                   ))}
                 </div>
               </Field>
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button type="button" onClick={save} disabled={busy !== null || !dirty} className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-40">{busy === "save" && <Loader2 className="h-4 w-4 animate-spin" />}Save</button>
+                <button type="button" onClick={save} disabled={busy !== null || !dirty} className="inline-flex h-10 items-center gap-2 rounded-lg bg-ocean px-4 text-sm font-semibold text-white disabled:opacity-40">{busy === "save" && <Loader2 className="h-4 w-4 animate-spin" />}Save</button>
                 <button type="button" onClick={test} disabled={busy !== null} className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-40">{busy === "test" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Send me a test</button>
                 {dirty && <button type="button" onClick={() => setDraft(cur)} className="h-10 px-2 text-sm text-slate-500 hover:text-slate-900">Discard</button>}
                 {DEFAULT_STEPS.find((x) => x.step === draft.step) && (
@@ -329,7 +329,7 @@ function Emails({ steps: initial, stepsSaved, reached, sending, hasPostal }: { s
               <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Preview · sample owner</p>
               <div className="overflow-hidden rounded-xl border border-slate-200">
                 <div className="flex items-start gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-600 text-xs font-bold text-white">AE</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ocean text-xs font-bold text-white">AE</span>
                   <span className="min-w-0 text-sm"><b className="block text-slate-900">Atlas Engine</b><span className="block truncate font-semibold text-slate-800">{preview.subject}</span><span className="block truncate text-slate-500">{preview.preheader}</span></span>
                 </div>
                 <iframe title="Email preview" srcDoc={preview.html} className="h-[560px] w-full bg-white" sandbox="" />

@@ -67,7 +67,7 @@ export function ReviewTab({ data, showLead }: { data: OutreachData; showLead: (i
 }
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" onClick={onClick} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-sky-600 bg-sky-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{children}</button>;
+  return <button type="button" onClick={onClick} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${on ? "border-ocean bg-ocean text-white" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>{children}</button>;
 }
 
 /** Rewrite every first email you haven't touched, one spa at a time, with the current writing notes. */
@@ -128,17 +128,17 @@ function DraftCard({ m, lead, signature, optout, postal, showLead }: { m: Messag
     <article className={`${card} overflow-hidden`}>
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
         <div className="min-w-0">
-          <button type="button" className="text-left font-medium text-slate-900 hover:text-sky-700" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
+          <button type="button" className="text-left font-medium text-slate-900 hover:text-ocean-hover" onClick={() => showLead(lead.id)}>{lead.business_name}</button>
           <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" />{lead.email ?? "no email"}{lead.email_mx_ok === false && <span className="text-rose-700"> (domain takes no mail)</span>}</span>
             {lead.city && <span>{lead.city}{lead.state ? `, ${lead.state}` : ""}</span>}
-            {lead.website && <a href={lead.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sky-700 hover:underline">site <ExternalLink className="h-3 w-3" /></a>}
+            {lead.website && <a href={lead.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-ocean-hover hover:underline">site <ExternalLink className="h-3 w-3" /></a>}
             <span>Step {m.step}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <FitPill fit={lead.fit} reason={lead.fit_reason} />
-          {m.ai && <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800"><Sparkles className="h-3 w-3" /> {m.ai_line && m.body.includes(m.ai_line) ? "AI opener" : "AI draft"}</span>}
+          {m.ai && <span className="inline-flex items-center gap-1 rounded-full bg-ocean-ice px-2 py-0.5 text-xs font-medium text-ocean-deep"><Sparkles className="h-3 w-3" /> {m.ai_line && m.body.includes(m.ai_line) ? "AI opener" : "AI draft"}</span>}
           {m.edited && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">Edited</span>}
         </div>
       </header>
@@ -161,7 +161,7 @@ function DraftCard({ m, lead, signature, optout, postal, showLead }: { m: Messag
         </div>
         <aside className="space-y-3 text-sm">
           {m.ai_line && m.body.includes(m.ai_line) && (
-            <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Claude wrote</p><p className="mt-1 rounded-lg bg-sky-50 p-2 text-sky-900">{m.ai_line}</p><p className="mt-1 text-xs text-slate-500">The rest is your template (Sequence &amp; settings).</p></div>
+            <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Claude wrote</p><p className="mt-1 rounded-lg bg-ocean-ice p-2 text-ocean-deep">{m.ai_line}</p><p className="mt-1 text-xs text-slate-500">The rest is your template (Sequence &amp; settings).</p></div>
           )}
           {m.ai_detail && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">From their site</p><p className="mt-1 text-slate-700">{m.ai_detail}</p></div>}
           {lead.fit === "good" && lead.fit_reason && <p className="text-slate-600"><span className="font-medium text-emerald-800">Good fit:</span> {lead.fit_reason}</p>}
@@ -171,7 +171,7 @@ function DraftCard({ m, lead, signature, optout, postal, showLead }: { m: Messag
           {lead.error && <p className="text-amber-800">{lead.error}</p>}
           {lead.site_notes && (
             <div>
-              <button type="button" className="text-xs font-medium text-sky-700 hover:underline" onClick={() => setNotes((v) => !v)}>{notes ? "Hide" : "Show"} what we read</button>
+              <button type="button" className="text-xs font-medium text-ocean-hover hover:underline" onClick={() => setNotes((v) => !v)}>{notes ? "Hide" : "Show"} what we read</button>
               {notes && <p className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{lead.site_notes}</p>}
             </div>
           )}

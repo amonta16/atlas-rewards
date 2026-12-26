@@ -161,21 +161,21 @@ export function ReviewImagesManager() {
           onDragOver={(e) => { if (dragId) return; e.preventDefault(); setOver(true); }}
           onDragLeave={() => setOver(false)}
           onDrop={async (e) => { if (dragId) return; e.preventDefault(); setOver(false); upload(await filesFromDrop(e.dataTransfer)); }}
-          className={cn("grid place-items-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors", over ? "border-sky-500 bg-sky-50" : "border-slate-300 bg-slate-50/60")}
+          className={cn("grid place-items-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors", over ? "border-ocean bg-ocean-ice" : "border-slate-300 bg-slate-50/60")}
         >
           {progress ? (
             <div className="w-full max-w-sm">
-              <Loader2 className="mx-auto h-7 w-7 animate-spin text-sky-600" />
+              <Loader2 className="mx-auto h-7 w-7 animate-spin text-ocean" />
               <p className="mt-3 text-sm font-medium text-slate-700">Uploading {progress.done} of {progress.total}…</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-sky-600 transition-[width]" style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-ocean transition-[width]" style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>
             </div>
           ) : (
             <>
-              <UploadCloud className="h-9 w-9 text-sky-600" />
+              <UploadCloud className="h-9 w-9 text-ocean" />
               <p className="mt-3 text-[15px] font-semibold text-slate-900">Drop review screenshots or a whole folder here</p>
               <p className="mt-1 text-sm text-slate-500">PNG, JPG, WebP, GIF or HEIC. Big screenshots are shrunk automatically.</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => filesRef.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"><ImagePlus className="h-4 w-4" />Choose images</button>
+                <button type="button" onClick={() => filesRef.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-lg bg-ocean px-4 text-sm font-semibold text-white hover:bg-ocean-hover"><ImagePlus className="h-4 w-4" />Choose images</button>
                 <button type="button" onClick={() => folderRef.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"><FolderUp className="h-4 w-4" />Choose a folder</button>
               </div>
             </>
@@ -240,7 +240,7 @@ export function ReviewImagesManager() {
                   <input
                     defaultValue={r.alt} placeholder="Describe it (for screen readers), e.g. Google review from Dana"
                     onBlur={(e) => { const v = e.target.value.trim(); if (v !== r.alt) patch(r.id, { alt: v }); }}
-                    className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
+                    className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-ocean focus:outline-none"
                   />
                   <div className="mt-auto flex items-center justify-between gap-2">
                     <div className="flex gap-1">
@@ -274,7 +274,7 @@ export function ReviewImagesManager() {
 function Chip({ on, onClick, children, title, small = false }: { on: boolean; onClick: () => void; children: React.ReactNode; title?: string; small?: boolean }) {
   return (
     <button type="button" onClick={onClick} title={title} aria-pressed={on}
-      className={cn("inline-flex items-center gap-1 rounded-full border font-semibold transition-colors", small ? "h-7 px-2.5 text-[11.5px]" : "h-8 px-3 text-[13px]", on ? "border-sky-600 bg-sky-600 text-white" : "border-slate-300 bg-white text-slate-600 hover:border-slate-400")}>
+      className={cn("inline-flex items-center gap-1 rounded-full border font-semibold transition-colors", small ? "h-7 px-2.5 text-[11.5px]" : "h-8 px-3 text-[13px]", on ? "border-ocean bg-ocean text-white" : "border-slate-300 bg-white text-slate-600 hover:border-slate-400")}>
       {on && <Check className={small ? "h-3 w-3" : "h-3.5 w-3.5"} strokeWidth={3} />}{children}
     </button>
   );

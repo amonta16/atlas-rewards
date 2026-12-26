@@ -93,12 +93,12 @@ export function SalesActivity({
       {/* Week nav */}
       <div className="flex items-center gap-1 mb-3">
         <button onClick={() => setWeek(isoAddDays(week, -7))} aria-label="Previous week"
-          className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/70">
+          className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <div className="min-w-44 text-center text-sm font-bold text-white tabular-nums">{weekLabel}</div>
+        <div className="min-w-44 text-center text-sm font-bold text-slate-900 tabular-nums">{weekLabel}</div>
         <button onClick={() => setWeek(isoAddDays(week, 7))} aria-label="Next week"
-          className="h-8 w-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/70">
+          className="h-8 w-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
           <ChevronRight className="h-4 w-4" />
         </button>
         {!thisWeek && (
@@ -113,7 +113,7 @@ export function SalesActivity({
         <table className="w-full min-w-[560px] border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
-              <th className="text-left text-[10px] font-bold uppercase tracking-widest text-sky-200/40 pb-2 pr-2">Metric</th>
+              <th className="text-left text-[10px] font-bold uppercase tracking-widest text-slate-500 pb-2 pr-2">Metric</th>
               {days.map(d => {
                 const isToday = d === todayIso;
                 const isFuture = d > todayIso;
@@ -124,9 +124,9 @@ export function SalesActivity({
                       disabled={isFuture}
                       aria-label={`Edit activity for ${dateLabel(d)}`}
                       className={"w-full rounded-md py-1 text-[11px] font-bold transition-colors " +
-                        (isToday ? "bg-sky-400/20 text-sky-100 ring-1 ring-sky-400/40"
-                          : isFuture ? "text-sky-200/25"
-                          : "text-sky-200/60 hover:bg-white/8 hover:text-white")}
+                        (isToday ? "bg-ocean-ice text-slate-700 ring-1 ring-ocean/40"
+                          : isFuture ? "text-slate-500"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900")}
                     >
                       {dateLabel(d, { month: undefined, day: "numeric" }).split(",")[0]} {Number(d.slice(8, 10))}
                       {!isFuture && <Pencil className="inline h-2.5 w-2.5 ml-1 opacity-50" aria-hidden />}
@@ -134,25 +134,25 @@ export function SalesActivity({
                   </th>
                 );
               })}
-              <th className="pb-2 pl-2 text-right text-[10px] font-bold uppercase tracking-widest text-sky-300/70">Week</th>
+              <th className="pb-2 pl-2 text-right text-[10px] font-bold uppercase tracking-widest text-ocean">Week</th>
             </tr>
           </thead>
           <tbody>
             {METRICS.map((m, mi) => (
               <tr key={m.key}>
-                <td className={"py-1.5 pr-2 text-[12px] font-semibold text-sky-100/80 whitespace-nowrap " + (mi === 0 ? "" : "border-t border-white/5")}>
+                <td className={"py-1.5 pr-2 text-[12px] font-semibold text-slate-600 whitespace-nowrap " + (mi === 0 ? "" : "border-t border-slate-200")}>
                   {m.label}
                 </td>
                 {days.map(d => {
                   const v = byDate.get(d)?.[m.key] ?? 0;
                   return (
-                    <td key={d} className={"py-1.5 px-0.5 text-center tabular-nums " + (mi === 0 ? "" : "border-t border-white/5")}>
-                      <span className={v > 0 ? "text-white font-semibold" : "text-sky-200/25"}>{v}</span>
+                    <td key={d} className={"py-1.5 px-0.5 text-center tabular-nums " + (mi === 0 ? "" : "border-t border-slate-200")}>
+                      <span className={v > 0 ? "text-slate-900 font-semibold" : "text-slate-500"}>{v}</span>
                     </td>
                   );
                 })}
-                <td className={"py-1.5 pl-2 text-right tabular-nums font-extrabold " + (mi === 0 ? "" : "border-t border-white/5") + " " +
-                  (m.key === "deals_won" && totals[m.key] > 0 ? "text-emerald-300" : "text-sky-300")}>
+                <td className={"py-1.5 pl-2 text-right tabular-nums font-bold " + (mi === 0 ? "" : "border-t border-slate-200") + " " +
+                  (m.key === "deals_won" && totals[m.key] > 0 ? "text-emerald-700" : "text-ocean")}>
                   {totals[m.key]}
                 </td>
               </tr>
@@ -172,7 +172,7 @@ export function SalesActivity({
             ))}
           </div>
         ) : (
-          <p className="text-[12px] text-sky-200/40">
+          <p className="text-[12px] text-slate-500">
             Conversion rates unlock at 10+ visits in a week — log the fieldwork and they'll appear here.
           </p>
         )}

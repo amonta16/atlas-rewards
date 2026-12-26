@@ -124,26 +124,26 @@ export function ReceiptAttach({
 
   return (
     <div>
-      <span className="block text-[11px] font-bold uppercase tracking-widest text-sky-200/60 mb-1.5">{label}</span>
+      <span className="block text-[11px] font-bold uppercase tracking-widest text-slate-600 mb-1.5">{label}</span>
       <input
         ref={inputRef} type="file" className="hidden"
         accept="image/*,application/pdf" capture={undefined}
         onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }}
       />
       {value ? (
-        <div className="flex items-center gap-2 rounded-lg px-3 py-2 bg-white/5 border border-white/10">
+        <div className="flex items-center gap-2 rounded-lg px-3 py-2 bg-white border border-slate-200">
           {value.kind === "upload"
-            ? <FileText className="h-4 w-4 text-sky-300 shrink-0" />
-            : <Link2 className="h-4 w-4 text-sky-300 shrink-0" />}
-          <span className="text-[12px] text-sky-100/80 truncate flex-1">
+            ? <FileText className="h-4 w-4 text-ocean shrink-0" />
+            : <Link2 className="h-4 w-4 text-ocean shrink-0" />}
+          <span className="text-[12px] text-slate-600 truncate flex-1">
             {value.file_name || (value.kind === "link" ? value.external_url : value.storage_path)}
           </span>
           <button type="button" onClick={() => openDoc(value)} aria-label="Open document"
-            className="h-7 w-7 rounded-md bg-white/5 hover:bg-white/10 flex items-center justify-center text-sky-200/70 hover:text-white">
+            className="h-7 w-7 rounded-md bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900">
             <ExternalLink className="h-3.5 w-3.5" />
           </button>
           <button type="button" onClick={() => onChange(null)} aria-label="Detach document"
-            className="h-7 w-7 rounded-md bg-white/5 hover:bg-rose-500/15 flex items-center justify-center text-sky-200/70 hover:text-rose-300">
+            className="h-7 w-7 rounded-md bg-slate-100 hover:bg-rose-100 flex items-center justify-center text-slate-600 hover:text-rose-700">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -167,7 +167,7 @@ export function ReceiptAttach({
           <HqButton kind="ghost" className="h-9 text-[12px]" onClick={() => setLinkMode(true)} disabled={busy}>
             <Link2 className="h-3.5 w-3.5" /> Link digital receipt
           </HqButton>
-          <span className="text-[11px] text-sky-200/35 inline-flex items-center gap-1">
+          <span className="text-[11px] text-slate-500 inline-flex items-center gap-1">
             <Paperclip className="h-3 w-3" /> Private — admins only, opened via expiring links
           </span>
         </div>
@@ -179,7 +179,7 @@ export function ReceiptAttach({
 /** Tiny read-only chip for tables: shows documentation state. */
 export function ReceiptChip({ doc }: { doc: ExpenseDocument | null | undefined }) {
   const { toast } = useToast();
-  if (!doc) return <span className="text-[11px] font-semibold text-amber-300/90">No receipt</span>;
+  if (!doc) return <span className="text-[11px] font-semibold text-amber-800">No receipt</span>;
   async function open() {
     if (!doc) return;
     if (doc.kind === "link" && doc.external_url) {
@@ -192,7 +192,7 @@ export function ReceiptChip({ doc }: { doc: ExpenseDocument | null | undefined }
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
   return (
-    <button onClick={open} className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 hover:text-sky-200">
+    <button onClick={open} className="inline-flex items-center gap-1 text-[11px] font-semibold text-ocean hover:text-ocean">
       <Paperclip className="h-3 w-3" /> Receipt
     </button>
   );
