@@ -9,17 +9,12 @@
         android:theme="@style/AppTheme">
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
-            android:name=".MainActivity"
+            android:name=".ShellActivity"
             android:screenOrientation="portrait"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
             <!-- App Links: a clinic QR (https://med.atlas-engine.app/<clinic>) or
                  any med spa link opens in the app when it's installed. Verified
                  by https://med.atlas-engine.app/.well-known/assetlinks.json
@@ -31,6 +26,45 @@
                 <data android:scheme="https" android:host="med.atlas-engine.app" />
             </intent-filter>
         </activity>
+
+        <!-- CP-327 · What the home screen opens. Exactly one of these aliases is on at a time (ClinicIcons.java).
+             ".MainActivity" was the real activity up to 1.1: keep that name forever, or home screen
+             shortcuts made by older versions stop working when the app updates. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".ShellActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/title_activity_main">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- clinic-icons:start (written by npm run icons, do not edit) -->
+        <activity-alias
+            android:name=".icon.clinic_dermscapes"
+            android:targetActivity=".ShellActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/clinic_dermscapes"
+            android:label="@string/clinic_dermscapes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="clinic" android:value="dermscapes" />
+        </activity-alias>
+        <!-- clinic-icons:end -->
+
+        <!-- After an app update: make sure one of the icons above is still on. -->
+        <receiver android:name=".ClinicIcons$AfterUpdate" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

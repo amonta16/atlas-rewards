@@ -8,6 +8,9 @@
     "android": "cap open android",
     "run:android": "cap run android",
     "assets": "capacitor-assets generate --android",
+    "icons": "node scripts/clinic-icons.mjs",
+    "icons:check": "node scripts/clinic-icons.mjs --check",
+    "test": "node --experimental-strip-types --test tests/clinic-icons.test.mjs && npm run icons:check",
     "bundle": "cd android && gradlew.bat bundleRelease"
   },
   "dependencies": {
@@ -21,6 +24,7 @@
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.2",
+    "sharp": "^0.35.5",
     "typescript": "^5.9.3"
   }
 }
