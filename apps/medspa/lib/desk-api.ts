@@ -50,7 +50,7 @@ export type ActivityRow = { id: string; delta: number; rule_type: string; notes:
 export type PendingReview = { id: string; member_name: string | null; member_email: string | null; submitted_at: string; platform?: string | null; verification_data?: { review_link?: string } | null };
 export type PendingMember = { membership_id: string; full_name: string | null; email: string | null; phone: string | null; requested_at: string; pending_plan?: { kind: string; label?: string; price_cents?: number } | null };
 export type PayoutStatus = { connected: boolean; charges_enabled: boolean; payouts_enabled: boolean; details_submitted: boolean } | null;
-export type Treatment = { id: string; name: string; recall_weeks: number | null };
+export type Treatment = { id: string; name: string; recall_weeks: number | null; category?: string | null; duration_minutes?: number | null; image_url?: string | null };
 export type Provider = { id: string; name: string; treatment_ids: string[] };
 
 export type Overview = {
@@ -863,6 +863,7 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
     },
     async inactivePatients(minDays) {
       await wait();
+      if (imported?.members.length) return []; // their own list: no sample people mixed in
       return [
         { membership_id: "m3", full_name: "Ava Patel", email: null, phone: "8055550177", last_visit_at: ago(96), days_since_last: 96, visit_count: 1 },
         { membership_id: "m1", full_name: "Emma Chen", email: null, phone: "8055550188", last_visit_at: ago(64), days_since_last: 64, visit_count: 3 },
