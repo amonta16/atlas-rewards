@@ -1,9 +1,15 @@
+import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@atlas/core/supabase/server";
 import { providerProfile, e164 } from "@/lib/provider-profile";
+import { finishPhoneMove, startPhoneMove } from "@/lib/phone-move";
 import { discardNewAccount, isReturningAccount } from "@/lib/social-login-guard";
 
 export const dynamic = "force-dynamic";
+
+/** Carries the one-time phone move over the second trip to Google/Apple. Only this route reads it. */
+const MOVE_COOKIE = "atlas_phone_move";
+const moveCookie = (value: string, maxAge: number) => ({ name: MOVE_COOKIE, value, maxAge, path: "/auth/callback", httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production" });
 
 /**
  * CP-299 · Where Apple / Google send a patient back on the website (Supabase OAuth, PKCE).
@@ -19,6 +25,7 @@ export const dynamic = "force-dynamic";
  * still signed in by phone, so they go back to "Almost done" to type their name instead.
  * CP-319 · Except when that Google/Apple account already has an account here: then sign them in
  * to it (one more trip to the provider, without `link`, so it can't loop).
+ * CP-320 · The phone they just verified goes with them (lib/phone-move.ts).
  */
 export async function GET(req: NextRequest) {
   const url = req.nextUrl;
@@ -35,11 +42,16 @@ export async function GET(req: NextRequest) {
   const supabase = createClient();
   if (!code) {
     if ((link === "google" || link === "apple") && url.searchParams.get("error_code") === "identity_already_exists") {
+      const move = await startPhoneMove(supabase); // still signed in to the new phone account
       const { data: again } = await supabase.auth.signInWithOAuth({
         provider: link,
-        options: { redirectTo: `${url.origin}/auth/callback?next=${encodeURIComponent(next)}`, scopes: link === "apple" ? "name email" : undefined },
+        options: { redirectTo: `${url.origin}/auth/callback?next=${encodeURIComponent(next)}${move ? "&move=1" : ""}`, scopes: link === "apple" ? "name email" : undefined },
       });
-      if (again?.url) return NextResponse.redirect(again.url);
+      if (again?.url) {
+        const res = NextResponse.redirect(again.url);
+        res.cookies.set(moveCookie(move ?? "", move ? 900 : 0));
+        return res;
+      }
     }
     return back(failed);
   }
@@ -55,6 +67,13 @@ export async function GET(req: NextRequest) {
   if (url.searchParams.get("login") === "1" && !isReturningAccount(user)) {
     await discardNewAccount(supabase);
     return back("error=noaccount");
+  }
+  // Back from that second trip (move=1): their verified number moves to this account. The token is
+  // only in the cookie, never the address, so a link can't put someone else's number here.
+  const move = req.cookies.get(MOVE_COOKIE)?.value;
+  if (move) {
+    cookies().set(moveCookie("", 0));
+    if (url.searchParams.get("move") === "1") await finishPhoneMove(supabase, move);
   }
   const { data: p } = await supabase.from("profiles").select("full_name, email, phone").eq("id", user.id).maybeSingle();
   const prof = p as { full_name?: string | null; email?: string | null; phone?: string | null } | null;
