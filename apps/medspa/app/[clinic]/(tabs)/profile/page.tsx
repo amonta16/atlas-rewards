@@ -90,7 +90,7 @@ export default async function Profile({ params, searchParams }: { params: { clin
         {patient.signedIn && patient.memberCode && <li><CheckinCode variant="row" code={patient.memberCode} name={patient.fullName} clinic={clinic.name} /></li>}
         {patient.signedIn && clinic.cfg.shop.enabled && <Row href={`${base}/orders`} Icon={IcBag} label="My purchases" />}
         {patient.signedIn && <NotifyRow clinicId={clinic.id} clinicName={clinic.name} demo={clinic.isExample && clinic.id === "example"} />}
-        <ClinicIconRow slug={clinic.slug} clinicName={clinic.name} joined={!!patient.membershipId && !clinic.isExample} />
+        <ClinicIconRow slug={clinic.slug} clinicName={clinic.name} iconUrl={clinic.appIconUrl} color={clinic.primary} joined={!!patient.membershipId && !clinic.isExample} />
         {isStaff && <Row href={`${base}/desk`} Icon={IcQr} label="Open the front desk" />}
         {clinic.phone && <Row href={`tel:${clinic.phone}`} Icon={IcPhone} label={`Call ${clinic.name}`} />}
         <Row href="/find?change=1" Icon={IcSwap} label="Change location" />
