@@ -23,7 +23,7 @@ import { glidePanel } from "../glide";
 import { createClient } from "@atlas/core/supabase/client";
 import { shrinkImage } from "@atlas/core/shrink-image";
 import type { BuilderData } from "@/lib/builder-data";
-import { BOOKING_METHOD_LABEL, cherryLink, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
+import { BOOKING_METHOD_LABEL, cherryLink, FINANCING_LIMITS, payPlan, withPayPlan, type PayPlan, type FinancingMethod, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
 import type { MedspaPlan } from "@/lib/plans";
 import type { DeskApi, GiftOffer, RewardRow } from "@/lib/desk-api";
 import { AutomationsSection } from "./automations-view";
@@ -492,6 +492,47 @@ function PlansSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg) => v
 
 const KIND_LABEL: Record<MedspaShopItem["kind"], string> = { package: "Package", product: "Skincare", gift_card: "Gift card" };
 
+/** CP-332: one question instead of two separate settings, so it is always clear which plan patients see. */
+function PayPlanPanel({ cfg, setCfg }: { cfg: Cfg; setCfg: (c: Cfg) => void }) {
+  const last = useRef<{ cherry_url: string; lender: FinancingMethod }>({ cherry_url: cfg.cherry_url ?? "", lender: cfg.shop.financing.affirm && !cfg.shop.financing.klarna ? "affirm" : "klarna" });
+  if (cfg.cherry_url) last.current.cherry_url = cfg.cherry_url;
+  const { plan } = payPlan(cfg);
+  const lender = FINANCING_LIMITS[last.current.lender].label;
+  const cherry = plan === "cherry" || plan === "both", card = plan === "lender" || plan === "both";
+  const options: { id: PayPlan; label: string; note: string }[] = [
+    { id: "cherry", label: "Cherry", note: "Best for treatments. Keep it if you already use it." },
+    { id: "lender", label: lender, note: "For packages and products patients buy in the app." },
+    { id: "both", label: `Cherry and ${lender}`, note: `Cherry for treatments, ${lender} at the Shop checkout.` },
+    { id: "none", label: "No payment plans", note: "The Shop shows \"Book a consultation\" instead." },
+  ];
+  return (
+    <Panel title="How do patients pay over time?" sub="Pick what your clinic really offers. You can change it any time.">
+      <div role="radiogroup" aria-label="How do patients pay over time?" className="grid gap-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={plan === o.id} onClick={() => setCfg(withPayPlan(cfg, o.id, last.current))}
+            className={`rounded-[14px] px-4 py-3 text-left ring-2 ${plan === o.id ? "bg-white ring-ink" : "bg-page ring-transparent"}`}>
+            <span className="block text-[14.5px] font-semibold">{o.label}</span>
+            <span className="mt-0.5 block text-[13px] leading-snug text-sub">{o.note}</span>
+          </button>
+        ))}
+      </div>
+      {cherry && (
+        <div className="mt-4">
+          <Field label="Your Cherry link" hint="From your Cherry account, for example pay.withcherry.com/clinic-name.">
+            <Text value={cfg.cherry_url ?? ""} onChange={(v) => { last.current.cherry_url = v; setCfg({ ...cfg, cherry_url: v, pay_plan: plan ?? "cherry" }); }} inputMode="url" placeholder="https://pay.withcherry.com/…" />
+          </Field>
+          {cherryLink(cfg)
+            ? <p className="mt-2 text-[13px] text-sub">Patients see it on Home, in the Shop and on every treatment. They fill in the application themselves: in California, staff can&apos;t complete any part of it (B&amp;P Code 654.3).</p>
+            : <p className={`mt-2 text-[13px] ${cfg.cherry_url?.trim() ? "text-red-600" : "text-amber-800"}`}>{cfg.cherry_url?.trim() ? "Use your own link on withcherry.com." : "Add your link to finish."} Until then patients don&apos;t see Cherry.</p>}
+        </div>
+      )}
+      {card && (cfg.shop.enabled && cfg.shop.pay_mode === "stripe"
+        ? <p className="mt-3 text-[13px] text-sub">Also switch {lender} on in your Stripe dashboard, under Payment methods.</p>
+        : <p className="mt-3 text-[13px] text-amber-800">{lender} only works when the Shop is on and patients pay in the app. Set both below.</p>)}
+    </Panel>
+  );
+}
+
 function ShopSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg) => void; upload: Upload }) {
   const [edit, setEdit] = useState<MedspaShopItem | null>(null);
   const shop = cfg.shop;
@@ -499,26 +540,15 @@ function ShopSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg) => vo
   const put = (it: MedspaShopItem) => setShop({ items: shop.items.some((x) => x.id === it.id) ? shop.items.map((x) => (x.id === it.id ? it : x)) : [...shop.items, it] });
   const blank = (kind: MedspaShopItem["kind"]): MedspaShopItem => ({ id: newId("sh"), kind, name: kind === "gift_card" ? "Gift card" : "", description: "", price_cents: null, member_price_cents: null, image_url: null, treatment_id: null, sessions: kind === "package" ? 3 : null, amounts: kind === "gift_card" ? [5000, 10000, 25000] : [], pickup_note: kind === "product" ? "Ready at the front desk on your next visit." : "", featured: false, is_active: true });
   const unpriced = shop.items.filter((i) => i.is_active && (i.kind === "gift_card" ? i.amounts.length === 0 : !i.price_cents)).length;
-  const fin = shop.financing.klarna ? "klarna" : shop.financing.affirm ? "affirm" : "off";
   return (
     <>
-      <Panel title="Cherry financing" sub="Many California med spas use it. Patients apply on Cherry's own page; the clinic charges the plan in its Cherry account.">
-        <Field label="The clinic's Cherry link" hint="From the clinic's Cherry account, for example pay.withcherry.com/clinic-name. Blank = the app doesn't mention Cherry.">
-          <Text value={cfg.cherry_url ?? ""} onChange={(v) => setCfg({ ...cfg, cherry_url: v })} inputMode="url" placeholder="https://pay.withcherry.com/…" />
-        </Field>
-        {!!cfg.cherry_url?.trim() && (cherryLink(cfg)
-          ? <p className="mt-2 text-[13px] text-sub">Patients see it on Home, in the Shop and on every treatment. Staff can&apos;t fill in any part of the application for a patient (California B&amp;P Code 654.3).</p>
-          : <p className="mt-2 text-[13px] text-red-600">Use the clinic&apos;s own link on withcherry.com. Until then the app doesn&apos;t show Cherry.</p>)}
-      </Panel>
+      <PayPlanPanel cfg={cfg} setCfg={setCfg} />
       <Panel title="Shop" sub="Packages, skincare and gift cards patients buy in the app. Packages track sessions at the desk; gift cards get a code.">
         <div className="space-y-3">
           <Toggle on={shop.enabled} onChange={(v) => setShop({ enabled: v })} title="Show the Shop" sub="Off = patients only see memberships and treatments" />
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="How patients pay" hint={shop.pay_mode === "stripe" ? "Card, Apple Pay, Google Pay through your Stripe. Falls back to the desk if Stripe isn't connected." : "Orders are reserved; staff take payment at the desk."}>
               <Segmented value={shop.pay_mode} options={[{ id: "stripe", label: "In the app" }, { id: "in_person", label: "At the desk" }]} onChange={(v) => setShop({ pay_mode: v })} />
-            </Field>
-            <Field label="Klarna or Affirm at checkout" hint="For Shop orders paid by card. Also switch it on in your Stripe dashboard → Payment methods.">
-              <Segmented value={fin} options={[{ id: "off", label: "Off" }, { id: "klarna", label: "Klarna" }, { id: "affirm", label: "Affirm" }]} onChange={(v) => setShop({ financing: { klarna: v === "klarna", affirm: v === "affirm" } })} />
             </Field>
           </div>
           <Field label="Line under the Shop title"><Text value={shop.intro} onChange={(v) => setShop({ intro: v })} /></Field>

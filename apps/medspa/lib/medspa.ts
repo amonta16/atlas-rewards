@@ -182,6 +182,31 @@ export function cherryLink(cfg: Pick<MedspaConfig, "cherry_url">): string | null
   return u.protocol === "https:" && !u.username && !u.port && (u.hostname === "withcherry.com" || u.hostname.endsWith(".withcherry.com")) && u.pathname.length > 1 ? u.toString() : null;
 }
 
+/* ───────────── CP-332 · which payment plan the clinic offers ───────────── */
+
+/** cherry = treatments, on Cherry's own page · lender = Klarna or Affirm at the Shop's card checkout · both = each in its own place. */
+export type PayPlan = "none" | "cherry" | "lender" | "both";
+
+/**
+ * The clinic's answer. What is really switched on wins, so a clinic set up before the question existed has
+ * already answered it. null = nobody has chosen yet. ready = patients see it: Cherry also needs its link.
+ */
+export function payPlan(cfg: Pick<MedspaConfig, "cherry_url" | "shop" | "pay_plan">): { plan: PayPlan | null; ready: boolean } {
+  const cherry = !!cherryLink(cfg), lender = cfg.shop.financing.klarna || cfg.shop.financing.affirm;
+  if (!cherry && (cfg.pay_plan === "cherry" || cfg.pay_plan === "both")) return { plan: lender ? "both" : "cherry", ready: false };
+  const plan: PayPlan | null = cherry ? (lender ? "both" : "cherry") : lender ? "lender" : cfg.pay_plan === "none" ? "none" : null;
+  return { plan, ready: plan !== null };
+}
+
+/** Writes the answer into the settings the app reads. `last` keeps a link or lender that was there before a change of mind. */
+export function withPayPlan<T extends MedspaConfig>(cfg: T, plan: PayPlan, last: { cherry_url: string; lender: FinancingMethod }): T {
+  const cherry = plan === "cherry" || plan === "both", lender = plan === "lender" || plan === "both";
+  return {
+    ...cfg, pay_plan: plan, cherry_url: cherry ? cfg.cherry_url || last.cherry_url : "",
+    shop: { ...cfg.shop, financing: { klarna: lender && last.lender === "klarna", affirm: lender && last.lender === "affirm" } },
+  };
+}
+
 /* ───────────── CP-207 · booking (the Dermis model) ───────────── */
 
 export type MedspaBooking = {
@@ -316,6 +341,8 @@ export type MedspaConfig = {
   booking: MedspaBooking;
   /** CP-325: the clinic's own Cherry application page. Set = the app offers Cherry on Home, the Shop and every treatment. Read it through cherryLink(). */
   cherry_url?: string;
+  /** CP-332: the answer to "how do patients pay over time?" in App Builder → Shop. Read it through payPlan(). */
+  pay_plan?: PayPlan;
   /** CP-241: the AI skin scan (Home → Educate yourself). Off for live clinics until the owner turns it on in App Builder. */
   skin_scan?: { enabled: boolean };
   /** CP-214: filled from the example clinic (lib/medspa-example). Example apps

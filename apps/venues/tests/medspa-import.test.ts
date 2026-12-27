@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { crawlMenu, itemKey, mergeAnswers, repeatedLines } from "../lib/medspa-import";
 import { addImported } from "../lib/site-import";
-import { cherryLink, readMedspaConfig } from "../lib/medspa";
+import { cherryLink, payPlan, readMedspaConfig, withPayPlan } from "../lib/medspa";
 import { editDistance, matchScore } from "../../medspa/lib/clinic-search";
 
 const page = (title: string, body: string) => `<html><head><title>${title}</title></head><body><nav><a href="/">Home</a><a href="/services/">Services</a><a href="/blog/news">Blog</a><a href="https://other.example/laser">Partner</a></nav><p>Call our friendly team today</p>${body}</body></html>`;
@@ -96,4 +96,23 @@ test("find your clinic forgives how people type", () => {
 test("the two builders share one import file", () => {
   const read = (app: string) => readFileSync(new URL(`../../${app}/lib/site-import.ts`, import.meta.url), "utf8");
   assert.equal(read("medspa"), read("venues"));
+});
+
+test("payment plan: one answer, matching what patients really see", () => {
+  const link = "https://pay.withcherry.com/my-spa", last = { cherry_url: "", lender: "klarna" as const };
+  const read = (raw: object) => payPlan(readMedspaConfig(raw));
+  assert.deepEqual(read({}), { plan: null, ready: false }, "nobody has answered yet");
+  assert.deepEqual(read({ pay_plan: "none" }), { plan: "none", ready: true });
+  assert.deepEqual(read({ cherry_url: link }), { plan: "cherry", ready: true }, "set up before the question existed");
+  assert.deepEqual(read({ shop: { financing: { affirm: true } } }), { plan: "lender", ready: true });
+  assert.deepEqual(read({ pay_plan: "cherry" }), { plan: "cherry", ready: false }, "still needs the link");
+  assert.deepEqual(read({ pay_plan: "none", cherry_url: link }), { plan: "cherry", ready: true }, "what patients see wins");
+  const both = withPayPlan(readMedspaConfig({ cherry_url: link }), "both", last);
+  assert.deepEqual(payPlan(both), { plan: "both", ready: true });
+  const klarna = withPayPlan(both, "lender", { ...last, cherry_url: link });
+  assert.equal(cherryLink(klarna), null);
+  assert.deepEqual(klarna.shop.financing, { klarna: true, affirm: false });
+  assert.equal(cherryLink(withPayPlan(klarna, "cherry", { ...last, cherry_url: link })), link, "changing your mind keeps the link");
+  assert.deepEqual(withPayPlan(both, "none", last).shop.financing, { klarna: false, affirm: false });
+  assert.deepEqual(withPayPlan(both, "both", { cherry_url: link, lender: "affirm" }).shop.financing, { klarna: false, affirm: true });
 });
