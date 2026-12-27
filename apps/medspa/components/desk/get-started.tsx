@@ -5,7 +5,7 @@
  *
  *   1. Three onboarding cards with a picture each: import treatments, connect
  *      booking, set up payments.
- *   2. A setup checklist (7 steps) with a progress bar and one "Next up" row.
+ *   2. A setup checklist (8 steps) with a progress bar and one "Next up" row.
  *   3. "Your access" card: what they have right now (preview / demo / live),
  *      what going live includes, and the one button that moves them forward.
  *   4. The explainer video.
@@ -21,10 +21,11 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import type { DeskApi } from "@/lib/desk-api";
+import { payPlan, readMedspaConfig } from "@/lib/medspa";
 import { IcCalendar, IcCard, IcCheck, IcClose, IcNext } from "../icons";
 
 /** Where a step sends the owner. DeskApp maps these to a desk view or an App Builder section. */
-export type SetupTarget = "treatments" | "booking" | "rewards" | "gifts" | "payouts" | "memberships";
+export type SetupTarget = "treatments" | "booking" | "rewards" | "gifts" | "payouts" | "memberships" | "shop";
 
 export type GoLive = {
   /** preview = instant app preview (pv-…), demo = the built-in demo clinic, live = a real clinic. */
@@ -88,6 +89,8 @@ function useSetup({ api, slug, cfg, goLive, onGo }: SetupProps) {
   }, [api, sandbox]);
 
   const has = (id: string, real: boolean) => (sandbox ? seen.includes(id) : real);
+  // CP-332: Cherry counts once its link is in; "No payment plans" is an answer too.
+  const plansSet = payPlan(readMedspaConfig(cfg)).ready;
   const bookingSet = !!(cfg.booking?.method || cfg.booking?.default_url);
   const steps: Step[] = useMemo(() => [
     { id: "built", title: "Your app is built", sub: "Logo, colors and treatments from your website.", href: `/${slug}`, done: true },
@@ -96,10 +99,11 @@ function useSetup({ api, slug, cfg, goLive, onGo }: SetupProps) {
     { id: "rewards", title: "Pick your rewards", sub: "What patients earn for visits, reviews and referrals.", target: "rewards", done: has("rewards", !!live?.rewards) },
     { id: "gifts", title: "Turn on automatic follow-up", sub: "Birthday, win-back and welcome gifts send themselves.", target: "gifts", done: has("gifts", !!live?.gifts) },
     { id: "payouts", title: "Set up payments", sub: "Memberships and shop sales pay out to your own bank.", target: "payouts", done: has("payouts", !!live?.payouts) },
+    { id: "payplan", title: "Choose your payment plan", sub: "Cherry, Klarna, both or none. Patients only see what you offer.", target: "shop", done: has("payplan", plansSet) },
     goLive.kind === "live"
       ? { id: "live", title: "Go live", sub: "Your app is live for patients.", done: true }
       : { id: "live", title: "Go live", sub: "A free 20-min Launch Plan call: we switch it on with you.", href: goLive.walkthroughUrl, done: false },
-  ], [slug, cfg, bookingSet, live, goLive, seen]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [slug, cfg, bookingSet, plansSet, live, goLive, seen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const doneCount = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done) ?? null;

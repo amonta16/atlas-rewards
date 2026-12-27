@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { optimizedUrl } from "@atlas/core/img";
 import { activeTreatments, getClinic, type Clinic } from "@/lib/clinic";
-import { cherryLink, SHOP_KIND_LABEL, type FinancingMethod, FINANCING_LIMITS } from "@/lib/medspa";
+import { bookingOptions, cherryLink, SHOP_KIND_LABEL, type FinancingMethod, FINANCING_LIMITS } from "@/lib/medspa";
 import { fromPrice, priceLabel, type MedspaPlan } from "@/lib/plans";
 import { TopBar } from "@/components/chrome";
 import { TreatmentList } from "@/components/treatment-list";
 import { PayLaterBanner } from "@/components/pay-later-banner";
 import { CherryButton } from "@/components/cherry";
+import { ActionButton } from "@/components/action-sheet";
 import { IcCategory } from "@/components/icons";
 import { GlideLink, GlideTabLink } from "@/components/glide";
 
@@ -75,6 +76,9 @@ function Browse({ clinic, base }: { clinic: Clinic; base: string }) {
   const payLater = clinic.cfg.shop.enabled ? (["klarna", "affirm"] as FinancingMethod[]).filter((m) => clinic.cfg.shop.financing[m]).map((m) => FINANCING_LIMITS[m].label) : [];
 
   const cherry = cherryLink(clinic.cfg);
+  // CP-332: no payment plan to offer, so the top of the Shop helps patients choose instead.
+  const consult = bookingOptions(clinic.cfg.booking, clinic.name, clinic.phone, { name: "a consultation", booking_url: undefined });
+  const canBook = !!(consult.url || consult.phone || consult.sms || consult.whatsapp);
 
   return (
     <div className="pt-3">
@@ -85,6 +89,14 @@ function Browse({ clinic, base }: { clinic: Clinic; base: string }) {
         </section>
       )}
       {!cherry && payLater.length > 0 && <PayLaterBanner lenders={payLater} clinic={clinic.name} />}
+      {!cherry && payLater.length === 0 && canBook && treatments.length > 0 && (
+        <section className="card-sheen mx-4 rounded-[14px] px-5 py-5 text-center text-white">
+          <h3 className="text-[19px] font-semibold leading-[1.25] tracking-[-0.01em]">Not sure where to start?</h3>
+          <p className="mt-1.5 text-[13px] text-white/75">Talk it through with {clinic.name} first.</p>
+          <ActionButton label="Book a consultation" options={consult} sheet={{ title: "Book a consultation", body: `Choose how you'd like to reach ${clinic.name}.` }}
+            className="mt-3.5 h-10 rounded-[10px] bg-white px-5 text-[13.5px] font-semibold text-ink" />
+        </section>
+      )}
 
       {cats.length > 0 && (
         <div className="grid grid-cols-3 gap-y-4 px-4 pt-5">
