@@ -14,9 +14,9 @@
  *   Providers      live  — shown in app; booking does not assign yet
  *   Gallery        live  — public before/after strip (consent gate)
  *   Booking        live  — CP-207: per-treatment scheduling links + call / text
- *   Financing      live  — CP-325: the clinic's Cherry page; CP-207: Klarna / Affirm at Shop checkout
+ *   Payment plans  live  — CP-332: one question (Cherry, Klarna, both or none), same as the clinic's own App Builder
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Plus, Trash2, GripVertical, Sparkles, Clock, BellRing, Wallet, Users, Images, ShieldCheck, ChevronDown, ChevronUp, Copy, ShoppingBag, Gift, Package, CalendarClock, Link2, Phone, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,8 +26,8 @@ import { Switch } from "@/components/ui/switch";
 import { ImageUploader } from "@/components/agency/image-uploader";
 import type { Business } from "@/lib/types/database";
 import {
-  BOOKING_METHOD_LABEL, FINANCING_LIMITS, cherryLink, cleanUrl, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, RECALL_TOKENS, SHOP_KIND_LABEL, cents, fillTemplate, newId, weeksLabel,
-  type BookingMethod, type MedspaConfig, type MedspaGalleryItem, type MedspaProvider, type MedspaShopItem, type MedspaTreatment, type ShopKind,
+  BOOKING_METHOD_LABEL, FINANCING_LIMITS, cherryLink, cleanUrl, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, RECALL_TOKENS, SHOP_KIND_LABEL, cents, fillTemplate, newId, payPlan, weeksLabel, withPayPlan,
+  type BookingMethod, type FinancingMethod, type MedspaConfig, type MedspaGalleryItem, type MedspaProvider, type MedspaShopItem, type MedspaTreatment, type PayPlan, type ShopKind,
 } from "@/lib/medspa";
 
 type EditorProps = { business: Business; cfg: MedspaConfig; onChange: (next: MedspaConfig) => void };
@@ -525,6 +525,54 @@ void Copy;
 
 /* ───────────────────────── 6. shop (CP-190) ───────────────────────── */
 
+/** CP-332: the same single question the clinic gets in its own App Builder (medspa components/desk/builder.tsx). */
+function PayPlanSettings({ cfg, onChange }: Pick<EditorProps, "cfg" | "onChange">) {
+  const { klarna, affirm } = cfg.shop.financing;
+  const last = useRef<{ cherry_url: string; lender: FinancingMethod }>({ cherry_url: cfg.cherry_url ?? "", lender: affirm && !klarna ? "affirm" : "klarna" });
+  if (cfg.cherry_url) last.current.cherry_url = cfg.cherry_url;
+  const { plan } = payPlan(cfg);
+  const limits = FINANCING_LIMITS[last.current.lender], lender = limits.label;
+  const cherry = plan === "cherry" || plan === "both", card = plan === "lender" || plan === "both";
+  const options: { id: PayPlan; label: string; note: string }[] = [
+    { id: "cherry", label: "Cherry", note: "Best for treatments. Keep it if the clinic already uses it." },
+    { id: "lender", label: lender, note: "For packages and products patients buy in the app." },
+    { id: "both", label: `Cherry and ${lender}`, note: `Cherry for treatments, ${lender} at the Shop checkout.` },
+    { id: "none", label: "No payment plans", note: "The Shop shows \"Book a consultation\" instead." },
+  ];
+  return (
+    <div className="rounded-xl border p-3" data-testid="pay-plan-settings">
+      <div className="flex items-center gap-2 text-sm font-semibold"><CreditCard className="h-4 w-4" />How do patients pay over time?</div>
+      <p className="mt-0.5 text-xs text-muted-foreground">{plan ? "Pick what the clinic really offers." : "Not chosen yet. Until it is, the Shop shows \"Book a consultation\"."}</p>
+      <div role="radiogroup" aria-label="How do patients pay over time?" className="mt-3 grid gap-2 sm:grid-cols-2">
+        {options.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={plan === o.id} onClick={() => onChange(withPayPlan(cfg, o.id, last.current))}
+            className={cn("rounded-xl border p-3 text-left transition", plan === o.id ? "border-zinc-900 bg-white ring-1 ring-zinc-900" : "bg-white hover:bg-zinc-50")}>
+            <span className="block text-sm font-semibold">{o.label}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{o.note}</span>
+          </button>
+        ))}
+      </div>
+      {cherry && (
+        <div className="mt-3 space-y-1.5">
+          <Label htmlFor="cherry-link">The clinic&apos;s Cherry link</Label>
+          <Input id="cherry-link" inputMode="url" value={cfg.cherry_url ?? ""} onChange={(e) => { last.current.cherry_url = e.target.value; onChange({ ...cfg, cherry_url: e.target.value, pay_plan: plan ?? "cherry" }); }} placeholder="https://pay.withcherry.com/clinic-name" />
+          <p className={cn("text-xs", cherryLink(cfg) ? "text-muted-foreground" : cfg.cherry_url?.trim() ? "text-red-600" : "text-amber-800")}>
+            {cherryLink(cfg) ? "Patients see it on Home, in the Shop and on every treatment. Staff can't fill in any part of the application for a patient (California B&P Code 654.3)."
+              : `${cfg.cherry_url?.trim() ? "Use the clinic's own link on withcherry.com." : "Add the link to finish."} Until then patients don't see Cherry.`}
+          </p>
+        </div>
+      )}
+      {card && (
+        <p className={cn("mt-3 text-xs", cfg.shop.enabled && cfg.shop.pay_mode === "stripe" ? "text-muted-foreground" : "text-amber-800")}>
+          {cfg.shop.enabled && cfg.shop.pay_mode === "stripe"
+            ? `Also switch ${lender} on in the clinic's Stripe dashboard, under Payment methods. Works on orders from ${cents(limits.min)} to ${cents(limits.max)}.`
+            : `${lender} only works when the Shop is on and patients pay by card in the app. Set both above.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ShopEditor({ business, cfg, onChange }: EditorProps) {
   const shop = cfg.shop;
   const list = shop.items;
@@ -566,34 +614,7 @@ export function ShopEditor({ business, cfg, onChange }: EditorProps) {
           </div>
           <div className="space-y-1.5"><Label>Line under the Shop title</Label><Input value={shop.intro} onChange={(e) => setShop({ intro: e.target.value })} /></div>
         </div>
-        <div className="rounded-xl border p-3" data-testid="cherry-settings">
-          <Label className="flex items-center gap-2 text-sm font-semibold"><CreditCard className="h-4 w-4" />Cherry financing</Label>
-          <p className="mt-0.5 text-xs text-muted-foreground">Many California med spas use it. Patients apply on Cherry&apos;s own page; the clinic charges the plan in its Cherry account.</p>
-          <Input className="mt-3" inputMode="url" aria-label="The clinic's Cherry link" value={cfg.cherry_url ?? ""} onChange={(e) => onChange({ ...cfg, cherry_url: e.target.value })} placeholder="https://pay.withcherry.com/clinic-name" />
-          <p className={cn("mt-2 text-xs", cfg.cherry_url?.trim() && !cherryLink(cfg) ? "text-red-600" : "text-muted-foreground")}>
-            {!cfg.cherry_url?.trim() ? "Blank = the app doesn't mention Cherry."
-              : cherryLink(cfg) ? "Patients see it on Home, in the Shop and on every treatment. Staff can't fill in any part of the application for a patient (California B&P Code 654.3)."
-              : "Use the clinic's own link on withcherry.com. Until then the app doesn't show Cherry."}
-          </p>
-        </div>
-        {shop.pay_mode === "stripe" && (
-          <div className="rounded-xl border p-3" data-testid="financing-settings">
-            <div className="flex items-center gap-2 text-sm font-semibold"><CreditCard className="h-4 w-4" />Klarna or Affirm at checkout</div>
-            <p className="mt-0.5 text-xs text-muted-foreground">Patients split a package into payments; you&apos;re paid in full up front and the provider takes the risk. One provider — two tiles at checkout just splits the same decision. Turn it on in your Stripe dashboard too (Settings → Payment methods). US patients only.</p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              <Pill on={!shop.financing.klarna && !shop.financing.affirm} onClick={() => setShop({ financing: { klarna: false, affirm: false } })}>Off</Pill>
-              <Pill on={shop.financing.klarna} onClick={() => setShop({ financing: { klarna: true, affirm: false } })}>Klarna</Pill>
-              <Pill on={shop.financing.affirm} onClick={() => setShop({ financing: { klarna: false, affirm: true } })}>Affirm</Pill>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {shop.financing.affirm
-                ? <>Affirm: orders {cents(FINANCING_LIMITS.affirm.min)}–{cents(FINANCING_LIMITS.affirm.max)}, 4 payments or monthly plans — the pick when you sell big packages.</>
-                : shop.financing.klarna
-                  ? <>Klarna: orders {cents(FINANCING_LIMITS.klarna.min)}–{cents(FINANCING_LIMITS.klarna.max)}, interest-free pay-in-4 up to $2,000 — the pick for most menus (it&apos;s what patients know).</>
-                  : <>Off: checkout shows Card and wallet only.</>}
-            </p>
-          </div>
-        )}
+        <PayPlanSettings cfg={cfg} onChange={onChange} />
         {list.length === 0 ? (
           <div className="rounded-2xl border border-dashed bg-zinc-50 p-6 text-center">
             <p className="text-sm font-medium">Nothing in the shop yet.</p>
