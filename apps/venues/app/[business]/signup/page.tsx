@@ -10,6 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SwitchBusinessLink } from "@/components/customer/switch-business-link";
 import { PhoneInput } from "@/components/ui/phone-input";
+import type { User } from "@supabase/supabase-js";
+import { SocialButtons } from "@/components/auth/social-buttons";
+import { sharedName } from "@/lib/social-login";
+import { needsSignupDetails } from "@/lib/social-account";
 
 /* CP-103 (QA S-01): password fields hid what was typed with no way to check
    it, so a typo could only be found by failing to sign in. One small,
@@ -82,6 +86,33 @@ export default function CustomerSignup() {
   const [notifyConsent, setNotifyConsent] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // CP-333: signed in with Google/Apple and new here; only the details are left (no email or password).
+  const [social, setSocial] = useState<User | null>(null);
+  const [phoneTaken, setPhoneTaken] = useState(false);
+  function startDetails(user: User) {
+    setSocial(user);
+    setEmail(user.email ?? "");
+    setName((n) => n || String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "") || sharedName());
+  }
+  async function afterSocial(user: User) {
+    const { data: p } = await createClient().from("profiles").select("phone").eq("id", user.id).maybeSingle();
+    if (needsSignupDetails(user, (p as { phone?: string | null } | null)?.phone)) { startDetails(user); return; }
+    // They already have an account: join this business with it, nothing on it changes.
+    setLoading(true);
+    await joinAndOpen(user);
+  }
+  // The app layout sends an unfinished Google/Apple account here (?finish=1).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("finish") !== "1") return;
+    createClient().auth.getUser().then(({ data: { user } }) => { if (user) startDetails(user); });
+  }, []);
+  async function leaveSocial(existing: boolean) {
+    setLoading(true);
+    await fetch("/api/account/discard-new", { method: "POST" }).catch(() => {});
+    await createClient().auth.signOut({ scope: "local" }).catch(() => {});
+    window.location.assign(`${window.location.pathname.replace(/\/signup\/?$/, "")}/${existing ? "login?existing=1" : "signup"}`);
+  }
+
   // CP-218: set when the account exists but opening the app is taking too long.
   const [stuckTarget, setStuckTarget] = useState<string | null>(null);
   const openTimer = useRef<number | null>(null);
@@ -99,13 +130,14 @@ export default function CustomerSignup() {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
     const phoneDigits = phone.replace(/\D/g, "");
     if (!name.trim())            { setErr("Please enter your name."); return; }
-    if (!emailOk)                { setErr("Please enter a valid email address."); return; }
+    if (!social && !emailOk)     { setErr("Please enter a valid email address."); return; }
     if (phoneDigits.length < 10) { setErr("Please enter a valid phone number."); return; }
     if (!bMonth || !bDay)        { setErr("Please pick your birthday month and day."); return; }
     if (!isValidMonthDay(bMonth, bDay)) { setErr("That day doesn't exist for the month you picked."); return; }
-    if (password.length < 6)     { setErr("Password must be at least 6 characters."); return; }
+    if (!social && password.length < 6) { setErr("Password must be at least 6 characters."); return; }
     setLoading(true);
     setErr(null);
+    setPhoneTaken(false);
     // CP-218: nothing below may leave the button spinning forever. Every
     // request is already time-limited (lib/supabase/client.ts); anything that
     // still throws lands in the catch with a message they can act on.
@@ -128,9 +160,14 @@ export default function CustomerSignup() {
     // returning customer, which the "already registered" flow below handles.
     try {
       const { data: avail } = await supabase.rpc("signup_identity_available", {
-        p_email: email.trim(),
+        p_email: social ? social.email ?? "" : email.trim(),
         p_phone: phone,
       });
+      if (avail?.phone_conflict && social) {
+        setPhoneTaken(true);
+        setLoading(false);
+        return;
+      }
       if (avail?.phone_conflict) {
         setErr(
           "This phone number is already linked to an Atlas account. Sign in to that account to join this program, or use a different phone number.",
@@ -141,6 +178,20 @@ export default function CustomerSignup() {
     } catch {
       // Non-fatal: if the check can't run, fall through — the database trigger
       // still prevents two accounts from sharing a phone.
+    }
+
+    if (social) {
+      const { error: saveErr } = await supabase.from("profiles").upsert({
+        id: social.id, full_name: name.trim(), phone, birthday,
+      }, { onConflict: "id" });
+      if (saveErr) {
+        if (/PHONE_IN_USE/.test(saveErr.message)) setPhoneTaken(true);
+        else setErr(friendlyNetworkError(saveErr));
+        setLoading(false);
+        return;
+      }
+      await joinAndOpen(social);
+      return;
     }
 
     const { data: signupData, error } = await supabase.auth.signUp({
@@ -211,6 +262,12 @@ export default function CustomerSignup() {
         }, { onConflict: "id" });
       } catch { /* non-fatal */ }
     }
+    await joinAndOpen(user);
+  }
+
+  /** Join this business (points, referral, notification choice), then open the app. */
+  async function joinAndOpen(user: User | null) {
+    const supabase = createClient();
     let welcomeBonus = 0;
     let referralBonus = 0;
     if (user) {
@@ -298,12 +355,14 @@ export default function CustomerSignup() {
           </div>
         )}
 
-        <h1 className="text-2xl font-bold tracking-tight">Join the rewards program</h1>
-        <p className="text-sm text-muted-foreground mt-1">It takes 30 seconds. Earn points on your first visit.</p>
+        <h1 className="text-2xl font-bold tracking-tight">{social ? "Almost done" : "Join the rewards program"}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{social ? "Add your phone and birthday to finish." : "It takes 30 seconds. Earn points on your first visit."}</p>
+
+        {!social && <div className="mt-6 -mb-3 empty:hidden"><SocialButtons onSignedIn={afterSocial} onError={setErr} disabled={loading} /></div>}
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <Field label="Your name"><Input value={name} onChange={e => setName(e.target.value)} required /></Field>
-          <Field label="Email"><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></Field>
+          {!social && <Field label="Email"><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></Field>}
           <Field label="Phone"><PhoneInput value={phone} onChange={setPhone} placeholder="(555) 555-5555" required /></Field>
           {/* CP-46: birthday is MONTH + DAY only — powers Birthday automated
               offers without asking the customer's age/year. set-once: once
@@ -338,10 +397,10 @@ export default function CustomerSignup() {
               We only need the month and day to send you a birthday reward. Can't be changed later — pick carefully.
             </p>
           </Field>
-          <Field label="Choose a password">
+          {!social && <Field label="Choose a password">
             <PasswordInput value={password} onChange={setPassword} required minLength={6} autoComplete="new-password" />
             <p className="text-[10px] text-zinc-500 mt-1">At least 6 characters. Tap the eye to check it before you continue.</p>
-          </Field>
+          </Field>}
 
           {/* CP-36b: notification consent checkbox. Opt-OUT model so most
               members keep getting their streaks / offers / etc., but it's
@@ -366,6 +425,13 @@ export default function CustomerSignup() {
           </label>
 
           {err && <p className="text-sm text-red-600">{err}</p>}
+          {phoneTaken && (
+            <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="font-semibold">This phone number already has an account.</div>
+              <p className="mt-0.5">Log in to it with your email to keep your points.</p>
+              <Button type="button" className="mt-3 w-full" disabled={loading} onClick={() => leaveSocial(true)}>Log in to my account</Button>
+            </div>
+          )}
           {stuckTarget ? (
             <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
               <div className="font-semibold">Your account is ready.</div>
@@ -381,7 +447,9 @@ export default function CustomerSignup() {
           {/* CP-45: slug-prefixed so the link works on path-based access too.
               On the subdomain, middleware skips the double-prefix and routes
               /<slug>/login to the same page. */}
-          Already have an account? <Link href={`/${params.business}/login`} className="font-semibold text-brand-primary">Sign in</Link>
+          {social
+            ? <button type="button" disabled={loading} onClick={() => leaveSocial(false)} className="font-semibold text-brand-primary">Start over with a different account</button>
+            : <>Already have an account? <Link href={`/${params.business}/login`} className="font-semibold text-brand-primary">Sign in</Link></>}
         </p>
 
         {/* CP-98: escape hatch — this used to be a dead end. A customer who

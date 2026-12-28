@@ -30,6 +30,7 @@ import { isMedspaApp, medspaAppUrl } from "@/lib/medspa-app/route";
 import { MedspaFrame } from "@/components/medspa-app/frame";
 import { getMsProfile, getMsRewards } from "@/lib/medspa-app/data";
 import { timed } from "@/lib/perf/launch";
+import { isSocialOnly, needsSignupDetails } from "@/lib/social-account";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +99,12 @@ export default async function CustomerAppLayout({
   let enrolled = false;
   if (!membership || !membership.referral_code) {
     enrolled = !membership;
+    // CP-333: a new Google/Apple account gives its phone and birthday before it joins, like everyone
+    // else (one account per phone). Accounts with an email + password never enter this branch.
+    if (!membership && !medspa && isSocialOnly(user)) {
+      const { data: p, error } = await supabase.from("profiles").select("phone").eq("id", user.id).maybeSingle();
+      if (!error && needsSignupDetails(user, (p as { phone?: string | null } | null)?.phone)) redirect(`/${params.business}/signup?finish=1`);
+    }
     await timed("layout:enroll", supabase.rpc("enroll_member", { p_user_id: user.id, p_business_id: business.id }));
     const { data: fresh } = await supabase.rpc("my_membership", { p_business_id: business.id });
     membership = ((fresh as Membership[] | null)?.[0] ?? null);

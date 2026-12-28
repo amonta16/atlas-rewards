@@ -287,3 +287,15 @@ input[type="range"]:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* CP-333: Offers → Automated, the notification dropping onto the preview phone (same as the med spa desk). */
+@keyframes offer-push {
+  0% { opacity: 0; transform: translateY(-26px) scale(.94); }
+  10% { opacity: 1; transform: none; }
+  82% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: translateY(-8px) scale(.98); }
+}
+.offer-push { animation: offer-push 4.6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes offer-art-in { from { opacity: 0; transform: scale(1.04); } }
+.offer-art-in { animation: offer-art-in 420ms cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .offer-push, .offer-art-in { animation: none; } }

@@ -1,28 +1,19 @@
 "use client";
 /**
- * AutomatedOffersManager (CP-29 redesign).
+ * AutomatedOffersManager (CP-29, redesigned in CP-333 to match the med spa desk).
  *
- * Picture-first occasion list, slide-in edit panel that mirrors Andrew's mock:
- *   • Each row has a real holiday image (no flat emoji icon).
- *     Falls back to a brand-gradient + emoji card when no image is on file.
- *   • Right column shows the current discount ("No Discount", "10% off",
- *     "$5 off", "+200 pts") + an Inactive/Active pill + 3-dot menu.
- *   • Edit panel:
- *       - Image + Active toggle row
- *       - Discount section with a "Percentage | Set $ amount" tab toggle
- *       - Voice-message uploader with the "+158%" conversion callout
- *       - Update / Cancel footer
- *     The old product include/exclude block was removed per Andrew's ask.
+ *   • Left: the guest's phone, with the selected offer's real notification dropping in.
+ *   • Right: every occasion with its card, its gift and an Active / Off button.
+ *   • Performance: who was notified, opened it and redeemed it (offer-performance.tsx).
+ *   • The dots open the editor (image, message, gift, voice note).
  *
- * Default holiday art lives in /public/automated-offers/{slug}.png.
- * Filenames are owned by the agency — they can drop images there and the
- * UI picks them up automatically (no DB write needed).
+ * Every occasion comes with a ready-made card (lib/offer-art.ts).
  */
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Sparkles, X, Save, AlertCircle, MoreVertical,
-  ChevronLeft, Mic, Pencil, Trash2,
+  Save, AlertCircle, MoreHorizontal, BarChart3, Check,
+  ChevronLeft, Mic, Pencil,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -32,6 +23,10 @@ import { Switch } from "@/components/ui/switch";
 import { AudioUploader } from "./audio-uploader";
 import { ImageUploader } from "./image-uploader";
 import { AutomatedOfferPopupPreview } from "./automated-offer-popup-preview";
+import { OfferPhonePreview } from "./offer-phone-preview";
+import { OfferPerformance } from "./offer-performance";
+import { offerArtPath, offerArtUrl } from "@/lib/offer-art";
+import { cn } from "@/lib/utils";
 import type { Business } from "@/lib/types/database";
 
 type Row = {
@@ -71,35 +66,35 @@ type RewardOption = { id: string; name: string; point_cost: number };
 
 /* ───────────────────────── helpers ───────────────────────── */
 
-/**
- * Image resolution order:
- *   1) explicit custom image url
- *   2) default holiday art at /automated-offers/{slug}.png
- *   3) emoji + brand-gradient fallback
- */
-function imageFor(row: Row): string | null {
-  if (row.custom_image_url) return row.custom_image_url;
-  if (row.default_image_url) return row.default_image_url;
-  // Convention: drop a PNG in /public/automated-offers/ named after the slug.
-  // Replace underscores with hyphens because the filenames in Andrew's brief
-  // use the hyphenated form (new-years.png, st-patricks.png …).
-  return `/automated-offers/${row.slug.replace(/_/g, "-")}.png`;
+/** The offer's own photo, else the ready-made card for its occasion. */
+function imageFor(row: Row): string {
+  return row.custom_image_url || row.default_image_url || offerArtPath(row.slug);
 }
+
+/** Saving an offer without a photo stores its ready-made card, so the guest app shows it too. */
+function imageToSave(row: Row): string | null {
+  return row.custom_image_url || (row.default_image_url ? null : offerArtUrl(row.slug));
+}
+
+const WHEN: Record<Row["trigger_type"], string> = {
+  signup: "When they join", birthday: "On their birthday", anniversary: "One year after they join",
+  inactivity: "After time away", date: "Every year, to all members",
+};
 
 /** Human-readable content cell — CP-42: now mentions Reward gift OR points. */
 function discountLabel(row: Row): string {
   if (row.discount_type === "reward") {
-    return row.gift_reward_name ? `🎁 ${row.gift_reward_name}` : "🎁 Gift";
+    return row.gift_reward_name ? row.gift_reward_name : "A reward";
   }
   if (row.discount_type === "points_bonus" && row.discount_value) {
-    return `+${row.discount_value} pts`;
+    return `+${row.discount_value} points`;
   }
   // Legacy values still load — render them in case a business hasn't migrated yet.
   const v = row.discount_value ?? 0;
   switch (row.discount_type) {
     case "percent":      return `${v}% off`;
     case "flat_cents":   return `$${(v / 100).toFixed(0)} off`;
-    default:             return "No Gift";
+    default:             return "No gift";
   }
 }
 
@@ -142,8 +137,11 @@ function triggerSubtitle(row: Row): string {
 export function AutomatedOffersManager({ business }: { business: Business }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [editing, setEditing] = useState<Row | null>(null);
-  /** Which row's 3-dot menu is open (template_id or null). */
-  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  /** The offer on the preview phone (template_id). */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [perf, setPerf] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [savingErr, setSavingErr] = useState<string | null>(null);
   // CP-42: business's rewards — populates the Gift picker dropdown.
   const [rewards, setRewards] = useState<RewardOption[]>([]);
@@ -153,6 +151,7 @@ export function AutomatedOffersManager({ business }: { business: Business }) {
     const { data, error } = await supabase.rpc("list_automated_offers_for_business", {
       p_business_id: business.id,
     });
+    setLoaded(true);
     if (error) {
       setSavingErr(error.message);
       return;
@@ -171,6 +170,14 @@ export function AutomatedOffersManager({ business }: { business: Business }) {
   useEffect(() => { load(); }, [business.id]);
 
   async function toggle(row: Row, next: boolean) {
+    // A holiday offer notifies every member, possibly today if its date is close: ask first.
+    if (next && row.trigger_type === "date" && !confirm(`Turn on ${row.custom_title || row.name}? Every member gets a notification around its date. If that's now, it goes out with the next daily run.`)) return;
+    setSavingErr(null);
+    setBusy(row.template_id);
+    try { await saveToggle(row, next); } finally { setBusy(null); }
+  }
+
+  async function saveToggle(row: Row, next: boolean) {
     const supabase = createClient();
     const { error } = await supabase.rpc("upsert_business_automated_offer", {
       p_id: row.config_id ?? null,
@@ -179,7 +186,7 @@ export function AutomatedOffersManager({ business }: { business: Business }) {
       p_is_active: next,
       p_custom_title: row.custom_title,
       p_custom_description: row.custom_description,
-      p_custom_image_url: row.custom_image_url,
+      p_custom_image_url: imageToSave(row),
       p_discount_type: row.discount_type ?? "none",
       p_discount_value: row.discount_value,
       p_expires_after_days: 7,
@@ -202,7 +209,7 @@ export function AutomatedOffersManager({ business }: { business: Business }) {
       p_is_active: editing.is_active,
       p_custom_title: editing.custom_title,
       p_custom_description: editing.custom_description,
-      p_custom_image_url: editing.custom_image_url,
+      p_custom_image_url: imageToSave(editing),
       p_discount_type: editing.discount_type ?? "none",
       p_discount_value: editing.discount_value,
       p_expires_after_days: 7,
@@ -215,125 +222,74 @@ export function AutomatedOffersManager({ business }: { business: Business }) {
     await load();
   }
 
-  async function disable(row: Row) {
-    setMenuOpen(null);
-    await toggle(row, false);
-  }
-
   /* ───────────────────────── render ───────────────────────── */
 
+  const current = rows.find((r) => r.template_id === picked) ?? rows.find((r) => r.is_active) ?? rows[0] ?? null;
+  const brand = business.brand_colors.primary;
+  const card = "rounded-[16px] bg-white shadow-[0_10px_30px_-24px_rgba(23,27,38,.45)] ring-1 ring-black/[.04]";
+
   return (
-    <div className="rounded-2xl border bg-white p-6">
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h3 className="font-semibold flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-500" /> Automated offers
-          </h3>
-          <p className="text-sm text-muted-foreground mt-1 max-w-prose">
-            Set-and-forget seasonal promos. Tap a row to customize the artwork, discount,
-            and voice message — then leave it on. The right occasion auto-fires.
-          </p>
-        </div>
-      </div>
-
-      <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 mb-4 flex items-start gap-2 text-[11px] text-blue-900">
-        <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-        <div>
-          A daily scheduled task calls <code className="font-mono">trigger_automated_offers()</code>.
-          Active templates that match today's date publish a featured offer
-          (with your voice note attached) in the customer app.
-        </div>
-      </div>
-
-      {/* Column headers — match Andrew's mock */}
-      <div className="grid grid-cols-[1fr_180px_140px_24px] gap-3 px-3 pb-2 text-[11px] uppercase tracking-wider font-bold text-zinc-500">
-        <div>Occasion</div>
-        <div>Content</div>
-        <div />
-        <div />
-      </div>
-
-      <div className="space-y-2">
-        {rows.map((r) => {
-          const img = imageFor(r);
-          return (
-            <div
-              key={r.template_id}
-              className="grid grid-cols-[1fr_180px_140px_24px] gap-3 items-center bg-zinc-50/60 hover:bg-zinc-50 transition rounded-xl p-3 border border-transparent hover:border-zinc-200"
-            >
-              {/* Occasion: thumb + name */}
-              <button
-                type="button"
-                onClick={() => setEditing(r)}
-                className="flex items-center gap-3 text-left min-w-0"
-              >
-                <OccasionThumb row={r} imgUrl={img} brandPrimary={business.brand_colors.primary} />
-                <div className="font-semibold text-sm truncate">{r.name}</div>
-              </button>
-
-              {/* Content */}
-              <div className="text-sm text-zinc-700 truncate">{discountLabel(r)}</div>
-
-              {/* Status pill */}
-              <div>
-                {r.is_active ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-600 border border-rose-200">
-                    <X className="h-3 w-3" /> Inactive
-                  </span>
-                )}
-              </div>
-
-              {/* 3-dot menu */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setMenuOpen(menuOpen === r.template_id ? null : r.template_id); }}
-                  className="h-7 w-7 rounded-full hover:bg-zinc-200/70 flex items-center justify-center text-zinc-500"
-                  aria-label="More actions"
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </button>
-                {menuOpen === r.template_id && (
-                  <>
-                    {/* click-outside scrim */}
-                    <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(null)} />
-                    <div className="absolute right-0 top-8 z-40 w-44 rounded-xl bg-white border shadow-lg py-1 text-sm">
-                      <button
-                        onClick={() => { setMenuOpen(null); setEditing(r); }}
-                        className="w-full text-left px-3 py-2 hover:bg-zinc-50 flex items-center gap-2"
-                      >
-                        <Pencil className="h-3.5 w-3.5" /> Edit
-                      </button>
-                      <button
-                        onClick={() => disable(r)}
-                        className="w-full text-left px-3 py-2 hover:bg-zinc-50 flex items-center gap-2 text-rose-600"
-                        disabled={!r.is_active}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Turn off
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })}
-        {rows.length === 0 && (
-          <div className="rounded-xl border-2 border-dashed py-10 text-center text-muted-foreground">
-            <Sparkles className="h-8 w-8 mx-auto mb-2 text-zinc-300" />
-            <p className="text-sm">No templates loaded. Run the CP-18 + CP-29 migrations.</p>
+    <div className="flex flex-wrap items-start gap-4">
+      {/* The guest's phone, with the notification dropping in */}
+      <section className={cn("min-w-[300px] flex-[1_1_300px] overflow-hidden p-4 pb-0", card)} aria-label="Preview">
+        {current ? <>
+          <p className="text-center text-[13px] font-medium text-zinc-600">What guests get · {WHEN[current.trigger_type]}</p>
+          <div className="mt-4">
+            <OfferPhonePreview offer={current} image={imageFor(current)} gift={!current.discount_type || current.discount_type === "none" ? null : discountLabel(current)} business={business.name}
+              icon={business.app_icon_url || business.logo_url || null} brand={brand} />
           </div>
-        )}
-      </div>
+        </> : <div className="mb-4 h-72 animate-pulse rounded-[12px] bg-zinc-100" />}
+      </section>
 
-      {savingErr && (
-        <div className="mt-3 rounded-lg bg-rose-50 border border-rose-200 p-3 text-[11px] text-rose-700 flex items-start gap-2">
-          <AlertCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" /> {savingErr}
+      {/* Occasions */}
+      <section className={cn("min-w-0 flex-[2.4_1_460px] p-3", card)} aria-label="Automated offers">
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-1">
+          <h3 className="text-[15px] font-semibold text-zinc-900">Automated offers</h3>
+          {current && (
+            <button type="button" onClick={() => setPerf(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold hover:bg-zinc-100" style={{ color: `color-mix(in srgb, ${brand} 80%, black)` }}>
+              <BarChart3 className="h-4 w-4" strokeWidth={2.2} aria-hidden />Performance
+            </button>
+          )}
         </div>
+        {!loaded ? <div className="h-64 animate-pulse rounded-[12px] bg-zinc-100" /> : (
+          <ul className="space-y-1">
+            {rows.map((r) => {
+              const on = current?.template_id === r.template_id;
+              const name = r.custom_title || r.name;
+              return (
+                <li key={r.template_id} style={on ? { background: `color-mix(in srgb, ${brand} 7%, white)`, borderColor: `color-mix(in srgb, ${brand} 35%, white)` } : undefined}
+                  className={cn("flex items-center gap-2 rounded-[10px] border pr-2 transition-colors", on ? "" : "border-transparent bg-zinc-50 hover:bg-zinc-100")}>
+                  <button type="button" aria-pressed={on} onClick={() => setPicked(r.template_id)} className="grid min-w-0 flex-1 grid-cols-1 items-center gap-x-3 px-3 py-2 text-left sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="h-9 w-[50px] shrink-0 overflow-hidden rounded-[7px] bg-zinc-200">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={imageFor(r)} alt="" loading="lazy" className="h-full w-full object-cover object-[72%_50%]" />
+                      </span>
+                      <span className="line-clamp-2 text-[14px] font-medium leading-snug text-zinc-900 sm:line-clamp-1">{name}</span>
+                    </span>
+                    <span className="truncate pl-[60px] text-[13px] text-zinc-600 sm:pl-0">{discountLabel(r)}</span>
+                  </button>
+                  <button type="button" disabled={busy === r.template_id} aria-pressed={r.is_active} aria-label={`${name}: ${r.is_active ? "active, turn off" : "off, turn on"}`} onClick={() => toggle(r, !r.is_active)}
+                    className={cn("inline-flex h-7 w-[78px] shrink-0 items-center justify-center gap-1 rounded-full text-[12px] font-semibold ring-1 disabled:opacity-50", r.is_active ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-white text-zinc-600 ring-zinc-200 hover:ring-zinc-400")}>
+                    {r.is_active ? <><Check className="h-3.5 w-3.5" aria-hidden />Active</> : "Off"}
+                  </button>
+                  <button type="button" aria-label={`Edit ${name}`} onClick={() => { setPicked(r.template_id); setEditing(r); }} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-zinc-600 hover:bg-white">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+                </li>
+              );
+            })}
+            {rows.length === 0 && !savingErr && <li className="px-5 py-8 text-center text-[14px] text-zinc-600">No occasions to show yet.</li>}
+          </ul>
+        )}
+        {savingErr && !editing && (
+          <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-[13px] text-rose-700"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{savingErr}</p>
+        )}
+      </section>
+
+      {perf && current && (
+        <OfferPerformance businessId={business.id} brand={brand} configId={current.config_id} title={current.custom_title || current.name}
+          broadcast={current.trigger_type === "date"} lastSentAt={current.last_triggered_at} onClose={() => setPerf(false)} />
       )}
 
       {editing && (
@@ -341,7 +297,8 @@ export function AutomatedOffersManager({ business }: { business: Business }) {
           row={editing}
           business={business}
           rewards={rewards}
-          onClose={() => setEditing(null)}
+          error={savingErr}
+          onClose={() => { setSavingErr(null); setEditing(null); }}
           onChange={(patch) => setEditing({ ...editing, ...patch })}
           onSave={save}
         />
@@ -350,53 +307,20 @@ export function AutomatedOffersManager({ business }: { business: Business }) {
   );
 }
 
-/* ───────────────────────── thumb ───────────────────────── */
-
-function OccasionThumb({ row, imgUrl, brandPrimary }: { row: Row; imgUrl: string | null; brandPrimary: string }) {
-  const [errored, setErrored] = useState(false);
-  // Brand-gradient + emoji fallback when no real image resolves. We trip
-  // this either when there's no URL or when the <img> fails to load
-  // (e.g. the agency hasn't dropped /public/automated-offers/{slug}.png yet).
-  if (!imgUrl || errored) {
-    return (
-      <div
-        className="h-12 w-16 rounded-lg flex items-center justify-center text-2xl shrink-0 overflow-hidden"
-        style={{
-          background: `linear-gradient(135deg, ${brandPrimary}22 0%, ${brandPrimary}0a 100%)`,
-          border: `1px solid ${brandPrimary}22`,
-        }}
-      >
-        <span>{row.emoji ?? "✨"}</span>
-      </div>
-    );
-  }
-  return (
-    <div className="h-12 w-16 rounded-lg overflow-hidden bg-zinc-100 shrink-0 border">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={imgUrl}
-        alt={row.name}
-        className="h-full w-full object-cover"
-        onError={() => setErrored(true)}
-      />
-    </div>
-  );
-}
-
 /* ───────────────────────── edit panel ───────────────────────── */
 
 function EditPanel({
-  row, business, rewards, onClose, onChange, onSave,
+  row, business, rewards, error, onClose, onChange, onSave,
 }: {
   row: Row;
   business: Business;
   rewards: RewardOption[];
+  error: string | null;
   onClose: () => void;
   onChange: (patch: Partial<Row>) => void;
   onSave: () => void;
 }) {
   const businessId = business.id;
-  const brandPrimary = business.brand_colors.primary;
   // CP-42: gift mode replaces the old discount tab. Default to whatever
   // was saved (reward, points_bonus, or fallback to reward if unset).
   const initialMode: GiftMode = useMemo(() => {
@@ -404,8 +328,6 @@ function EditPanel({
     return "reward";
   }, [row.discount_type]);
   const [giftMode, setGiftMode] = useState<GiftMode>(initialMode);
-
-  const img = imageFor(row);
 
   return (
     <div className="fixed inset-0 z-50 flex">
@@ -535,14 +457,14 @@ function EditPanel({
               <ImageUploader
                 bucket="reward-images"
                 pathPrefix={`automated-offers/${businessId}`}
-                value={row.custom_image_url ?? null}
+                value={row.custom_image_url || imageFor(row)}
                 onChange={(url) => onChange({ custom_image_url: url })}
                 aspectClass="aspect-[4/3]"
                 library={{ category: "offer", industry: business.industry }}
               />
             </div>
             <p className="text-[10px] text-zinc-500 mt-1">
-              Falls back to the holiday default art if you leave this blank.
+              Ready-made for this occasion. Upload your own to swap it.
             </p>
           </div>
 
@@ -696,43 +618,18 @@ function EditPanel({
         </div>
 
         {/* sticky footer */}
-        <div className="fixed bottom-0 right-0 w-full sm:w-[480px] border-t bg-white px-5 py-4 flex items-center justify-between gap-3">
+        <div className="fixed bottom-0 right-0 w-full sm:w-[480px] border-t bg-white px-5 py-4">
+          {error && <p role="alert" className="mb-3 rounded-xl bg-rose-50 px-3 py-2 text-[13px] text-rose-700">{error}</p>}
+          <div className="flex items-center justify-between gap-3">
           <button onClick={onClose} className="text-sm font-semibold text-zinc-600 hover:text-zinc-900 px-3 py-2">
             Cancel
           </button>
           <Button onClick={onSave} className="rounded-full px-6 bg-zinc-900 hover:bg-zinc-800 text-white">
             <Save className="h-4 w-4 mr-1.5" /> Update offer
           </Button>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function OccasionThumbBig({ row, imgUrl, brandPrimary }: { row: Row; imgUrl: string | null; brandPrimary: string }) {
-  const [errored, setErrored] = useState(false);
-  if (!imgUrl || errored) {
-    return (
-      <div
-        className="h-16 w-20 rounded-2xl flex items-center justify-center text-3xl shrink-0 overflow-hidden border"
-        style={{
-          background: `linear-gradient(135deg, ${brandPrimary}22 0%, ${brandPrimary}0a 100%)`,
-          borderColor: `${brandPrimary}33`,
-        }}
-      >
-        <span>{row.emoji ?? "✨"}</span>
-      </div>
-    );
-  }
-  return (
-    <div className="h-16 w-20 rounded-2xl overflow-hidden bg-zinc-100 shrink-0 border">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={imgUrl}
-        alt={row.name}
-        className="h-full w-full object-cover"
-        onError={() => setErrored(true)}
-      />
     </div>
   );
 }

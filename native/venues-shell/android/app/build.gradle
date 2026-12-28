@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
 
+// Release signing: the upload key and its passwords live OUTSIDE the repo, in
+// ~/atlas-keys/rewards-upload.properties (docs/REWARDS_APP_1_1.md). Without the file,
+// release builds come out unsigned.
+def signingPropsFile = file("${System.getProperty('user.home')}/atlas-keys/rewards-upload.properties")
+def signingProps = new Properties()
+if (signingPropsFile.exists()) { signingPropsFile.withInputStream { signingProps.load(it) } }
+
 android {
     namespace = "com.atlasengine.rewards"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +14,8 @@ android {
         applicationId "com.atlasengine.rewards"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.0"
+        versionCode 3
+        versionName "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +23,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (signingPropsFile.exists()) {
+                storeFile file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signingPropsFile.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
