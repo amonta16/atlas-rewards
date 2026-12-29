@@ -18,39 +18,23 @@ two apps stay separate. Phones still on 1.0 don't show them either.
   log in to the one they have; the empty new one is removed.
 - Not built: connecting Google/Apple to an account that uses a different email.
 
-## Order
-1. Merge the website change. Nothing changes for guests yet: the buttons are off until step 5.
-2. Google. 3. Apple. 4. Supabase. 5. Vercel. 6. Build and submit both apps.
+## Setup, done 2026-12-28
+Kept here in case it has to be redone. All ids below are public.
 
-## 2. Google Cloud, project `atlas-rewards-a090c`
-Not the MedSpa App project: guests see this project's name.
-1. OAuth consent screen: External, app name **AE Rewards**, privacy
-   `https://www.atlas-engine.app/legal/privacy`, scopes `email profile openid`. **Publish app**.
-2. Credentials → OAuth client ID, one of each:
-   - **Web application**, "AE Rewards web" (no origins or redirects needed).
-   - **iOS**, bundle `com.atlasengine.rewards`.
-   - **Android**, package `com.atlasengine.rewards`, SHA-1 of the **App signing key**
-     (Play Console → AE Rewards → App integrity → App signing).
-   - Optional second Android client with the upload key's SHA-1, for builds not installed from Play.
+- **Google Cloud `atlas-rewards-a090c`** (not the MedSpa App project): app name AE Rewards, External.
+  Web `781538917646-m90mbfb5sosb93mbq6653ivfhot1favp`, iOS `781538917646-1hng5ult8674fkkg5kovtmupmj5cth9o`
+  (`.apps.googleusercontent.com`). Android clients for `com.atlasengine.rewards`: one per SHA-1 in
+  Play Console -> App signing (current, post-quantum, previous) plus the upload key. If Play's signing
+  key is ever upgraded again, add its new SHA-1 or Google sign-in stops on new installs.
+- **Apple Developer** `com.atlasengine.rewards`: Sign in with Apple on.
+- **Supabase -> Authentication -> Providers**: the web and iOS ids are at the end of Google's Client IDs,
+  the bundle id at the end of Apple's. Keep the order: the first one runs the MedSpa website sign-in.
+  Leave "Skip nonce checks" off.
+- **Vercel `atlas-rewards`, Production**: `NEXT_PUBLIC_REWARDS_GOOGLE_WEB_CLIENT_ID`,
+  `NEXT_PUBLIC_REWARDS_GOOGLE_IOS_CLIENT_ID`, `NEXT_PUBLIC_REWARDS_APPLE_SIGNIN=on`. To switch a button
+  off, remove its variable and redeploy; no app update needed.
 
-## 3. Apple Developer
-Identifiers → `com.atlasengine.rewards` → tick **Sign in with Apple** → Save.
-No Services ID or .p8 needed (app only).
-
-## 4. Supabase → Authentication → Providers
-**Add to the end** of each Client IDs list. Don't remove or reorder what is there: the first one runs
-the MedSpa website sign-in.
-- Google: add `,WEB_CLIENT_ID,IOS_CLIENT_ID`. Leave "Skip nonce checks" off.
-- Apple: add `,com.atlasengine.rewards`
-
-## 5. Vercel, project `atlas-rewards`, Production
-- `NEXT_PUBLIC_REWARDS_GOOGLE_WEB_CLIENT_ID` = web client id
-- `NEXT_PUBLIC_REWARDS_GOOGLE_IOS_CLIENT_ID` = iOS client id
-- `NEXT_PUBLIC_REWARDS_APPLE_SIGNIN` = `on`
-
-Redeploy. To switch a button off later, remove its variable and redeploy; no app update needed.
-
-## 6a. Android (this PC)
+## Android build (this PC)
 Create `C:\Users\andre\atlas-keys\rewards-upload.properties` yourself (it stays off the repo):
 
     storeFile=C:/Users/andre/atlas-keys/<the AE Rewards upload key>
@@ -63,11 +47,9 @@ Then in `native/venues-shell`: `npm ci`, `npx cap sync android`, and in `android
 Without the properties file it is unsigned and Play refuses it. If Play says versionCode 3 is used,
 raise it in `android/app/build.gradle`.
 
-## 6b. iPhone (the Mac)
+## iPhone build (the Mac)
 1. In `native/venues-shell`: `npm ci`, `npx cap sync ios`, then `pod install` in `ios/App`.
-2. `App.xcodeproj` build setting **GOOGLE_REVERSED_CLIENT_ID** (Debug and Release): replace
-   `com.googleusercontent.apps.SET-ME` with the iOS client id reversed. Google sign-in can't return
-   to the app without it.
+2. The Google id is already set (build setting `GOOGLE_REVERSED_CLIENT_ID`).
 3. Signing & Capabilities must show Push Notifications and Sign in with Apple.
 4. Archive, TestFlight, then submit. Review note: "Sign in with Apple is offered next to Google
    (guideline 4.8). Email sign-in is also available."

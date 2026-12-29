@@ -359,7 +359,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = HH5X7VTK5A;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
-				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.SET-ME";
+				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.781538917646-1hng5ult8674fkkg5kovtmupmj5cth9o";
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -382,7 +382,7 @@
 				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = HH5X7VTK5A;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
-				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.SET-ME";
+				GOOGLE_REVERSED_CLIENT_ID = "com.googleusercontent.apps.781538917646-1hng5ult8674fkkg5kovtmupmj5cth9o";
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
