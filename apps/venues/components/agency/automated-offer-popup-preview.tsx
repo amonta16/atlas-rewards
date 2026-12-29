@@ -13,6 +13,7 @@
 
 import { useEffect, useState } from "react";
 import { OfferRevealPopup, type RevealOffer } from "@/components/customer/offer-reveal-popup";
+import { offerArtPath } from "@/lib/offer-art";
 import type { Business } from "@/lib/types/database";
 
 type DraftOffer = {
@@ -42,7 +43,7 @@ export function AutomatedOfferPopupPreview({
   const imageUrl =
     draft.custom_image_url ??
     draft.default_image_url ??
-    `/automated-offers/${draft.slug.replace(/_/g, "-")}.png`;
+    offerArtPath(draft.slug);
 
   // Smart default headlines per occasion — the agency rarely customizes
   // these and "🎁 Birthday Special" feels colder than "NAME, happy birthday!"

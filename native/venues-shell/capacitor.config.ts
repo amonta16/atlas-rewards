@@ -28,6 +28,14 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    // CP-333: "Continue with Google / Apple" (apps/venues/lib/social-login.ts). Facebook off keeps its
+    // SDK and the advertising-ID permission out of the app.
+    SocialLogin: {
+      providers: { google: true, apple: true, facebook: false, twitter: false },
+      logLevel: 1,
+    },
+  },
 };
 
 export default config;

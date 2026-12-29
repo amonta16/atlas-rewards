@@ -1081,7 +1081,7 @@ function ManagerDashboardInner({ business: initialBusiness, recent: initialRecen
         </Pane>)}
 
         {seen.has("offers") && (<Pane on={tab === "offers"}>
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
+          <div className={cn("grid grid-cols-1 gap-6", offersSubTab === "one-time" && "lg:grid-cols-[1fr_360px]")}>
             <div className="space-y-4 min-w-0">
               {/* Sub-tabs: One-Time / Automated */}
               <div className="flex rounded-xl bg-zinc-100 p-1 gap-1">
@@ -1117,7 +1117,8 @@ function ManagerDashboardInner({ business: initialBusiness, recent: initialRecen
                 Hidden on small screens (front-desk tablets); visible on
                 lg+ so the manager can see customer banner + featured
                 offer change in real time as they edit. */}
-            <ManagerOffersPreview business={business} />
+            {/* Automated has its own phone, showing the notification (CP-333). */}
+            {offersSubTab === "one-time" && <ManagerOffersPreview business={business} />}
           </div>
         </Pane>)}
 

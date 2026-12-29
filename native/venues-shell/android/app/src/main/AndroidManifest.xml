@@ -18,6 +18,12 @@
             android:launchMode="singleTask"
             android:exported="true">
 
+            <!-- CP-333: Android 16 ignores the portrait lock on tablets and foldables unless the
+                 app asks to keep it. Phones follow screenOrientation above. -->
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

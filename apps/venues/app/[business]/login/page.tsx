@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { safeRedirect } from "@/lib/utils";
 import { SwitchBusinessLink } from "@/components/customer/switch-business-link";
+import { SocialButtons } from "@/components/auth/social-buttons";
 
 /**
  * Customer login — CP-37.1 revision.
@@ -117,6 +118,8 @@ export default function CustomerLogin() {
   // CP-37.1 — magic-link flow state.
   const [linkSending, setLinkSending] = useState(false);
   const [linkSent, setLinkSent] = useState<string | null>(null);
+  // CP-333: sent here from the details step because their phone already has an account.
+  const [existing, setExisting] = useState(false);
 
   // Pre-fill email + read ?confirm=1 from the URL.
   useEffect(() => {
@@ -125,6 +128,7 @@ export default function CustomerLogin() {
     const prefill = sp.get("email");
     if (prefill) setEmail(prefill);
     if (sp.get("confirm") === "1") setShowConfirmBanner(true);
+    if (sp.get("existing") === "1") setExisting(true);
     // Front-desk heading when arriving from the /manage guard or ?staff=1.
     const next = sp.get("next") ?? "";
     if (sp.get("staff") === "1" || /\/manage(\/|$)/.test(next)) setStaffContext(true);
@@ -205,6 +209,13 @@ export default function CustomerLogin() {
     router.refresh();
   }
 
+  // CP-333: a Google/Apple account that still owes its details is sent to them by the app layout.
+  async function afterSocial(user: { id: string }) {
+    const appBase = window.location.pathname.replace(/\/login\/?$/, "");
+    router.push(await destinationAfterAuth(createClient(), user.id, appBase));
+    router.refresh();
+  }
+
   // CP-37.1 — magic-link fallback. Works whether or not the user has
   // a password set, AND auto-confirms the email if Supabase Auth has
   // confirmation enabled — so this is a one-button rescue for every
@@ -281,6 +292,16 @@ export default function CustomerLogin() {
               </p>
             </div>
           </div>
+        )}
+
+        {existing && (
+          <p className="mt-5 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+            Log in with the email you signed up with. Your points are waiting there.
+          </p>
+        )}
+
+        {!staffContext && !existing && (
+          <div className="mt-6 -mb-3 empty:hidden"><SocialButtons onSignedIn={afterSocial} onError={setErr} disabled={loading} /></div>
         )}
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
