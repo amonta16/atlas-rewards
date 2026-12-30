@@ -197,10 +197,6 @@ export function BrandEditor({ initial }: { initial: Business }) {
   const [previewOffer, setPreviewOffer]     = useState<PreviewOffer | null>(null);
   const [previewNews, setPreviewNews]       = useState<PreviewNewsPost[]>([]);
   const [previewBookingTags, setPreviewBookingTags] = useState<PreviewBookingTag[]>([]);
-  // CP-21: Mirror the One-Time / Automated split that already lives in the
-  // manager dashboard so the agency side has the same Dermis-style segmented
-  // control instead of stacking both managers vertically.
-  const [offersSubTab, setOffersSubTab] = useState<"one-time" | "automated">("one-time");
   // CP-22: bumps on offer save/delete/feature so the preview-data effect
   // refetches and the live preview reflects what the agency just did,
   // without having to hit Save business or refresh the page.
@@ -1652,39 +1648,12 @@ export function BrandEditor({ initial }: { initial: Business }) {
           {activeTab === "insights"   && <BusinessInsights business={b} />}
           {activeTab === "offers"     && (
             <div className="space-y-4">
-              {/* Dermis-style segmented control — matches manager-dashboard.tsx exactly */}
-              <div className="flex rounded-xl bg-zinc-100 p-1 gap-1">
-                <button
-                  onClick={() => setOffersSubTab("one-time")}
-                  className={cn(
-                    "flex-1 rounded-lg py-2 text-xs font-semibold transition-colors",
-                    offersSubTab === "one-time"
-                      ? "bg-white text-zinc-900 shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  One-Time offers
-                </button>
-                <button
-                  onClick={() => setOffersSubTab("automated")}
-                  className={cn(
-                    "flex-1 rounded-lg py-2 text-xs font-semibold transition-colors",
-                    offersSubTab === "automated"
-                      ? "bg-white text-zinc-900 shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  ✨ Automated Offers
-                </button>
-              </div>
-
-              {offersSubTab === "one-time"  && (
-                <OffersManager
-                  business={b}
-                  onChange={() => setPreviewRefreshTick(t => t + 1)}
-                />
-              )}
-              {offersSubTab === "automated" && <AutomatedOffersManager business={b} />}
+              {/* Same order as the desk: automated first, then custom offers. */}
+              <AutomatedOffersManager business={b} />
+              <OffersManager
+                business={b}
+                onChange={() => setPreviewRefreshTick(t => t + 1)}
+              />
             </div>
           )}
           {activeTab === "membership" && (

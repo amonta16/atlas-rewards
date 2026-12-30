@@ -27,7 +27,6 @@ import { RedemptionFulfillPanel, type RedemptionLookup } from "@/components/mana
 import { GiftFulfillPanel, type GiftLookup } from "@/components/manager/gift-fulfill-panel";
 import { ReviewQueue } from "@/components/manager/review-queue";
 import { PendingMembershipsQueue } from "@/components/manager/pending-memberships-queue";
-import { ManagerOffersPreview } from "@/components/manager/manager-offers-preview";
 import { ScannerListener } from "@/components/manager/scanner-listener";
 import { CustomerSearch } from "@/components/manager/customer-search";
 import { DailyRecapCard } from "@/components/manager/daily-recap-card";
@@ -223,7 +222,6 @@ function ManagerDashboardInner({ business: initialBusiness, recent: initialRecen
   const [redemption, setRedemption] = useState<RedemptionLookup | null>(null);
   const [gift, setGift] = useState<GiftLookup | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [offersSubTab, setOffersSubTab] = useState<"one-time" | "automated">("one-time");
   const [savingBiz, startBizSave] = useTransition();
   const [bizSavedAt, setBizSavedAt] = useState<Date | null>(null);
 
@@ -756,7 +754,7 @@ function ManagerDashboardInner({ business: initialBusiness, recent: initialRecen
             business={business}
             whoami={whoami}
             openMarketing={() => setTab("campaigns")}
-            openOffers={() => { setOffersSubTab("automated"); setTab("offers"); }}
+            openOffers={() => { setTab("offers"); }}
             openPatients={() => setTab("patients")}
             openShop={() => setTab("shop")}
             openReports={openReports}
@@ -1081,44 +1079,10 @@ function ManagerDashboardInner({ business: initialBusiness, recent: initialRecen
         </Pane>)}
 
         {seen.has("offers") && (<Pane on={tab === "offers"}>
-          <div className={cn("grid grid-cols-1 gap-6", offersSubTab === "one-time" && "lg:grid-cols-[1fr_360px]")}>
-            <div className="space-y-4 min-w-0">
-              {/* Sub-tabs: One-Time / Automated */}
-              <div className="flex rounded-xl bg-zinc-100 p-1 gap-1">
-                <button
-                  onClick={() => setOffersSubTab("one-time")}
-                  className={cn(
-                    "flex-1 rounded-lg py-2 text-xs font-semibold transition-colors",
-                    offersSubTab === "one-time"
-                      ? "bg-white text-zinc-900 shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  One-Time offers
-                </button>
-                <button
-                  onClick={() => setOffersSubTab("automated")}
-                  className={cn(
-                    "flex-1 rounded-lg py-2 text-xs font-semibold transition-colors",
-                    offersSubTab === "automated"
-                      ? "bg-white text-zinc-900 shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  ✨ Automated
-                </button>
-              </div>
-
-              {offersSubTab === "one-time"  && <OffersManager           business={business} />}
-              {offersSubTab === "automated" && <AutomatedOffersManager  business={business} />}
-            </div>
-
-            {/* CP-35: live phone-frame preview, scoped to offers only.
-                Hidden on small screens (front-desk tablets); visible on
-                lg+ so the manager can see customer banner + featured
-                offer change in real time as they edit. */}
-            {/* Automated has its own phone, showing the notification (CP-333). */}
-            {offersSubTab === "one-time" && <ManagerOffersPreview business={business} />}
+          {/* One page, no sub-tabs: automated first, then the custom offers staff add. */}
+          <div className="min-w-0 space-y-4">
+            <AutomatedOffersManager business={business} />
+            <OffersManager business={business} />
           </div>
         </Pane>)}
 
@@ -1133,7 +1097,7 @@ function ManagerDashboardInner({ business: initialBusiness, recent: initialRecen
         </Pane>)}
         {seen.has("news") && <Pane on={tab === "news"}><NewsManager business={business} /></Pane>}
         {seen.has("campaigns") && <Pane on={tab === "campaigns"}>{isMedspa
-          ? <MedspaMarketing business={business} openOffers={() => { setOffersSubTab("automated"); setTab("offers"); }} openInsights={() => setTab("insights")} />
+          ? <MedspaMarketing business={business} openOffers={() => { setTab("offers"); }} openInsights={() => setTab("insights")} />
           : business.layout_preset === "entertainment"
             ? <VenueCampaigns business={business} />
             : <CampaignsStudio business={business} />}</Pane>}
