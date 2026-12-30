@@ -137,12 +137,12 @@ export function OffersManager({
   }
 
   return (
-    <div className="rounded-2xl border bg-white p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="font-semibold flex items-center gap-2"><Tag className="h-4 w-4" /> Offers</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            The <strong>featured</strong> offer shows in the customer app's sticky banner at the top and in the big Featured Offer card on the Home tab.
+    <section className="rounded-[16px] bg-white p-6 shadow-[0_10px_30px_-24px_rgba(23,27,38,.45)] ring-1 ring-black/[.04]" aria-label="Custom offers">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="min-w-0 flex-[1_1_260px]">
+          <h3 className="text-[15px] font-semibold text-zinc-900">Custom offers</h3>
+          <p className="text-[13px] text-zinc-600 mt-1">
+            Your own promos and raffles. The <strong>featured</strong> one shows at the top of the guest app and on its Home tab.
           </p>
         </div>
         <Button onClick={() => setPickingType(true)}>
@@ -169,15 +169,12 @@ export function OffersManager({
       )}
 
       {offers.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed py-10 text-center text-muted-foreground">
-          <Tag className="h-8 w-8 mx-auto mb-2 text-zinc-300" />
-          <p className="text-sm">No offers yet. The customer's sticky banner stays empty until you add one.</p>
-        </div>
+        <p className="rounded-[12px] bg-zinc-50 px-5 py-6 text-center text-[14px] text-zinc-600">No custom offers right now.</p>
       ) : (
         <div className="space-y-2">
           {offers.map(o => (
             <div key={o.id} className="rounded-xl border bg-zinc-50 p-3">
-              <div className="flex items-start gap-3">
+              <div className="flex flex-wrap items-start gap-3">
                 <div className="h-14 w-14 rounded-lg overflow-hidden shrink-0 bg-white border">
                   {o.image_url ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
@@ -188,9 +185,9 @@ export function OffersManager({
                     </div>
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <div className="font-semibold text-sm truncate">{o.title}</div>
+                <div className="min-w-0 flex-[1_1_150px]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div className="min-w-0 truncate text-sm font-semibold">{o.title}</div>
                     {o.is_featured && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 flex items-center gap-1">
                         <Star className="h-2.5 w-2.5 fill-current" /> Featured
@@ -212,7 +209,7 @@ export function OffersManager({
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="ml-auto flex shrink-0 items-center gap-1">
                   <Button size="sm" variant="outline" onClick={() => toggleFeatured(o)} title={o.is_featured ? "Unfeature" : "Feature"}>
                     {o.is_featured ? <StarOff className="h-3 w-3" /> : <Star className="h-3 w-3" />}
                   </Button>
@@ -367,6 +364,6 @@ export function OffersManager({
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
