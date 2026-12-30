@@ -39,7 +39,7 @@ export function RedeemButton({ slug, rewardId, reward, cost, points, ready, labe
         {label}
       </button>
       {open && (
-        <Portal><div className="fixed inset-0 z-[60] grid animate-fade place-items-center bg-black/45 px-6" onClick={close}>
+        <Portal><div data-redeem-dialog className="fixed inset-0 z-[60] grid animate-fade place-items-center bg-black/45 px-6" onClick={close}>
           <div role="dialog" aria-modal className="relative w-full max-w-[340px] animate-rise rounded-[24px] bg-white p-6 text-center" onClick={(e) => e.stopPropagation()}>
             <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-page"><IcClose className="h-4 w-4" /></button>
             {stage !== "done" ? (

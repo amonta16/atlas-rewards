@@ -13,12 +13,14 @@ import { optimizedUrl } from "@atlas/core/img";
 import type { ClinicReward } from "@/lib/clinic";
 import { EarnedOverlay } from "./earned-overlay";
 import { useGate } from "./gate";
-import { IcBag, IcCheck, IcClose, IcGoogle, IcLock, IcNext, IcPeople, IcQr } from "./icons";
+import { IcBack, IcBag, IcCheck, IcGoogle, IcLock, IcNext, IcPeople, IcQr } from "./icons";
 import { Portal } from "./portal";
 import { RedeemButton } from "./redeem-button";
+import type { RewardState } from "@/lib/reward-state";
+import { priceLabel } from "@/lib/plans";
 import { cardFor, glide, heroFor } from "./glide";
 
-export function RewardsBoard({ slug, rewards, points, signedIn }: { slug: string; rewards: ClinicReward[]; points: number; signedIn: boolean }) {
+export function RewardsBoard({ slug, rewards, states, points, signedIn }: { slug: string; rewards: ClinicReward[]; states: Record<string, RewardState>; points: number; signedIn: boolean }) {
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<ClinicReward | null>(null);
   // Glide: the tile grows into its sheet, and the sheet folds back into the tile.
@@ -42,15 +44,15 @@ export function RewardsBoard({ slug, rewards, points, signedIn }: { slug: string
         </button>
       </div>
       <div className={all ? "mt-3 grid grid-cols-2 gap-2.5 px-4" : "no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-4 pb-1"}>
-        {rewards.map((r) => <Tile key={r.id} r={r} points={points} signedIn={signedIn} wide={!all} onOpen={(tile) => show(r, tile)} />)}
+        {rewards.map((r) => <Tile key={r.id} r={r} s={states[r.id]} wide={!all} onOpen={(tile) => show(r, tile)} />)}
       </div>
-      {open && <RewardSheet slug={slug} r={open} points={points} signedIn={signedIn} glided={glided} onClose={hide} />}
+      {open && <RewardPage slug={slug} r={open} s={states[open.id]} points={points} signedIn={signedIn} glided={glided} onClose={hide} />}
     </section>
   );
 }
 
-function Tile({ r, points, signedIn, wide, onOpen }: { r: ClinicReward; points: number; signedIn: boolean; wide: boolean; onOpen: (tile: Element) => void }) {
-  const unlocked = signedIn && points >= r.point_cost;
+function Tile({ r, s, wide, onOpen }: { r: ClinicReward; s: RewardState; wide: boolean; onOpen: (tile: Element) => void }) {
+  const unlocked = s.open;
   return (
     <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-5px)] shrink-0" : ""} scroll-mt-24 overflow-hidden rounded-[14px] text-center transition active:scale-[0.99] ${unlocked ? "bg-white shadow-card ring-1 ring-line" : "bg-[var(--p-soft)]"}`}>
       <div data-glide="media" className="relative aspect-[5/4] overflow-hidden bg-[var(--p-tint)]">
@@ -58,6 +60,7 @@ function Tile({ r, points, signedIn, wide, onOpen }: { r: ClinicReward; points: 
           // eslint-disable-next-line @next/next/no-img-element
           <img src={optimizedUrl(r.image_url, 340)} alt="" className={`h-full w-full object-cover ${unlocked ? "" : "opacity-80 saturate-[.55]"}`} loading="lazy" />
         )}
+        {s.label && !s.expired && <ExpiryLabel text={s.label} className="left-2 top-2 px-2 py-[3px] text-[10px]" />}
       </div>
       <div className="flex min-h-[76px] flex-col items-center px-2.5 pb-2 pt-2.5">
         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-tint)] px-2.5 py-[3px] text-[10.5px] font-bold uppercase tracking-[0.06em] text-[color:var(--p-ink)]">
@@ -65,34 +68,60 @@ function Tile({ r, points, signedIn, wide, onOpen }: { r: ClinicReward; points: 
         </span>
         <p data-glide="title" className="mt-2 line-clamp-2 w-fit text-[13.5px] font-medium leading-snug">{r.name}</p>
       </div>
-      <p className={`border-t py-2 text-[12.5px] font-medium ${unlocked ? "border-line font-semibold text-ink" : "border-[var(--p-tint)] text-sub"}`}>{unlocked ? "Redeem" : "Locked"}</p>
+      <p className={`border-t py-2 text-[12.5px] font-medium ${unlocked ? "border-line font-semibold text-ink" : "border-[var(--p-tint)] text-sub"}`}>{unlocked ? "Redeem" : s.expired ? "Expired" : "Locked"}</p>
     </button>
   );
 }
 
-function RewardSheet({ slug, r, points, signedIn, glided, onClose }: { slug: string; r: ClinicReward; points: number; signedIn: boolean; glided: boolean; onClose: () => void }) {
+/** CP-336: on the photo, worded on the clinic's clock. */
+function ExpiryLabel({ text, className }: { text: string; className: string }) {
+  return <span className={`absolute rounded-full bg-black/60 font-semibold uppercase tracking-[0.04em] text-white ${className}`}>{text}</span>;
+}
+
+/** One reward as a page over the tab: Back, one white card, the two choices. */
+function RewardPage({ slug, r, s, points, signedIn, glided, onClose }: { slug: string; r: ClinicReward; s: RewardState; points: number; signedIn: boolean; glided: boolean; onClose: () => void }) {
   const short = Math.max(0, r.point_cost - points);
-  const ready = !signedIn || short === 0;
+  const ready = !signedIn || s.open;
+  const days = r.expires_after_days;
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[data-redeem-dialog]")) onClose(); };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
   return (
     <Portal>
       {/* When it grew out of its tile, the glide moves it; the CSS slide-up is the fallback. */}
-      <div data-glide-hero={`r:${r.id}`} data-glide="scrim" className={`fixed inset-0 z-[55] bg-black/45 ${glided ? "" : "animate-fade"}`} onClick={onClose}>
-        <div role="dialog" aria-modal data-glide="sheet" onClick={(e) => e.stopPropagation()} className={`absolute inset-x-0 bottom-0 mx-auto max-w-md overflow-hidden rounded-t-[26px] bg-white ${glided ? "" : "animate-sheet"}`} style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}>
-          <div data-glide="media" className="relative aspect-[16/10] bg-page">
-            {r.image_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={optimizedUrl(r.image_url, 800)} alt="" className="h-full w-full object-cover" />
-            )}
-            <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/90"><IcClose className="h-4 w-4" /></button>
-            <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-white">{r.point_cost.toLocaleString("en-US")} points</span>
-          </div>
-          <div className="px-5 pt-5">
-            <h2 data-glide="title" className="w-fit text-[22px] font-semibold leading-tight tracking-[-0.015em]">{r.name}</h2>
-            {r.description && <p className="mt-2 text-[14.5px] leading-snug text-sub">{r.description}</p>}
-            {r.terms && <p className="mt-2 text-[12.5px] leading-snug text-faint">{r.terms}</p>}
-            <div className="mt-5">
-              <RedeemButton slug={slug} rewardId={r.id} reward={r.name} cost={r.point_cost} points={points} ready={ready}
-                label={ready ? "Redeem Reward now" : `${short.toLocaleString("en-US")} more points to unlock`} className="btn-ink" />
+      <div data-glide-hero={`r:${r.id}`} data-glide="scrim" className={`fixed inset-0 z-[55] bg-black/45 ${glided ? "" : "animate-fade"}`}>
+        <div role="dialog" aria-modal aria-label={r.name} data-glide="sheet" className={`absolute inset-0 mx-auto max-w-md overflow-y-auto bg-[#F4F5F6] ${glided ? "" : "animate-sheet"}`} style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))" }}>
+          <header className="sticky top-0 z-10 grid h-[54px] grid-cols-[1fr_auto_1fr] items-center bg-[#F4F5F6] px-4" style={{ paddingTop: "env(safe-area-inset-top, 0px)", boxSizing: "content-box" }}>
+            <button type="button" autoFocus onClick={onClose} className="flex h-11 items-center gap-0.5 justify-self-start pr-3 text-[13px] font-medium text-sub"><IcBack className="h-4 w-4" strokeWidth={2} />Back</button>
+            <p className="text-[17px] font-semibold tracking-[-0.01em]">Rewards</p>
+          </header>
+          <div className="mx-4 mt-1 overflow-hidden rounded-[18px] bg-white shadow-[0_18px_40px_-28px_rgba(23,27,38,.5)]">
+            <div data-glide="media" className="relative aspect-[16/10] bg-page">
+              {r.image_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={optimizedUrl(r.image_url, 800)} alt="" className={`h-full w-full object-cover ${s.expired ? "opacity-80 saturate-[.55]" : ""}`} />
+              )}
+              {s.label && <ExpiryLabel text={s.label} className="left-3 top-3 px-3 py-1.5 text-[11.5px]" />}
+            </div>
+            <div className="px-5 pb-5 pt-5">
+              <h2 data-glide="title" className="w-fit text-[22px] font-semibold leading-tight tracking-[-0.015em]">{r.name}</h2>
+              {r.description && <p className="mt-2 text-[14.5px] leading-snug text-sub">{r.description}</p>}
+              {s.price && (
+                <p className="mt-3 flex items-baseline gap-2">
+                  <span className="sr-only">Your price</span><span className="text-[21px] font-semibold tabular-nums">{priceLabel(s.price.now)}</span>
+                  <span className="sr-only">, down from</span><s className="text-[15px] tabular-nums text-sub">{priceLabel(s.price.was)}</s>
+                </p>
+              )}
+              <p className="mt-3 text-[13.5px] font-medium">{r.point_cost.toLocaleString("en-US")} points</p>
+              {days && !s.label ? <p className="mt-1 text-[13px] text-sub">Once you unlock it, you have {days} {days === 1 ? "day" : "days"} to redeem it.</p> : null}
+              {r.terms && <p className="mt-2 text-[12.5px] leading-snug text-faint">{r.terms}</p>}
+              {s.expired && <p className="mt-4 rounded-[12px] bg-[var(--p-soft)] px-4 py-3 text-[14px] leading-snug">Your {points.toLocaleString("en-US")} points are safe. Earn more points and this reward unlocks again.</p>}
+              <div className="mt-5 space-y-2.5">
+                {!s.expired && <RedeemButton slug={slug} rewardId={r.id} reward={r.name} cost={r.point_cost} points={points} ready={ready}
+                  label={ready ? "Redeem Reward now" : `${short.toLocaleString("en-US")} more points to unlock`} className="btn-ink" />}
+                <button type="button" onClick={onClose} className="btn-ghost">{ready && signedIn ? "Keep my points" : "Back to rewards"}</button>
+              </div>
             </div>
           </div>
         </div>

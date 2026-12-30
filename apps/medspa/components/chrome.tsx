@@ -57,7 +57,18 @@ function Actions({ slug }: { slug: string }) {
 }
 
 /** Tab header: title (or the clinic wordmark on Home) with search + bag on the right. */
-export function TopBar({ slug, title, wordmark }: { slug: string; title?: string; wordmark?: React.ReactNode }) {
+export function TopBar({ slug, title, wordmark, banner }: { slug: string; title?: string; wordmark?: React.ReactNode;
+  /** CP-336: a 44px strip above the bar (an occasion). It scrolls away; the bar stays. */
+  banner?: React.ReactNode }) {
+  if (banner) return (
+    <header className="glide-header sticky -top-11 z-30 bg-white">
+      {banner}
+      <div className="flex h-[54px] items-center justify-between px-5">
+        {wordmark ?? <h1 className="text-[20px] font-semibold tracking-[-0.015em]">{title}</h1>}
+        <Actions slug={slug} />
+      </div>
+    </header>
+  );
   return (
     <header className="glide-header sticky top-0 z-30 flex h-[54px] items-center justify-between bg-white px-5" style={{ paddingTop: "env(safe-area-inset-top, 0px)", boxSizing: "content-box" }}>
       {wordmark ?? <h1 className="text-[20px] font-semibold tracking-[-0.015em]">{title}</h1>}

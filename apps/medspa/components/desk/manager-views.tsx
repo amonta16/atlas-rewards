@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CreatedStaff, DeskApi, NewStaff, RewardRow, TeamRow } from "@/lib/desk-api";
+import { priceLabel } from "@/lib/plans";
+import { rewardPrice } from "@/lib/reward-state";
 import { Card, Empty, Modal } from "./ui";
 import { IcBag, IcGift, IcSpark, IcUser } from "../icons";
 
@@ -21,7 +23,10 @@ const shadow = "shadow-[0_10px_30px_-24px_rgba(23,27,38,.45)]";
 
 const blankReward = (n: number): RewardRow => ({ id: null, name: "", description: "", point_cost: 100, image_url: null, is_active: true, show_in_store: true, reward_type: "discount", sort_order: n, category: null, terms: "" });
 
-export function RewardsView({ api, say }: { api: DeskApi; say: (t: string) => void }) {
+/** CP-336: just what the reward editor needs from the menu. */
+type MenuItem = { id: string; name: string; price_cents?: number | null };
+
+export function RewardsView({ api, say, treatments = [] }: { api: DeskApi; say: (t: string) => void; treatments?: MenuItem[] }) {
   const [rows, setRows] = useState<RewardRow[] | null>(null);
   const [edit, setEdit] = useState<RewardRow | null>(null);
   const load = useCallback(() => { api.rewardsList().then(setRows).catch(() => setRows([])); }, [api]);
@@ -45,7 +50,7 @@ export function RewardsView({ api, say }: { api: DeskApi; say: (t: string) => vo
               </div>
               <div className="p-4">
                 <p className="line-clamp-1 text-[15.5px] font-semibold">{r.name}</p>
-                <p className="text-[13.5px] text-sub">{r.point_cost.toLocaleString("en-US")} pts{r.show_in_store ? "" : " · desk only"}</p>
+                <p className="text-[13.5px] text-sub">{r.point_cost.toLocaleString("en-US")} pts{r.show_in_store ? "" : " · desk only"}{r.expires_after_days ? ` · expires after ${r.expires_after_days} ${r.expires_after_days === 1 ? "day" : "days"}` : ""}</p>
                 <div className="mt-3 flex items-center gap-2">
                   <button type="button" onClick={() => setEdit({ ...r })} className="h-9 flex-1 rounded-full bg-page text-[13.5px] font-semibold">Edit</button>
                   <button type="button" role="switch" aria-checked={r.is_active} aria-label="Live in the app" onClick={() => toggle(r)} className={`relative h-7 w-12 rounded-full transition ${r.is_active ? "bg-brand" : "bg-line"}`}>
@@ -57,18 +62,28 @@ export function RewardsView({ api, say }: { api: DeskApi; say: (t: string) => vo
           ))}
         </div>
       )}
-      {edit && <RewardModal api={api} r={edit} onClose={() => setEdit(null)} onSaved={(msg) => { setEdit(null); say(msg); load(); }} />}
+      {edit && <RewardModal api={api} treatments={treatments} r={edit} onClose={() => setEdit(null)} onSaved={(msg) => { setEdit(null); say(msg); load(); }} />}
     </div>
   );
 }
 
-function RewardModal({ api, r: init, onClose, onSaved }: { api: DeskApi; r: RewardRow; onClose: () => void; onSaved: (msg: string) => void }) {
+function RewardModal({ api, treatments, r: init, onClose, onSaved }: { api: DeskApi; treatments: MenuItem[]; r: RewardRow; onClose: () => void; onSaved: (msg: string) => void }) {
   const [r, setR] = useState(init);
   const [busy, setBusy] = useState<"save" | "photo" | "delete" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = (p: Partial<RewardRow>) => setR((x) => ({ ...x, ...p }));
+  // CP-336: money off a treatment (shows the reduced price) and how long the reward stays open.
+  const [off, setOff] = useState(init.treatment_discount_value ? String(init.treatment_discount_type === "percent" ? init.treatment_discount_value : init.treatment_discount_value / 100) : "");
+  const setDiscount = (v: string, type: "percent" | "flat_cents") => {
+    const n = parseFloat(v.replace(/[^0-9.]/g, "")) || 0;
+    setOff(v); set({ treatment_discount_type: type, treatment_discount_value: Math.round(type === "percent" ? n : n * 100) || null });
+  };
+  const price = rewardPrice(r, treatments.map((t) => ({ id: t.id, price_cents: t.price_cents ?? null })));
+  const expires = r.expires_after_days != null;
   async function save() {
+    if (expires && !(r.expires_after_days! >= 1 && r.expires_after_days! <= 365)) { setErr("Pick between 1 and 365 days, or switch the expiry off."); return; }
+    if (r.treatment_id && (!r.treatment_discount_value || (r.treatment_discount_type === "percent" && r.treatment_discount_value > 100))) { setErr("Add how much comes off the treatment, or choose no treatment."); return; }
     if (!r.name.trim() || r.point_cost <= 0) { setErr("Give it a name and a points cost."); return; }
     setBusy("save"); setErr(null);
     try { await api.saveReward(r); onSaved(init.id ? `${r.name} saved` : `${r.name} added`); } catch (e) { setErr((e as Error).message); setBusy(null); }
@@ -98,6 +113,40 @@ function RewardModal({ api, r: init, onClose, onSaved }: { api: DeskApi; r: Rewa
       </label>
       <textarea className="field mt-3 h-20 resize-none py-3" placeholder="Description (optional)" value={r.description ?? ""} onChange={(e) => set({ description: e.target.value })} />
       <textarea className="field mt-3 h-16 resize-none py-3" placeholder="Fine print (optional)" value={r.terms ?? ""} onChange={(e) => set({ terms: e.target.value })} />
+      {treatments.length > 0 && (
+        <div className="mt-3 rounded-[16px] bg-page px-4 py-3">
+          <label className="block text-[14px]"><b className="block">Money off a treatment</b><span className="text-sub">Optional. Patients see the price drop.</span>
+            <select className="field mt-2" value={r.treatment_id ?? ""} onChange={(e) => set(e.target.value ? { treatment_id: e.target.value, treatment_discount_type: r.treatment_discount_type ?? "percent" } : { treatment_id: null, treatment_discount_type: null, treatment_discount_value: null })}>
+              <option value="">No treatment</option>
+              {r.treatment_id && !treatments.some((t) => t.id === r.treatment_id) && <option value={r.treatment_id}>A treatment no longer on the menu</option>}
+              {treatments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </label>
+          {r.treatment_id && (
+            <div className="mt-2 flex items-center gap-2">
+              <input className="field min-w-0 flex-1" inputMode="decimal" aria-label="Discount amount" placeholder="50" value={off} onChange={(e) => setDiscount(e.target.value, r.treatment_discount_type ?? "percent")} />
+              {(["percent", "flat_cents"] as const).map((t) => (
+                <button key={t} type="button" aria-pressed={(r.treatment_discount_type ?? "percent") === t} onClick={() => setDiscount(off, t)}
+                  className={`h-11 shrink-0 rounded-full px-4 text-[13.5px] font-semibold ${(r.treatment_discount_type ?? "percent") === t ? "bg-ink text-white" : "bg-white text-sub"}`}>{t === "percent" ? "% off" : "$ off"}</button>
+              ))}
+            </div>
+          )}
+          {price && <p className="mt-2 text-[13.5px]"><b>{priceLabel(price.now) || "$0"}</b> <s className="text-faint">{priceLabel(price.was)}</s></p>}
+        </div>
+      )}
+      <div className="mt-3 rounded-[16px] bg-page px-4 py-3 text-[14px]">
+        <label className="flex items-center justify-between gap-3">
+          <span><b className="block">Expires after it&apos;s unlocked</b><span className="text-sub">Off = it stays open as long as they have the points</span></span>
+          <input type="checkbox" checked={expires} onChange={(e) => set({ expires_after_days: e.target.checked ? 7 : null })} className="h-5 w-5 shrink-0 accent-[rgb(var(--p-rgb))]" />
+        </label>
+        {expires && <>
+          <label className="mt-2.5 flex items-center gap-2.5">
+            <input className="field w-24 text-center" inputMode="numeric" aria-label="Days until it expires" value={r.expires_after_days || ""} onChange={(e) => set({ expires_after_days: parseInt(e.target.value.replace(/\D/g, "") || "0", 10) })} />
+            <span>days to redeem it</span>
+          </label>
+          <p className="mt-2 text-[12.5px] leading-snug text-sub">Patients never lose points when it expires. It unlocks again the next time they earn points. Patients who can already afford it get the full time, starting when you switch this on.</p>
+        </>}
+      </div>
       <label className="mt-3 flex items-center justify-between rounded-[16px] bg-page px-4 py-3 text-[14px]">
         <span><b className="block">Show in the app</b><span className="text-sub">Off = staff can still give it at the desk</span></span>
         <input type="checkbox" checked={r.show_in_store} onChange={(e) => set({ show_in_store: e.target.checked })} className="h-5 w-5 accent-[rgb(var(--p-rgb))]" />

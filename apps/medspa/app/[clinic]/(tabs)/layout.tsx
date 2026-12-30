@@ -1,5 +1,6 @@
 import { getClinic } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
+import { getRewardStates } from "@/lib/reward-windows";
 import { GateProvider } from "@/components/gate";
 import { TabBar } from "@/components/chrome";
 import { NotifyAfterSignIn } from "@/components/notifications";
@@ -9,7 +10,7 @@ import { ReferralCapture } from "@/components/referral-capture";
 export default async function TabsLayout({ children, params }: { children: React.ReactNode; params: { clinic: string } }) {
   const clinic = (await getClinic(params.clinic))!;
   const patient = await getPatient(clinic);
-  const canRedeem = patient.signedIn && clinic.rewards.some((r) => r.point_cost <= patient.points);
+  const canRedeem = Object.values(await getRewardStates(clinic, patient)).some((s) => s.open);
   return (
     <div className="relative mx-auto min-h-[100dvh] max-w-md bg-white">
     <GateProvider slug={clinic.slug} signedIn={patient.signedIn}>

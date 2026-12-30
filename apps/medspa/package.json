@@ -6,7 +6,8 @@
     "dev": "next dev -p 3100",
     "build": "next build",
     "start": "next start -p 3100",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@atlas/core": "*",
@@ -26,6 +27,7 @@
     "react-qr-code": "^2.0.15"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^22.9.0",
     "@types/react": "^18.3.12",
@@ -35,6 +37,7 @@
     "eslint-config-next": "^14.2.32",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.14",
+    "tsx": "^4.23.18",
     "typescript": "^5.6.3"
   }
 }

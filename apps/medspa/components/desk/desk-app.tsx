@@ -66,7 +66,7 @@ type DeskClinic = {
   /** CP-293: the Content tab (creative engine, under construction): Atlas admins + CONTENT_POOL_SLUGS only. */
   contentPool: boolean;
   treatments: Treatment[]; providers: Provider[];
-  rewards: { id: string; name: string; point_cost: number; image_url: string | null; description: string | null }[];
+  rewards: { id: string; name: string; point_cost: number; image_url: string | null; description: string | null; expires_after_days?: number | null; treatment_id?: string | null; treatment_discount_type?: string | null; treatment_discount_value?: number | null }[];
   /** CP-237: set on an instant app preview's desk (pv-…): no sign-in, nothing is saved. */
   preview?: { walkthroughUrl: string; expiresAt: string } | null;
   /** Lead-magnet audit, step 4: set on a preview desk. */
@@ -335,7 +335,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
         {view === "billing" && staff.isManager && <BillingView api={api} demo={clinic.demo} onOpenPayouts={() => setView("payouts")} />}
         {view === "memberships" && staff.isManager && <MembershipsView api={api} say={say} plans={((builder?.cfg as { memberships?: MedspaPlan[] } | undefined)?.memberships) ?? []} onEdit={builder ? () => openBuilder("memberships") : undefined} onOpenPayouts={() => setView("payouts")} />}
         {view === "payouts" && staff.isManager && <PayoutsView api={api} slug={clinic.slug} demo={clinic.demo} />}
-        {view === "rewards" && staff.isManager && <RewardsView api={api} say={say} />}
+        {view === "rewards" && staff.isManager && <RewardsView api={api} say={say} treatments={clinic.treatments} />}
         {view === "builder" && builder && <BuilderView key={builderSection} initialSection={builderSection} clinic={{ id: clinic.id, slug: clinic.slug, name: clinic.name, demo: clinic.demo }} canBrand={staff.role === "agency_admin" || clinic.demo} initial={builder} say={say} api={api}
           offersOn={clinic.offersOn}
           scans={<SkinScansView api={api} enabled={clinic.skinScan} clinicName={clinic.name} slug={clinic.slug} onOpen={open} say={say} onSettings={() => openBuilder("skinscan")} />} />}
@@ -559,11 +559,11 @@ function PatientPanel({ api, clinic, member, onClose, say, onChanged, onPoints }
             <div className="grid gap-2 sm:grid-cols-2">
               {rewards.map((r) => (
                 <div key={r.id} className="flex items-center gap-3 rounded-[16px] border border-line px-3.5 py-3">
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold">{r.name}</span><span className="block text-[12.5px] text-sub">{r.point_cost.toLocaleString("en-US")} pts</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold">{r.name}</span><span className="block text-[12.5px] text-sub">{r.point_cost.toLocaleString("en-US")} pts{r.affordable && r.expires_at ? ` · until ${day(r.expires_at)}` : ""}</span></span>
                   <button type="button" disabled={!r.affordable || busy === r.id}
                     onClick={() => act(r.id, async () => { await api.redeem(m, r.id); return `${r.name} redeemed · −${r.point_cost} pts`; })}
                     className={`h-9 rounded-full px-3.5 text-[13px] font-semibold ${r.affordable ? "bg-ink text-white" : "bg-page text-faint"}`}>
-                    {busy === r.id ? "…" : r.affordable ? "Redeem" : `${(r.point_cost - (d.points ?? 0)).toLocaleString("en-US")} to go`}
+                    {busy === r.id ? "…" : r.affordable ? "Redeem" : r.expires_at ? "Expired" : `${(r.point_cost - (d.points ?? 0)).toLocaleString("en-US")} to go`}
                   </button>
                 </div>
               ))}
