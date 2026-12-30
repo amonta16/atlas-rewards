@@ -2,7 +2,8 @@ import Link from "next/link";
 
 /** Audit step 4: a preview app opened from the Home Screen tells the venue site (skip-ahead gate). */
 const VENUE_SITE = (process.env.VENUE_APP_ORIGIN || "https://www.atlas-engine.app").replace(/\/$/, "");
-import { ScratchGift } from "@/components/scratch-gift";
+import { HomeGift } from "@/components/scratch-gift";
+import { OccasionBanner } from "@/components/occasion-banner";
 import { TreatmentGifts } from "@/components/treatment-gifts";
 import { getScratchGift } from "@/lib/gifts";
 import { treatmentGifts } from "@/lib/preview";
@@ -10,6 +11,7 @@ import "@fontsource/caveat/600.css";
 import { optimizedUrl } from "@atlas/core/img";
 import { activeTreatments, DEMO_SLUG, getClinic, skinScanOn } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
+import { getRewardStates } from "@/lib/reward-windows";
 import { bookingOptions, cherryLink, FINANCING_LIMITS, type FinancingMethod } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
 import { TopBar, Wordmark } from "@/components/chrome";
@@ -25,6 +27,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
   const clinic = (await getClinic(params.clinic))!;
   const patient = await getPatient(clinic);
   const gift = patient.signedIn || (clinic.isExample && clinic.id === "example") ? await getScratchGift(clinic, patient.membershipId) : null;
+  const rewardStates = await getRewardStates(clinic, patient);
   const base = `/${clinic.slug}`;
   const treatments = activeTreatments(clinic);
   const shopItems = clinic.cfg.shop.enabled ? clinic.cfg.shop.items.filter((s) => s.is_active) : [];
@@ -44,7 +47,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
   return (
     <>
-      <TopBar slug={clinic.slug} wordmark={<Wordmark name={clinic.name} logoUrl={clinic.logoUrl} size={(clinic.preview || clinic.tour) && clinic.logoUrl ? "md" : "sm"} />} />
+      <TopBar slug={clinic.slug} banner={gift?.choices && !clinic.tour ? <OccasionBanner choices={gift.choices} expiresIn={gift.expiresIn ?? null} /> : undefined} wordmark={<Wordmark name={clinic.name} logoUrl={clinic.logoUrl} size={(clinic.preview || clinic.tour) && clinic.logoUrl ? "md" : "sm"} />} />
 
       {/* Hero + points */}
       <section className="relative">
@@ -76,7 +79,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
       {/* CP-323: a pitch app shows treatments to swipe through instead of the $25 scratch gift */}
       {clinic.tour && <TreatmentGifts gifts={treatmentGifts(treatments)} primary={clinic.primary} fullName={patient.fullName ?? undefined} clinicName={clinic.name} />}
-      {gift && !clinic.tour && <ScratchGift key={gift.savedId ?? gift.offerId} gift={gift} slug={clinic.slug} primary={clinic.primary} pointsLabel="points" fullName={patient.fullName ?? undefined} clinicName={clinic.name} />}
+      {!clinic.tour && <HomeGift gift={gift} firstName={patient.firstName} slug={clinic.slug} primary={clinic.primary} pointsLabel="points" fullName={patient.fullName ?? undefined} clinicName={clinic.name} />}
 
       <InstallCard clinicName={clinic.name} slug={clinic.slug} reportTo={clinic.preview ? VENUE_SITE : undefined} store={!!clinic.showcase} />
 
@@ -120,7 +123,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
       {clinic.rewards.length > 0 && (
         <Rail title="Rewards" href={`${base}/rewards`}>
           {clinic.rewards.slice(0, 8).map((r) => {
-            const open = patient.signedIn && patient.points >= r.point_cost;
+            const open = rewardStates[r.id].open;
             return (
               <GlideLink key={r.id} glideKey={`r:${r.id}`} href={`${base}/rewards#${r.id}`} className={`w-[150px] shrink-0 overflow-hidden rounded-[14px] text-center ${open ? "bg-white shadow-card ring-1 ring-line" : "bg-[var(--p-soft)]"}`}>
                 <div data-glide="media" className="aspect-[5/4] bg-[var(--p-tint)]">

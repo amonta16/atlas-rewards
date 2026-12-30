@@ -13,6 +13,7 @@ import { buildExampleMedspaConfig, EXAMPLE_IMG, EXAMPLE_REWARDS } from "./exampl
 import { examplePlans, readPlans, type MedspaPlan } from "./plans";
 import { showcaseDef } from "./showcase";
 import { storeSafeDeep } from "./store-safe";
+import { safeTimezone } from "./expiry";
 import { getPreviewRow, isTourSlug, tourRewards, hostedUrl, monogramDataUri, PREVIEW_SLUG_RE, previewConfig, previewPlans, previewRewards, safeFont, type PreviewRow } from "./preview";
 
 export const DEMO_SLUG = "demo";
@@ -20,6 +21,8 @@ export const DEMO_SLUG = "demo";
 export type ClinicReward = {
   id: string; name: string; description: string | null; reward_type: string;
   point_cost: number; image_url: string | null; terms?: string | null;
+  /** CP-336: days the reward stays open once unlocked (null = never expires), and the treatment it takes money off. */
+  expires_after_days?: number | null; treatment_id?: string | null; treatment_discount_type?: string | null; treatment_discount_value?: number | null;
 };
 
 export type Clinic = {
@@ -47,6 +50,8 @@ export type Clinic = {
   phone: string | null;
   address: string | null;
   joinCode: string | null;
+  /** The clinic's own time zone: expiry labels count its calendar days. */
+  timezone?: string;
   cfg: MedspaConfig;
   plans: MedspaPlan[];
   rewards: ClinicReward[];
@@ -62,7 +67,7 @@ export type Clinic = {
 
 type BusinessRow = {
   id: string; slug: string; name: string; logo_url: string | null; hero_image_url: string | null;
-  brand_colors: { primary?: string } | null; contact_info: { phone?: string; address?: string } | null;
+  brand_colors: { primary?: string } | null; contact_info: { phone?: string; address?: string; timezone?: string } | null;
   medspa_config: unknown; layout_preset: string | null; is_demo: boolean | null; join_code: string | null;
   membership_image_url: string | null; status: string | null; app_icon_url: string | null; widget_config: { offers?: boolean } | null; point_rules: { purchase_per_dollar?: number; visit?: number; review?: number; referral_referrer?: number } | null; google_review_url: string | null; welcome_message: string | null;
 };
@@ -88,7 +93,8 @@ export const getClinic = cache(async (slug: string): Promise<Clinic | null> => {
 
   const [billing, rewards] = await Promise.all([
     supabase.rpc("membership_billing_public", { p_business_id: b.id }),
-    supabase.from("rewards").select("id, name, description, reward_type, point_cost, image_url, terms")
+    // "*": the CP-336 columns are read when they exist, and an older database still answers.
+    supabase.from("rewards").select("*")
       .eq("business_id", b.id).eq("is_active", true).eq("show_in_store", true).order("point_cost", { ascending: true }),
   ]);
   const row = ((Array.isArray(billing.data) ? billing.data[0] : billing.data) ?? null) as MembershipRow;
@@ -98,12 +104,18 @@ export const getClinic = cache(async (slug: string): Promise<Clinic | null> => {
   return {
     id: b.id, slug: b.slug, name: b.name, logoUrl: b.logo_url, appIconUrl: b.app_icon_url ?? b.logo_url, offersOn: !!b.widget_config?.offers, pointsPerDollar: Number(b.point_rules?.purchase_per_dollar ?? 1) || 0, visitPoints: Number(b.point_rules?.visit ?? 0) || 0, reviewPoints: Number(b.point_rules?.review ?? 0) || 0, referralPoints: Number(b.point_rules?.referral_referrer ?? 0) || 0, googleReviewUrl: b.google_review_url, about: b.welcome_message, heroUrl: b.hero_image_url,
     primary, primaryRgb: hexToRgb(primary),
-    phone: b.contact_info?.phone ?? null, address: b.contact_info?.address ?? null, joinCode: b.join_code,
+    phone: b.contact_info?.phone ?? null, address: b.contact_info?.address ?? null, joinCode: b.join_code, timezone: safeTimezone(b.contact_info?.timezone),
     cfg, membership,
     plans: readPlans(cfg, membership, (row as { image_url?: string | null } | null)?.image_url ?? b.membership_image_url),
-    rewards: (rewards.data ?? []) as ClinicReward[],
+    rewards: ((rewards.data ?? []) as ClinicReward[]).map(readReward),
     isExample: !!cfg.example,
   };
+});
+
+const readReward = (r: ClinicReward): ClinicReward => ({
+  id: r.id, name: r.name, description: r.description, reward_type: r.reward_type, point_cost: r.point_cost, image_url: r.image_url, terms: r.terms,
+  expires_after_days: r.expires_after_days ?? null, treatment_id: r.treatment_id ?? null,
+  treatment_discount_type: r.treatment_discount_type ?? null, treatment_discount_value: r.treatment_discount_value ?? null,
 });
 
 function exampleClinic(): Clinic {
@@ -120,7 +132,11 @@ function exampleClinic(): Clinic {
     id: "example", slug: DEMO_SLUG, name: "Glow Aesthetics", logoUrl: null, appIconUrl: null, offersOn: true, pointsPerDollar: 1, visitPoints: 50, reviewPoints: 20, referralPoints: 30, googleReviewUrl: "https://www.google.com/maps", about: "Glow Aesthetics is a physician-led med spa in San Luis Obispo. Natural results, honest advice, and a plan built around your skin.", heroUrl: EXAMPLE_IMG.hero,
     primary, primaryRgb: hexToRgb(primary), phone: "(805) 555-0142", address: "1200 Marsh St, San Luis Obispo, CA",
     joinCode: "GLOW", cfg: safeCfg, plans,
-    rewards: storeSafeDeep(EXAMPLE_REWARDS.map((r, i) => ({ ...r, id: `rw_${i}`, terms: null }))),
+    rewards: storeSafeDeep(EXAMPLE_REWARDS.map((r, i) => ({
+      ...r, id: `rw_${i}`, terms: null,
+      // CP-336: one reward shows the expiry and the reduced price.
+      ...(r.name.includes("HydraFacial") ? { expires_after_days: 3, treatment_id: "tr_0", treatment_discount_type: "percent", treatment_discount_value: 15 } : {}),
+    }))),
     membership: null, isExample: true,
   };
 }

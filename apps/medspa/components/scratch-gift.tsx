@@ -11,6 +11,9 @@
  *     so it shows up under Rewards → Your gifts with its desk code.
  *   kind "offer" (holiday / dated automated offer, or a one-time offer from Desk → Offers): Claim saves it (save_offer).
  *
+ * CP-336, two gifts: the same card lies over two gifts side by side (gift.choices). The patient
+ *   picks one and Claim saves it (claim_gift_choice); the database closes the other for good.
+ *
  * Scratch progress is remembered on the device so a reload doesn't make
  * them scratch again before claiming. Keyboard / screen-reader users get a
  * "Reveal" button instead of scratching.
@@ -22,7 +25,8 @@ import { createClient } from "@atlas/core/supabase/client";
 import { optimizedUrl } from "@atlas/core/img";
 import type { MsScratchGift } from "@/lib/gifts";
 import { ownOfferArt } from "@/lib/offer-art";
-import { IcNext as IcChevronRight, IcGift } from "./icons";
+import { occasionGreeting, type GiftOption } from "@/lib/gift-choices";
+import { IcCheck, IcNext as IcChevronRight, IcGift } from "./icons";
 import { GiftCodeModal } from "./gift-code";
 // CP-213: handwriting for the name tag (Dermis-style gift).
 import "@fontsource/caveat/600.css";
@@ -154,12 +158,26 @@ function rememberScratched(g: MsScratchGift) { try { window.localStorage.setItem
 
 type Phase = "covered" | "revealed" | "claiming" | "claimed";
 
-export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinicName, demo: demoProp = false }: {
+/**
+ * Home's gift slot. After a claim the page refreshes without the gift, which is right for one gift.
+ * With two, the claimed card stays until the patient leaves Home, so they see which one they kept.
+ */
+export function HomeGift({ gift, ...rest }: Omit<React.ComponentProps<typeof ScratchGift>, "gift" | "onClaimed"> & { gift: MsScratchGift | null }) {
+  const [kept, setKept] = useState<MsScratchGift | null>(null);
+  const shown = kept ?? gift;
+  if (!shown) return null;
+  return <ScratchGift key={shown.savedId ?? shown.offerId} gift={shown} {...rest} onClaimed={shown.choices ? () => setKept(shown) : undefined} />;
+}
+
+export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, firstName, clinicName, onClaimed, demo: demoProp = false }: {
   gift: MsScratchGift; slug: string; primary: string; pointsLabel: string;
   /** CP-279: names who sent the voice note ("A voice note from Glow Aesthetics"). */
   clinicName?: string;
   /** CP-213: written on the gift tag, like Dermis. */
   fullName?: string;
+  /** CP-336: "Sofia, happy birthday!" over two gifts. */
+  firstName?: string | null;
+  onClaimed?: () => void;
   /** Builder preview / harness: never touches the server. */
   demo?: boolean;
 }) {
@@ -179,7 +197,11 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(gift.savedId);
   const [showCode, setShowCode] = useState(false);
-  const isPoints = gift.discountType === "points_bonus";
+  const choices = gift.choices ?? null;
+  const [pick, setPick] = useState<GiftOption["key"] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const picked = choices?.gifts.find((g) => g.key === pick) ?? null;
+  const isPoints = !choices && gift.discountType === "points_bonus";
   const value = giftValueLine(gift, pointsLabel);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -268,11 +290,21 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
   }
 
   async function claim() {
+    if (choices && !pick) return;
     if (demo) { setPhase("claimed"); setShowCode(true); return; }
     setPhase("claiming"); setError(null);
     const supabase = createClient();
     try {
-      if (gift.kind === "member" && gift.savedId) {
+      if (choices) {
+        const { data, error: e } = await supabase.rpc("claim_gift_choice", { p_offer_id: gift.offerId, p_choice: pick });
+        if (e) throw e;
+        const r = data as { saved_id: string; choice: GiftOption["key"]; label: string; already: boolean };
+        setSavedId(r.saved_id);
+        // Another phone, or a second tap, got there first: show the gift that was really kept.
+        if (r.already && r.choice !== pick) setNote(`You already picked ${r.label}, so that's the one we saved.`);
+        setPick(r.choice);
+        onClaimed?.();
+      } else if (gift.kind === "member" && gift.savedId) {
         const { error: e } = await supabase.rpc("mark_welcome_gift_revealed", { p_saved_id: gift.savedId });
         if (e) throw e;
       } else {
@@ -291,17 +323,28 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
 
   const covered = phase === "covered";
   return (
-    <section className="px-5 pt-8">
-      <div className="flex items-baseline justify-between">
+    <section id="gifts" className="scroll-mt-20 px-5 pt-8">
+      {choices ? (
+        <div className="text-center">
+          <h2 className="text-[23px] font-semibold leading-tight tracking-[-0.015em]" style={{ color: "var(--ms-ink)" }}>{phase === "claimed" ? "It's yours!" : occasionGreeting(choices, firstName)}</h2>
+          <p className="mt-1 text-[15px]" style={{ color: "var(--ms-sub)" }}>{phase === "claimed" ? `You kept ${picked?.label ?? "your gift"}` : "We picked two gifts for you"}</p>
+          {gift.expiresIn && phase !== "claimed" && (
+            <p className="mt-5 flex items-center gap-2 text-[14px]" style={{ color: "var(--ms-ink)" }}><span aria-hidden className="h-2 w-2 rounded-full bg-[#D92D20]" />{gift.expiresIn}</p>
+          )}
+        </div>
+      ) : <div className="flex items-baseline justify-between">
         <h2 className="text-[26px] font-semibold tracking-[-0.015em]" style={{ color: "var(--ms-ink)" }}>
           {phase === "claimed" ? "Gift claimed" : "A gift for you"}
         </h2>
         {exp && phase !== "claimed" && <span className="text-[14px]" style={{ color: "var(--ms-sub)" }}>{exp}</span>}
-      </div>
+      </div>}
 
-      <div ref={wrap} className="relative mt-4 aspect-[2/1] w-full select-none overflow-hidden rounded-[22px] bg-white ring-1 ring-[var(--ms-line)] shadow-[0_18px_40px_-26px_rgba(23,28,45,.55)]">
+      <div ref={wrap} className={`relative w-full select-none ${choices
+        ? `mt-2.5 rounded-[18px] ${wrapGone ? "" : "overflow-hidden"}`
+        : "mt-4 aspect-[2/1] overflow-hidden rounded-[22px] bg-white ring-1 ring-[var(--ms-line)] shadow-[0_18px_40px_-26px_rgba(23,28,45,.55)]"}`}>
+        {choices && <TwoGifts gifts={choices.gifts} pick={pick} phase={phase} onPick={setPick} />}
         {/* Underneath: the gift */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 ease-[cubic-bezier(.2,.9,.3,1.2)] motion-reduce:transition-none"
+        {!choices && <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center transition-transform duration-500 ease-[cubic-bezier(.2,.9,.3,1.2)] motion-reduce:transition-none"
           style={covered ? { transform: "scale(.94)" } : undefined} aria-hidden={covered}>
           {gift.imageUrl && !occasionArt ? (
             /* eslint-disable-next-line @next/next/no-img-element */
@@ -317,7 +360,7 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
           {gift.description && gift.discountType === "none" && !gift.rewardName && (
             <p className="mt-1 line-clamp-2 max-w-[34ch] text-[14px] leading-snug" style={{ color: "var(--ms-ink)" }}>{gift.description}</p>
           )}
-        </div>
+        </div>}
 
         {/* On top: the scratch-off front */}
         {!wrapGone && (
@@ -347,21 +390,22 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
 
       {covered && (
         <button type="button" onClick={reveal} className="sr-only focus:not-sr-only focus:mt-3 focus:block focus:text-[15px] focus:underline" style={{ color: "var(--p)" }}>
-          Reveal without scratching
+          {choices ? "Reveal both gifts without scratching" : "Reveal without scratching"}
         </button>
       )}
 
       {(phase === "revealed" || phase === "claiming") && (
         <div className="mt-4" style={{ animation: "ms-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
-          <button type="button" onClick={claim} disabled={phase === "claiming"}
+          <button type="button" onClick={claim} disabled={phase === "claiming" || (!!choices && !pick)}
             className="flex h-[54px] w-full items-center justify-center rounded-full text-[17px] font-semibold text-white transition active:scale-[.99] disabled:opacity-70"
             style={{ background: "var(--p)" }}>
-            {phase === "claiming" ? "Claiming…" : isPoints ? "Add to my points" : "Claim my gift"}
+            {phase === "claiming" ? "Claiming…" : choices ? (picked ? `Keep ${picked.label}` : "Pick the gift you want") : isPoints ? "Add to my points" : "Claim my gift"}
           </button>
           {error && <p className="mt-2 text-center text-[14px]" style={{ color: "#c0392b" }}>{error}</p>}
         </div>
       )}
 
+      {note && <p role="status" className="mt-3 text-center text-[14px]" style={{ color: "var(--ms-ink)" }}>{note}</p>}
       {phase === "claimed" && (
         <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-[var(--ms-line)]" style={{ animation: "ms-pop .45s cubic-bezier(.2,.9,.3,1.2) both" }}>
           {demo ? (
@@ -387,9 +431,38 @@ export function ScratchGift({ gift, slug, primary, pointsLabel, fullName, clinic
       )}
       {/* Example gift: show what the desk code looks like (nothing is saved). */}
       {demo && showCode && (
-        <GiftCodeModal title={gift.rewardName ?? gift.title} code="WELC25X" expiresAt={gift.expiresAt} onClose={() => setShowCode(false)} />
+        <GiftCodeModal title={picked?.label ?? gift.rewardName ?? gift.title} code="WELC25X" expiresAt={gift.expiresAt} onClose={() => setShowCode(false)} />
       )}
     </section>
+  );
+}
+
+/* ───────────── two gifts side by side (CP-336) ───────────── */
+function TwoGifts({ gifts, pick, phase, onPick }: { gifts: [GiftOption, GiftOption]; pick: GiftOption["key"] | null; phase: Phase; onPick: (k: GiftOption["key"]) => void }) {
+  const covered = phase === "covered", done = phase === "claimed";
+  return (
+    <div role="group" aria-label="Pick one of two gifts" aria-hidden={covered} className="grid grid-cols-2 gap-3 p-[2px]">
+      {gifts.map((g) => {
+        const on = pick === g.key;
+        return (
+          <button key={g.key} type="button" aria-pressed={on} disabled={phase !== "revealed"} onClick={() => onPick(g.key)}
+            className={`relative flex flex-col overflow-hidden rounded-[16px] bg-white text-left ring-1 transition duration-200 active:scale-[.985] motion-reduce:transition-none ${on ? "" : "ring-[var(--ms-line)]"} ${done && !on ? "opacity-45 grayscale" : ""}`}
+            style={on ? { boxShadow: "0 0 0 2px var(--p)" } : undefined}>
+            <span className="relative block aspect-square w-full bg-[var(--p-tint)]">
+              {g.imageUrl
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={optimizedUrl(g.imageUrl, 400)} alt="" className="h-full w-full object-cover" />
+                : <span className="grid h-full place-items-center" style={{ color: "var(--p)" }}><IcGift className="h-9 w-9" /></span>}
+              {on && <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-white shadow" style={{ background: "var(--p)", animation: "ms-pop .3s cubic-bezier(.2,.9,.3,1.2) both" }}><IcCheck className="h-4 w-4" strokeWidth={2.6} /></span>}
+            </span>
+            <span className="block flex-1 px-3 pb-3 pt-2.5">
+              <span className="inline-block rounded-full bg-[var(--p-tint)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--p-ink)]">{done && !on ? "Closed" : g.isReward ? "Reward" : "Treatment"}</span>
+              <span className="mt-1.5 line-clamp-2 block text-[14.5px] font-semibold leading-tight" style={{ color: "var(--ms-ink)" }}>{g.label}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import { getClinic } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
 import { TopBar, Wordmark } from "@/components/chrome";
 import { VoucherRow } from "@/components/redeem-button";
+import { getRewardStates } from "@/lib/reward-windows";
 import { getVouchers } from "@/lib/vouchers";
 import { getSavedGifts } from "@/lib/gifts";
 import { GiftRow } from "@/components/gift-code";
@@ -15,6 +16,7 @@ export default async function Rewards({ params }: { params: { clinic: string } }
   const patient = await getPatient(clinic);
   const demo = clinic.isExample && clinic.id === "example";
   const [vouchers, gifts] = patient.signedIn ? await Promise.all([getVouchers(clinic), getSavedGifts(clinic)]) : [[], []];
+  const states = await getRewardStates(clinic, patient);
   const next = clinic.rewards.find((r) => r.point_cost > patient.points) ?? null;
 
   return (
@@ -56,7 +58,7 @@ export default async function Rewards({ params }: { params: { clinic: string } }
         </section>
       )}
 
-      <RewardsBoard slug={clinic.slug} rewards={clinic.rewards} points={patient.points} signedIn={patient.signedIn} />
+      <RewardsBoard states={states} slug={clinic.slug} rewards={clinic.rewards} points={patient.points} signedIn={patient.signedIn} />
 
       <NeedMorePoints
         slug={clinic.slug} clinicName={clinic.name} rate={clinic.pointsPerDollar} visit={clinic.visitPoints}

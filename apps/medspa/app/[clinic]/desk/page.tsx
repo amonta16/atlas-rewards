@@ -68,9 +68,10 @@ export default async function Desk({ params, searchParams }: { params: { clinic:
         skinScan: skinScanOn(clinic),
         contentPool: !clinic.preview && contentPoolOn(clinic.slug, staff.role, demo),
         recall: { enabled: clinic.cfg.recall.enabled, lead_days: clinic.cfg.recall.lead_days, followup_days: clinic.cfg.recall.followup_days },
-        treatments: activeTreatments(clinic).map((t) => ({ id: t.id, name: t.name, recall_weeks: t.recall_weeks ?? null, category: t.category ?? null, duration_minutes: t.duration_minutes || null, image_url: t.image_url ?? null })),
+        treatments: activeTreatments(clinic).map((t) => ({ id: t.id, name: t.name, recall_weeks: t.recall_weeks ?? null, category: t.category ?? null, duration_minutes: t.duration_minutes || null, image_url: t.image_url ?? null, price_cents: t.price_cents ?? null })),
         providers: clinic.cfg.providers.filter((p) => p.is_active).map((p) => ({ id: p.id, name: p.name, treatment_ids: p.treatment_ids ?? [] })),
-        rewards: clinic.rewards.map((r) => ({ id: r.id, name: r.name, point_cost: r.point_cost, image_url: r.image_url, description: r.description })),
+        rewards: clinic.rewards.map((r) => ({ id: r.id, name: r.name, point_cost: r.point_cost, image_url: r.image_url, description: r.description,
+          expires_after_days: r.expires_after_days, treatment_id: r.treatment_id, treatment_discount_type: r.treatment_discount_type, treatment_discount_value: r.treatment_discount_value })),
       }}
       staff={staff}
       builder={builder}
