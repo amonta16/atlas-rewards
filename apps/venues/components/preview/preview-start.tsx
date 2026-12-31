@@ -23,7 +23,8 @@ import { ResultsShowcase } from "@/components/landing/results-showcase"; // CP-2
 import { StickyBuildBar } from "./sticky-build-bar"; // CP-254
 import { Showcase } from "@/components/site/showcase"; // CP-258
 import { OwnerVideos } from "@/components/landing/owner-videos"; // CP-258
-import { AsSeenAtStamp, JudgeReactions } from "@/components/landing/as-seen-at"; // CP-277
+import { AsSeenAtStamp } from "@/components/landing/as-seen-at"; // CP-277
+import { DemoVideo } from "@/components/landing/demo-video"; // CP-338
 import { track } from "@/lib/landing/analytics";
 import { BOOKING_TOOLS, CHALLENGES, MIN_OFFERED, OFFER_GROUPS, PICK, PRIORITIES } from "@/lib/preview/quiz";
 import { TrioVideo } from "@/components/landing/trio-video";
@@ -590,11 +591,11 @@ export function PreviewStart() {
           </div>
         </section>
         {/* CP-251: the team, then real client reviews, near the bottom (reviews render only once there are some). */}
-        {/* CP-268: client results (placeholders until real case studies are in RESULTS) */}
+        {/* CP-268: client results (Admin → Reviews & Results; hidden when there are none, CP-338) */}
         <ResultsShowcase />
         {/* CP-277: a small "As seen at" stamp, then "Why we built Atlas" */}
         {/* CP-310: down the page the bands alternate, dark grain then soft white: hero, phones + results,
-            the team (dark), how it works, reviews (dark), owner videos, the judges (dark). */}
+            the team (dark), how it works, reviews (dark), then the demo film (soft white). */}
         <div className="relative overflow-hidden">
           <OceanBackground />
           <div className="relative"><AsSeenAtStamp dark /><TeamProof dark /></div>
@@ -602,10 +603,10 @@ export function PreviewStart() {
         {/* CP-258: the /med-spas product showcase (tabs + changing phone), so owners see how it works in detail */}
         <Showcase embedded onStart={toSearch} />
         <ReviewStrip dark />
-        {/* CP-258: owner videos (placeholders until the first real ones) */}
+        {/* CP-258: owner videos (hidden until the first real ones, CP-338) */}
         <OwnerVideos />
-        {/* CP-277: "What the judges said" (marked placeholder until the judge's approved interview is in) */}
-        <JudgeReactions dark />
+        {/* CP-338: the full demo film (was the "What the judges said" placeholder) */}
+        <DemoVideo />
         {/* CP-259: the fine print, at the very bottom instead of under the phones (room for the sticky bar below it) */}
         <footer className="border-t border-[#0B1B2B]/8 bg-white pb-28 pt-8">
           <p className="s-wrap mx-auto max-w-[40rem] text-center text-[12.5px] leading-relaxed text-[#5B6878]">
