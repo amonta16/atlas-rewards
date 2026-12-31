@@ -36,6 +36,7 @@ import { ReviewImageMarquee, useReviewImages } from "@/components/landing/review
 // CP-194: Dermis-style client results band under the hero.
 import { ClientResults } from "./client-results";
 import { Showcase } from "./showcase"; // CP-258
+import { AppLoops } from "./app-loops";
 export { AppShot } from "./showcase";
 // CP-196: GSAP scroll motion, wired from data-gs attributes (components/site/motion.ts).
 import { useSiteMotion } from "./motion";
@@ -63,6 +64,8 @@ function Page() {
       <main id="main">
         <Showcase onStart={() => start("hero")} />
         <MedspaAppsBand where="site" />
+        {/* the real app, screen-recorded on a phone (docs/feature-loops) */}
+        <AppLoops />
         <ClientResults />
         <Desk />
         <Week />

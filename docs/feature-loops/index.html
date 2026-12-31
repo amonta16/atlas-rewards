@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedSpa App feature loops (preview)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #f8f7f5; color: #14161c; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  header { max-width: 1180px; margin: 0 auto; padding: 72px 24px 40px; }
+  header .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #6b7080; }
+  header h1 { margin-top: 12px; font-size: clamp(36px, 5vw, 60px); line-height: 1.02; letter-spacing: -.035em; font-weight: 650; max-width: 14ch; }
+  header p { margin-top: 18px; max-width: 62ch; font-size: 18px; line-height: 1.5; color: #4b505c; }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 24px 96px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { background: #fff; border-radius: 32px; overflow: hidden; box-shadow: 0 1px 0 rgba(20,24,40,.04), 0 30px 60px -40px rgba(20,24,40,.25); opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+  .card.in { opacity: 1; transform: none; }
+  .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.35fr 1fr; align-items: end; }
+  .media { aspect-ratio: 4 / 3; background: #e9e0d3; }
+  .media video { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .cap { display: flex; gap: 16px; padding: 24px 28px 28px; }
+  .card.wide .cap { padding: 40px; flex-direction: column; }
+  .num { font-size: 13px; font-weight: 700; color: #9aa0ab; padding-top: 6px; }
+  h2 { font-size: 24px; letter-spacing: -.02em; font-weight: 650; line-height: 1.15; }
+  .card.wide h2 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.03em; }
+  .cap p { margin-top: 8px; font-size: 16px; line-height: 1.45; color: #4b505c; max-width: 46ch; }
+  .cap small { display: block; margin-top: 14px; font-size: 12px; color: #9aa0ab; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 80px; font-size: 14px; color: #6b7080; line-height: 1.6; }
+  code { font-size: 13px; background: #eef0f2; padding: 1px 6px; border-radius: 6px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } .card.wide { grid-template-columns: 1fr; } .card.wide .cap { padding: 24px 28px 28px; } }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; opacity: 1; transform: none; } }
+</style></head>
+<body>
+<header>
+  <div class="eyebrow">Atlas Engine · internal preview</div>
+  <h1>MedSpa App feature loops</h1>
+  <p>10 loops of the real MedSpa App, screen-recorded and played on a 3D phone rendered in Blender. Each is 1200×900 (4:3) and loops with no jump. Every clip has an H.264 MP4, a VP9 WebM and a poster PNG.</p>
+</header>
+<main>
+    <article class="card wide">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/gift.png" aria-label="Scratch-to-unwrap welcome gift"><source src="loops/gift.webm" type="video/webm"><source src="loops/gift.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">01</span><div><h2>Scratch-to-unwrap welcome gift</h2><p>A parcel tied in the clinic's colour, with the patient's name on the tag. They scratch it open to find $25 off, then claim it.</p>
+        <small>gift.mp4 752 KB · gift.webm 322 KB · gift.png 962 KB</small></div></div>
+    </article>
+    <article class="card">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/review.png" aria-label="Google reviews that earn points"><source src="loops/review.webm" type="video/webm"><source src="loops/review.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">02</span><div><h2>Google reviews that earn points</h2><p>They tap Review on Google, say they posted it, and 20 points land with confetti.</p>
+        <small>review.mp4 1036 KB · review.webm 489 KB · review.png 898 KB</small></div></div>
+    </article>
+    <article class="card">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/paylater.png" aria-label="Pay later with Klarna or Affirm"><source src="loops/paylater.webm" type="video/webm"><source src="loops/paylater.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">03</span><div><h2>Pay later with Klarna or Affirm</h2><p>A package goes in the cart, and Klarna and Affirm sit right under Checkout.</p>
+        <small>paylater.mp4 684 KB · paylater.webm 254 KB · paylater.png 881 KB</small></div></div>
+    </article>
+    <article class="card wide">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/giftcard.png" aria-label="Gift cards"><source src="loops/giftcard.webm" type="video/webm"><source src="loops/giftcard.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">04</span><div><h2>Gift cards</h2><p>Pick $250, add who it's for and a note, and it's in the cart.</p>
+        <small>giftcard.mp4 746 KB · giftcard.webm 273 KB · giftcard.png 908 KB</small></div></div>
+    </article>
+    <article class="card">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/membership.png" aria-label="Memberships"><source src="loops/membership.webm" type="video/webm"><source src="loops/membership.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">05</span><div><h2>Memberships</h2><p>The Glow Club page: price, benefits and the treatments included each month.</p>
+        <small>membership.mp4 975 KB · membership.webm 379 KB · membership.png 927 KB</small></div></div>
+    </article>
+    <article class="card">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/redeem.png" aria-label="Redeem rewards"><source src="loops/redeem.webm" type="video/webm"><source src="loops/redeem.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">06</span><div><h2>Redeem rewards</h2><p>Points turn into $25 off, with a code to show at the front desk.</p>
+        <small>redeem.mp4 688 KB · redeem.webm 315 KB · redeem.png 887 KB</small></div></div>
+    </article>
+    <article class="card wide">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/book.png" aria-label="Book the next visit"><source src="loops/book.webm" type="video/webm"><source src="loops/book.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">07</span><div><h2>Book the next visit</h2><p>One tap from home: text the clinic or call.</p>
+        <small>book.mp4 955 KB · book.webm 380 KB · book.png 900 KB</small></div></div>
+    </article>
+    <article class="card">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/checkin.png" aria-label="Check-in code"><source src="loops/checkin.webm" type="video/webm"><source src="loops/checkin.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">08</span><div><h2>Check-in code</h2><p>The patient's code, for the front desk to scan and add visit points.</p>
+        <small>checkin.mp4 351 KB · checkin.webm 162 KB · checkin.png 875 KB</small></div></div>
+    </article>
+    <article class="card">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/scan.png" aria-label="AI skin scan"><source src="loops/scan.webm" type="video/webm"><source src="loops/scan.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">09</span><div><h2>AI skin scan</h2><p>The skin-scan start screen. The analysis itself isn't shown, because it calls the paid AI service.</p>
+        <small>scan.mp4 499 KB · scan.webm 216 KB · scan.png 1020 KB</small></div></div>
+    </article>
+    <article class="card wide">
+      <div class="media"><video autoplay muted loop playsinline preload="auto" poster="loops/brand.png" aria-label="Your brand, your app"><source src="loops/brand.webm" type="video/webm"><source src="loops/brand.mp4" type="video/mp4"></video></div>
+      <div class="cap"><span class="num">10</span><div><h2>Your brand, your app</h2><p>The same app for two clinics: Glow Aesthetics, then Med Spa SLO, each with its own name, photos and colour.</p>
+        <small>brand.mp4 1111 KB · brand.webm 385 KB · brand.png 975 KB</small></div></div>
+    </article>
+</main>
+<footer>How they're made: <code>tools/record.cjs</code> drives the app (the example clinic, signed in as its demo patient) with touch taps and swipes and records the screen. <code>tools/frames.py</code> adds the status bar and the loop dissolve. <code>tools/phone_loop.py</code> renders the phone in Blender. <code>tools/build.sh</code> runs it all and encodes. See <code>README.md</code>.</footer>
+<script>
+  // Cards rise in as you scroll; videos only play while on screen.
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    const v = e.target.querySelector("video");
+    if (e.isIntersecting) { e.target.classList.add("in"); v.play().catch(() => {}); } else v.pause();
+  }), { threshold: 0.15 });
+  document.querySelectorAll(".card").forEach((c) => io.observe(c));
+</script>
+</body></html>
