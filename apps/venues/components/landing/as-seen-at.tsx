@@ -4,8 +4,6 @@
  *   AsSeenAtSection   /med-spas: the big one. Words + event numbers, the classroom photo with a glass
  *                     label and a link to the organizers' recap; the judge's video once it's approved.
  *   AsSeenAtStamp     /medspa/app: a small stamp above "Why we built Atlas". Light on purpose.
- *   JudgeReactions    /medspa/app, at the end: "What the judges said". A marked placeholder until the
- *                     interview is in and approved (JUDGE_REACTIONS in lib/landing/medspa-funnel.ts).
  *
  * Claims: event facts only (from the recap). No prize, ranking or "finalist" wording, and no quotes until
  * the judge has approved them. Server-safe; YouTubeLite is the only client piece.
@@ -130,55 +128,5 @@ export function AsSeenAtStamp({ dark = false }: { dark?: boolean } = {}) {
         <ArrowUpRight className={cn("h-3.5 w-3.5 transition-colors", dark ? "text-white/60 group-hover:text-white" : "text-[#5B6878] group-hover:text-[#0B5FD6]")} aria-hidden />
       </RecapLink>
     </div>
-  );
-}
-
-/* ───────────── /medspa/app: "What the judges said", at the end ───────────── */
-export function JudgeReactions({ dark = false }: { dark?: boolean } = {}) {
-  const videos = approved();
-  if (videos.length === 0 && !JUDGE_REACTIONS.showSlots) return null;
-  return (
-    <section aria-labelledby="judges-h" className={cn("relative overflow-hidden py-16 sm:py-24", !dark && "border-t border-[#0B1B2B]/8 bg-[#F6F9FD]")}>
-      {/* CP-310: `dark` = on the grain band (the funnel alternates dark and soft white); the white card stays. */}
-      {dark ? <OceanBackground variant="deep" /> : <div aria-hidden className="pointer-events-none absolute -right-48 -top-48 h-[560px] w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(59,163,255,.16),transparent)]" />}
-      <div className="s-wrap relative">
-        <div className="mx-auto max-w-[44rem] text-center">
-          <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-            <span className={cn("text-[12.5px] font-bold uppercase tracking-[0.14em]", dark ? "text-[#9BD0FF]" : "text-[#0B5FD6]")}>{AS_SEEN_AT.short}</span>
-            <Logo className="h-5" light={dark} />
-          </p>
-          <h2 id="judges-h" className={cn("mt-5 text-[clamp(2rem,1.3rem+2.6vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]", dark ? "text-white" : "text-[#0B1B2B]")}>What the judges said.</h2>
-          <p className={cn("mx-auto mt-4 max-w-[34rem] text-[17px] leading-relaxed", dark ? "text-white/80" : "text-[#3A4A5C]")}>
-            We demoed our AI live for the judges and mentors at the {AS_SEEN_AT.event}. {videos.length ? "Here it is in their own words." : "Their reaction, on camera and in their own words, is coming soon."}
-          </p>
-        </div>
-
-        <div className={cn("mx-auto mt-10 max-w-[1080px] rounded-[32px] p-4 sm:p-7", dark ? "bg-white/[0.9] ring-1 ring-white/45 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_40px_90px_-50px_rgba(0,0,0,.8)]" : "bg-white shadow-[0_40px_90px_-50px_rgba(2,20,70,.45)] ring-1 ring-black/5")}>
-          {videos.length > 0 ? (
-            <div className="grid gap-10">{videos.map((v) => <JudgeQuote key={v.youtube} v={v} />)}</div>
-          ) : (
-            // PLACEHOLDER (CP-277): replaced by the judge's video + approved quote from JUDGE_REACTIONS.videos.
-            <div data-placeholder="judge-interview" className="grid items-center gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-10">
-              <div className="relative grid aspect-video place-items-center overflow-hidden rounded-3xl border border-dashed border-[#0B5FD6]/30 bg-gradient-to-br from-[#E6F1FF] via-[#F6F9FD] to-white">
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-white text-[#0B5FD6]/70 shadow-[0_10px_24px_-12px_rgba(11,95,214,.6)]">
-                  <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" aria-hidden><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
-                </span>
-                <span className="absolute left-4 top-4 rounded-full bg-white/85 px-3 py-1 text-[12px] font-semibold text-[#3A4A5C] ring-1 ring-[#0B1B2B]/8 backdrop-blur">Judge interview · coming soon</span>
-              </div>
-              <div className="rounded-3xl border border-dashed border-[#0B5FD6]/25 p-6">
-                <p className="text-[19px] font-semibold leading-snug text-[#3A4A5C]">Quote slot: this fills with the judge&apos;s own words once they&apos;ve approved them.</p>
-                <p className="mt-4 text-[14px] text-[#5B6878]">Name and role shown only with their OK.</p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <p className="mt-8 text-center">
-          <RecapLink className={cn("inline-flex items-center gap-1.5 rounded-full text-[15px] font-semibold hover:underline", dark ? "text-[#9BD0FF]" : "text-[#0B5FD6]")}>
-            See the event recap <ArrowUpRight className="h-4 w-4" aria-hidden />
-          </RecapLink>
-        </p>
-      </div>
-    </section>
   );
 }
