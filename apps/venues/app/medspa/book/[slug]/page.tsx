@@ -60,7 +60,7 @@ export default async function Page({ params, searchParams }: { params: { slug: s
           <div aria-hidden className="pointer-events-none fixed inset-0 bg-gradient-to-b from-[#02050D]/10 via-transparent to-[#02050D]/45" />
           <header className="relative z-10">
             <div className="s-wrap flex h-[52px] items-center justify-between sm:h-[68px]">
-              <a href="/med-spas" className="s-focus rounded-md" aria-label="Atlas Engine for med spas">
+              <a href="/" className="s-focus rounded-md" aria-label="Atlas Engine for med spas">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/atlas-engine-logo.png" alt="Atlas Engine" width={1315} height={494} className="h-6 w-auto sm:h-7" />
               </a>

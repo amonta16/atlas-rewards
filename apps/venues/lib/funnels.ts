@@ -33,8 +33,7 @@ export const FUNNEL_GROUPS: FunnelGroup[] = [
   },
   {
     id: "sites", label: "Websites", funnels: [
-      { id: "home", name: "Homepage", path: "/", thumb: true, what: "atlas-engine.app: the main site." },
-      { id: "med-spas", name: "Med spas site", path: "/med-spas", thumb: true, what: "The med spa page of the main site." },
+      { id: "home", name: "Homepage", path: "/", thumb: true, what: "atlas-engine.app: the med spa site, film first. /med-spas redirects here." },
       { id: "venues", name: "Venues site", path: "/venues", thumb: true, what: "Entertainment venues: arcades, karts, trampoline parks." },
       { id: "book-demo", name: "Book a demo", path: "/book-demo", thumb: true, stat: "demo_requests", what: "Calendar booking for demos (venues and general)." },
     ],

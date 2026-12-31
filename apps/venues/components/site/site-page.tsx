@@ -36,6 +36,7 @@ import { ReviewImageMarquee, useReviewImages } from "@/components/landing/review
 // CP-194: Dermis-style client results band under the hero.
 import { ClientResults } from "./client-results";
 import { Showcase } from "./showcase"; // CP-258
+import { FilmHero } from "./film-hero"; // CP-339
 export { AppShot } from "./showcase";
 // CP-196: GSAP scroll motion, wired from data-gs attributes (components/site/motion.ts).
 import { useSiteMotion } from "./motion";
@@ -61,7 +62,8 @@ function Page() {
     <div ref={rootRef} className="site overflow-x-clip">
       <Nav onStart={() => start("nav")} />
       <main id="main">
-        <Showcase onStart={() => start("hero")} />
+        <FilmHero onStart={() => start("hero")} onFilmEnd={() => start("film_end")} />
+        <Showcase under onStart={() => start("showcase")} />
         <MedspaAppsBand where="site" />
         <ClientResults />
         <Desk />
@@ -121,14 +123,15 @@ function Nav({ onStart }: { onStart: () => void }) {
     document.addEventListener("mousedown", off); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
   }, [menu]);
-  const link = "s-focus rounded-md px-3 py-2 text-[14.5px] font-medium text-[var(--s-ink-2)] hover:text-[var(--s-ink)]";
+  const light = !scrolled && !open; // CP-339: over the dark film hero
+  const link = cn("s-focus rounded-md px-3 py-2 text-[14.5px] font-medium", light ? "text-white/85 hover:text-white" : "text-[var(--s-ink-2)] hover:text-[var(--s-ink)]");
   return (
-    <header className={cn("sticky top-0 z-40 transition-[background,box-shadow] duration-300", scrolled || open ? "bg-[var(--s-pearl)]/85 shadow-[0_1px_0_var(--s-line)] backdrop-blur-xl" : "bg-transparent")}>
+    <header className={cn("sticky top-0 z-40 transition-[background,box-shadow] duration-300", scrolled || open ? cn("shadow-[0_1px_0_var(--s-line)] backdrop-blur-xl", open ? "bg-white" : "bg-white/90") : "bg-transparent")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       <div className="s-wrap flex h-[68px] items-center justify-between gap-6">
-        <Link href="/med-spas" className="s-focus flex items-center rounded-md" aria-label="Atlas Engine for med spas">
+        <Link href="/" className="s-focus flex items-center rounded-md" aria-label="Atlas Engine home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto" />
+          <img src={light ? "/atlas-engine-logo.png" : "/landing/atlas-engine-logo-navy.png"} alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto" />
         </Link>
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
           <div ref={menuRef} className="relative">
@@ -148,9 +151,9 @@ function Nav({ onStart }: { onStart: () => void }) {
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
           <Link href="/login" className={link}>Log in</Link>
-          <button type="button" onClick={onStart} className={cn("s-btn s-focus !h-11 !px-5 text-[15px]", scrolled ? "s-btn-primary" : "s-btn-quiet")}>See your app free</button>
+          <button type="button" onClick={onStart} className={cn("s-btn s-focus !h-11 !px-5 text-[15px]", scrolled ? "s-btn-primary" : "s-btn-light")}>See your app free</button>
         </div>
-        <button type="button" onClick={() => setOpen((v) => !v)} className="s-focus grid h-10 w-10 place-items-center rounded-full lg:hidden" aria-expanded={open} aria-label="Menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+        <button type="button" onClick={() => setOpen((v) => !v)} className={cn("s-focus grid h-10 w-10 place-items-center rounded-full lg:hidden", light && "text-white")} aria-expanded={open} aria-label="Menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
       </div>
       {open && (
         <div className="s-wrap flex flex-col gap-1 pb-5 lg:hidden">
