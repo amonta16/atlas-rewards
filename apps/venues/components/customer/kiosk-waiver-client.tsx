@@ -191,11 +191,12 @@ export function KioskWaiverClient({ business, waiver, mode: surface = "kiosk" }:
 
   // ── confirmation ──────────────────────────────────────────────────────────
   if (done) {
-    const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/signup` : "";
+    // CP-339: path-style tablets (/<slug>/kiosk on the apex) need the slug, or the QR opens a 404.
+    const slugBase = typeof window !== "undefined" && window.location.pathname.startsWith(`/${business.slug}/`) ? `/${business.slug}` : "";
+    const joinUrl = typeof window !== "undefined" ? `${window.location.origin}${slugBase}/signup` : "";
     if (surface === "web") {
       // Subdomain (<slug>.root/kiosk) → /site; path-style (/<slug>/kiosk) → /site/<slug>.
-      const pathStyle = typeof window !== "undefined" && window.location.pathname.startsWith(`/${business.slug}/`);
-      const siteHref = pathStyle ? `/site/${business.slug}` : "/site";
+      const siteHref = slugBase ? `/site/${business.slug}` : "/site";
       return (
         <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-5">
           <div className="w-full max-w-lg bg-white rounded-3xl border shadow-sm p-7 text-center">
