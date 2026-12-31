@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getClinic } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
+import { confirmPayments } from "@/lib/payments";
 import { getOrderPoints, getPurchases, type Purchase } from "@/lib/orders";
 import { EarnedOverlay } from "@/components/earned-overlay";
 import { OrderWatcher } from "@/components/order-watcher";
@@ -20,7 +21,11 @@ export default async function Orders({ params, searchParams }: {
   const clinic = (await getClinic(params.clinic))!;
   const base = `/${clinic.slug}`;
   const patient = await getPatient(clinic);
-  const all = patient.signedIn ? await getPurchases(clinic) : [];
+  let all = patient.signedIn ? await getPurchases(clinic) : [];
+  if (searchParams.paid && all.some((o) => o.id === searchParams.order && o.status === "pending")) {
+    await confirmPayments(clinic);
+    all = await getPurchases(clinic);
+  }
   // A pending order is a checkout the patient didn't finish, except the one they just paid for (the webhook may be a second behind).
   const list = all.filter((o) => o.status !== "pending" || (o.id === searchParams.order && searchParams.paid));
   const just = list.find((o) => o.id === searchParams.order) ?? null;

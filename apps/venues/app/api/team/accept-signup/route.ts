@@ -18,9 +18,9 @@
  *   5. Returns a sign-in URL the page redirects to.
  *
  * If the email already exists (someone accepted an invite to a second
- * business with the same address), we DON'T touch their password — we
- * just attach the new role via accept_invitation. The client should
- * route them into the existing-account branch.
+ * business with the same address), we DON'T touch their account: the
+ * route answers 409 { existing_account: true } and the client moves them to
+ * the existing-account branch (sign in, then accept).
  *
  * Body:
  *   { token: string; password: string; full_name: string; birthday?: string }
@@ -97,19 +97,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: e?.message ?? "create user failed" }, { status: 500 });
   }
 
+  // CP-341: the email already has an account. Leave it untouched and send them
+  // to the "type your existing password" step; the role is attached once they
+  // have signed in as that account. (This used to search only the first 200
+  // users, so some invites failed.)
   if (existing) {
-    // Look up the existing user by email.
-    const { data: list, error: listErr } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-    if (listErr) return NextResponse.json({ error: "could not look up existing user" }, { status: 500 });
-    const match = (list?.users ?? []).find(u => (u.email ?? "").toLowerCase() === email);
-    if (!match) return NextResponse.json({ error: "existing user could not be located" }, { status: 500 });
-    userId = match.id;
-
-    // Defensive: confirm the email if it somehow isn't (legacy invitees
-    // who failed under the old client-side signUp flow).
-    if (!match.email_confirmed_at) {
-      await admin.auth.admin.updateUserById(match.id, { email_confirm: true });
-    }
+    return NextResponse.json(
+      { error: "This email is already registered. Sign in with your existing password.", existing_account: true },
+      { status: 409 },
+    );
   }
 
   if (!userId) return NextResponse.json({ error: "user id missing" }, { status: 500 });
@@ -148,7 +144,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         sign_in_url: perBiz.toString(),
-        existing_account: existing,
+        existing_account: false,
       });
     }
   }
@@ -156,6 +152,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     sign_in_url: signInUrl.toString(),
-    existing_account: existing,
+    existing_account: false,
   });
 }

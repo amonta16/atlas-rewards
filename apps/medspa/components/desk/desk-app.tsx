@@ -162,14 +162,25 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
     setToast({ text, undo }); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(null), undo ? 9000 : 3500);
   }, []);
 
+  const ordersSeen = useRef<number | null>(null);
   const refreshCounts = useCallback(() => {
-    Promise.all([api.due().catch(() => []), api.orders().catch(() => []), api.pendingReviews().catch(() => [])]).then(([d, o, r]) => setCounts({
-      due: dueNow(d).length,
-      orders: o.filter((x) => x.status === "reserved" || x.status === "paid").length,
-      reviews: r.length,
-    }));
-  }, [api]);
+    Promise.all([api.due().catch(() => []), api.orders().catch(() => null), api.pendingReviews().catch(() => [])]).then(([d, o, r]) => {
+      const orders = o ? o.filter((x) => x.status === "reserved" || x.status === "paid").length : null;
+      if (orders != null) {
+        if (ordersSeen.current != null && orders > ordersSeen.current) say("New shop order. It's in Shop orders.");
+        ordersSeen.current = orders;
+      }
+      setCounts((c) => ({ due: dueNow(d).length, orders: orders ?? c.orders, reviews: r.length }));
+    });
+  }, [api, say]);
   useEffect(() => { refreshCounts(); }, [refreshCounts]);
+  // CP-341: a desk stays open all day. Look for new orders every minute and say so.
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === "visible") refreshCounts(); };
+    const t = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); };
+  }, [refreshCounts]);
 
   // CP-330: "!" next to Atlas until he's been opened this week, and again when more patients are due than last time.
   const [atlasSeen, setAtlasSeen] = useState<{ week: number; due: number } | null | undefined>(undefined);

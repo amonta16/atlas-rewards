@@ -15,10 +15,11 @@
  *      we never create an orphan auth user) + returns the existing auth
  *      uid for this email, or NULL.
  *   2. New: admin.auth.admin.createUser({ email, password, email_confirm }).
- *      Existing: admin.auth.admin.updateUserById to (re)set the password +
- *      confirm the email, repairing any legacy raw-SQL row.
+ *      Existing: the account is left alone (CP-341). It used to get a new
+ *      password that was handed to the inviter, so a manager could take over
+ *      any account by typing its email.
  *   3. attach_team_role RPC — profiles upsert + business_users insert.
- *   4. Return the email + password + login URL so the inviter can share.
+ *   4. Return the email + password (null for an existing account) + login URL.
  *
  * Body:
  *   { email, role, business_id?, full_name?, password? }
@@ -129,16 +130,9 @@ export async function POST(req: NextRequest) {
     userId = created.user.id;
     createdNew = true;
   } else {
+    // CP-341: never touch the password (or email) of an account that already
+    // exists. They get the role and keep the password they have.
     userId = existingId;
-    // Existing account → reset the password to the new one (and confirm the
-    // email) through GoTrue so email+password sign-in works immediately,
-    // even if the row was a legacy raw-SQL insert.
-    try {
-      await admin.auth.admin.updateUserById(userId, {
-        password: teamPassword,
-        email_confirm: true,
-      });
-    } catch { /* non-fatal — the user already exists and is usable */ }
   }
 
   // ─── 3. Wire the profile + role (permission re-checked inside). ──
@@ -170,7 +164,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     email,
-    password: teamPassword,
+    password: createdNew ? teamPassword : null,
     login_url: loginUrl,
     role,
     business_id: businessId,
