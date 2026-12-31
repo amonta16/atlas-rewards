@@ -418,12 +418,13 @@ export const FOLLOWUPS = { firstHours: 3, secondHours: 24, beforeEndHours: 4 };
 export const PREVIEW = { contactRequired: true };
 
 /**
- * CP-338 · the full demo film at the end of /medspa/app (components/landing/demo-video.tsx).
+ * CP-338 · the full demo film: end of /medspa/app and top of the home page (components/landing/film-player.tsx).
  * 720p copy of Claude outputs/atlas-explainer-v3/atlas-explainer.mp4. New cut: use a new file name (browsers cache it).
  */
 export const DEMO_VIDEO = {
   src: "/videos/medspa-demo-v1.mp4",
   poster: "/videos/medspa-demo-v1.jpg",
+  thumb: "/videos/medspa-film-thumb.jpg", // CP-339: "Your med spa. Your app." (thumbnail B), home page + link previews
   length: "10:31",
   title: "See the whole app in action.",
   sub: "Watch how patients book, buy and come back, and what you see on your side.",

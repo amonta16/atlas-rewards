@@ -14,8 +14,8 @@ export const REVIEW_BUCKET = "site-reviews";
 
 /** Where an image can show. Keep in sync with the CHECK in the CP-240 SQL. */
 export const REVIEW_PLACEMENTS = [
-  { id: "medspa", label: "Med spa pages", hint: "/med-spas, /medspa and the app-preview lead magnet" },
-  { id: "general", label: "All-business home", hint: "atlas-engine.app" },
+  { id: "medspa", label: "Med spa pages", hint: "atlas-engine.app and the app-preview lead magnet" },
+  { id: "general", label: "All-business home", hint: "retired page (CP-339): shows nowhere now" },
   { id: "venues", label: "Entertainment venues", hint: "/venues" },
 ] as const;
 export type ReviewPlacement = (typeof REVIEW_PLACEMENTS)[number]["id"];

@@ -493,7 +493,7 @@ export function PreviewStart() {
           <header className="s-wrap relative z-10 flex h-[72px] items-center justify-between">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/landing/atlas-engine-logo-navy.png" alt="Atlas Engine" width={1315} height={494} className="h-7 w-auto brightness-0 invert" />
-            <a href="/med-spas" className="text-[14px] font-semibold text-white/85 hover:text-white">How it works</a>
+            <a href="/" className="text-[14px] font-semibold text-white/85 hover:text-white">How it works</a>
           </header>
           <main className="s-wrap relative pb-32 pt-3 text-center sm:pb-40 sm:pt-6">
             {/* CP-308: direct, starts with the verb (CP-309: the subhead is one short line; the checklist under the box carries Free / no card / a minute); the power words in Instrument Serif italic with the chrome sweep.

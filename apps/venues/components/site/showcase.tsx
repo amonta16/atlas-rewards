@@ -4,7 +4,7 @@
  * a rail of features (Automated offers, Memberships, Rewards, Patient financing, Front desk) and a phone
  * whose screen changes with the tab; it rotates every 4.5 s, a tap holds a tab.
  * CP-258: moved out of site-page.tsx so the /medspa/app funnel can show it too (`embedded`), under the team
- * section. /med-spas uses it as its top. The nav's Product menu picks a tab with the "atlas:feature" event.
+ * section. The home page shows it under the film (`under`). The nav's Product menu picks a tab with the "atlas:feature" event.
  */
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, BookOpen, Check, Clock, Landmark, ListChecks, MessageSquareText, Send, Star, UserPlus } from "lucide-react";
@@ -20,9 +20,10 @@ import { FactMark, type Mark } from "./fact-marks";
 type Feature = { id: string; label: string; Icon: (p: { on?: boolean; className?: string }) => React.ReactElement; blurb: string; title: string; facts: [string, string, Mark][]; status?: string; screen: React.ReactNode };
 const DWELL = 4500;
 
-export function Showcase({ onStart, embedded = false }: { onStart: () => void; embedded?: boolean }) {
+export function Showcase({ onStart, embedded = false, under = false }: { onStart: () => void; embedded?: boolean; under?: boolean }) {
+  // CP-339: `under` = below the film hero on the home page: an h2 and no nav offset, everything else as before.
   // CP-258: `embedded` = inside another page (the /medspa/app funnel): an h2, no nav offset, its own anchor.
-  const H = (embedded ? "h2" : "h1") as "h1";
+  const H = (embedded || under ? "h2" : "h1") as "h1";
   const features: Feature[] = [
     { id: "recall", label: "Automated offers", Icon: IconRecall, title: "She comes back on time, not when she remembers.", blurb: "Every treatment carries how long results last. As they start to fade, her app sends her an offer to come back in, on its own.", facts: [["Per treatment", "Each treatment on your menu carries its own timing.", Clock], ["Sends itself", "The offer goes out on time. The desk logs today's treatment and the clock restarts.", Send]], screen: <AppShot src="/landing/app-screens/shop.jpg" alt="A practice's app with a treatment package to rebook" /> },
     { id: "members", label: "Memberships", Icon: IconMembership, title: "Revenue on the first of the month.", blurb: "Sold in the app, billed through your own Stripe, banking a monthly credit toward treatments.", facts: [["Your Stripe", "Dues settle in the practice's own account, never ours.", "stripe"], ["Banked credit", "A monthly credit toward treatments, shown on her card.", Landmark]], screen: <AppShot src="/landing/app-screens/membership.jpg" alt="The membership tab in a practice's app" /> },
@@ -46,7 +47,7 @@ export function Showcase({ onStart, embedded = false }: { onStart: () => void; e
     return () => clearTimeout(t);
   }, [i, paused, features.length]);
   return (
-    <section id={embedded ? "how-it-works" : "product"} className={cn("relative overflow-hidden", embedded ? "border-t border-[var(--s-line)] pt-16 sm:pt-20" : "-mt-[68px] pt-[100px] sm:pt-[124px]")} aria-labelledby={embedded ? "how-title" : "hero-title"}>
+    <section id={embedded ? "how-it-works" : "product"} className={cn("relative overflow-hidden", embedded ? "border-t border-[var(--s-line)] pt-16 sm:pt-20" : under ? "scroll-mt-16 pt-16 sm:pt-20" : "-mt-[68px] pt-[100px] sm:pt-[124px]")} aria-labelledby={embedded ? "how-title" : "hero-title"}>
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="s-blob absolute -right-[12%] -top-[25%] h-[820px] w-[820px] rounded-full bg-[radial-gradient(closest-side,rgba(57,160,255,.22),transparent)]" />
         <div className="absolute -left-[18%] top-[35%] h-[640px] w-[640px] rounded-full bg-[radial-gradient(closest-side,rgba(11,95,214,.10),transparent)]" />
