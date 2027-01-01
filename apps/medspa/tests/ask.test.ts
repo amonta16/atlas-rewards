@@ -104,3 +104,14 @@ test("odd clinic data doesn't break it", () => {
   assert.match(menuAnswer(f, "book me in")!.answer.text, /team can find you a time/);
   assert.equal(menuAnswer(f, ""), null);
 });
+
+test("private treatments show only to someone who asks about them", () => {
+  const G = askFacts({ ...{ name: "D", phone: "8055550142", address: null, booking: "call", payLater: null, visitPoints: 0, pointsPerDollar: 0, shopItems: [], plans: [] },
+    treatments: [T("int", "Intimate Lightening", "Skin", 9900, null, 30, "For pigment and glow."), T("ipl", "Lumecca IPL", "Laser", null, null, 30, "For sun spots.")] });
+  const keys = (q: string) => menuAnswer(G, q)?.answer.cards ?? [];
+  assert.deepEqual(keys("What helps dark spots?"), ["t:ipl"]);
+  assert.deepEqual(keys("Before a wedding?"), []);
+  assert.deepEqual(keys("do you do lightening"), []);
+  assert.deepEqual(keys("how much is intimate lightening?"), ["t:int"]);
+  assert.ok(!starterQuestions(G).some((s) => /intimate/i.test(s)));
+});

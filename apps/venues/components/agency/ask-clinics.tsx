@@ -6,7 +6,9 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 export type AskClinicRow = {
-  id: string; slug: string; name: string; demo: boolean; enabled: boolean; approved_at: string | null; missing: string[];
+  id: string; slug: string; name: string; demo: boolean; enabled: boolean; missing: string[];
+  /** People with a login at the clinic who can answer messages. */
+  staff?: number;
   questions: number; cents: number; cap_cents: number; agreed: number; conversations: number; waiting: number; oldest_waiting: string | null;
 };
 
@@ -29,7 +31,7 @@ export function AskClinics({ initial, origin }: { initial: AskClinicRow[]; origi
     setBusy(null);
     const s = data as { enabled?: boolean; missing?: string[] } | null;
     if (failed || !s) return setError({ id: r.id, text: failed?.message ?? "That didn't save. Try again." });
-    setRows((all) => all.map((x) => (x.id === r.id ? { ...x, enabled: !!s.enabled, missing: s.missing ?? x.missing, approved_at: x.approved_at ?? (s.enabled ? new Date().toISOString() : null) } : x)));
+    setRows((all) => all.map((x) => (x.id === r.id ? { ...x, enabled: !!s.enabled, missing: s.missing ?? x.missing } : x)));
   }
 
   if (!rows.length) return <p className="mt-8 text-sm text-slate-500">No med spas yet.</p>;
@@ -48,7 +50,8 @@ export function AskClinics({ initial, origin }: { initial: AskClinicRow[]; origi
               <div className="min-w-[220px] flex-1">
                 <p className="font-semibold text-slate-900">{r.name}{r.demo && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Demo</span>}</p>
                 {blocked ? <p className="mt-0.5 text-sm text-slate-500">Needs {r.missing.map((m) => NEEDS[m] ?? m).join(", ")} first</p>
-                  : <p className="mt-0.5 text-sm text-slate-500">{r.enabled ? "On" : r.approved_at ? "Paused" : "Ready to turn on"}</p>}
+                  : <p className="mt-0.5 text-sm text-slate-500">{r.enabled ? "On" : "Turned off"}</p>}
+                {r.enabled && r.staff === 0 && <p className="mt-0.5 text-sm text-amber-700">No team logins yet, so its messages come to Atlas admins</p>}
                 <p className="mt-1 flex gap-4 text-sm">
                   <a href={`${origin}/${r.slug}/desk?view=builder`} target="_blank" rel="noreferrer" className="font-medium text-ocean-hover underline">App Builder</a>
                   {r.enabled && <a href={`${origin}/${r.slug}/ask`} target="_blank" rel="noreferrer" className="font-medium text-ocean-hover underline">See it</a>}

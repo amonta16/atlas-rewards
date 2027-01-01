@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { answerAsk, factsFrom } from "../lib/ask";
+import { askEmail, askEmailFor } from "../lib/notifications/ask-email";
 import { costCents, type Used } from "../lib/atlas-write";
 
 const biz = {
@@ -57,4 +58,12 @@ test("what an answer costs", () => {
   let used: Used | null = null;
   void answerAsk(facts, "what is relaxing here", [], async (_s, _u, on) => { on?.({ model: "claude-opus-5-6", input: 2000, output: 200 }); return null; }, (u) => { used = u; });
   assert.ok(used); assert.ok(Math.abs(costCents(used!) - 1.2) < 1e-9);
+});
+
+test("a patient's message is emailed to the clinic's managers, or to Atlas while the clinic has no team", () => {
+  const team = [{ user_id: "boss", role: "business_manager" }, { user_id: "desk", role: "business_staff" }];
+  assert.equal(askEmailFor("boss", team, false), "manager"); assert.equal(askEmailFor("desk", team, false), null); // the desk gets the push and the bell
+  assert.equal(askEmailFor("atlas", team, true), null); assert.equal(askEmailFor("atlas", [], true), "atlas"); assert.equal(askEmailFor("someone", [], false), null);
+  const m = askEmail("patient_message", { name: "Solo Spa", slug: "solo" }, true)!;
+  assert.match(m.foot, /nobody at Solo Spa has a login yet/); assert.equal(m.path, "/solo/desk?view=messages");
 });

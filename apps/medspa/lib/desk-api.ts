@@ -147,8 +147,8 @@ export type InboxRow = {
   last_at: string; last_body: string | null; last_from_team: boolean; waiting_since: string | null; unread: boolean;
 };
 export type DeskMessage = { id: string; from_team: boolean; author_name: string | null; mine: boolean; body: string; created_at: string };
-/** CP-342: is the Ask tab on, and what's missing before it can be. `approved`: Atlas has switched it on once. */
-export type AskState = { enabled: boolean; approved: boolean; admin: boolean; missing: ("photo" | "phone" | "menu")[] };
+/** Is the Ask tab on, and what's missing before it can be. On by default since CP-343. */
+export type AskState = { enabled: boolean; admin: boolean; missing: ("photo" | "phone" | "menu")[] };
 
 export interface DeskApi {
   // ── messages from the Ask tab (CP-342) ──
@@ -678,7 +678,7 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
   const packages = new Map<string, PackageRow[]>([["m0", [{ id: "o1", item_name: "HydraFacial, 3 sessions", treatment_id: null, sessions_total: 3, sessions_used: 1 }]]]);
   const vouchers: DeskVoucher[] = [{ redemption_id: "r1", membership_id: "m2", reward_name: rewards[1]?.name ?? "15-min trial session", point_cost: rewards[1]?.point_cost ?? 180, status: "pending", code: "QGSB6K", member_name: "Olivia Brooks", expires_at: ahead(20), fulfilled_at: null }];
   const gifts: DeskGift[] = [{ saved_id: "g1", membership_id: "m1", full_name: "Emma Chen", title: "Welcome gift", description: "Our thank-you for joining.", gift_reward_name: "$25 off your first purchase", redeem_code: "WELC25X", expires_at: ahead(6), fulfilled_at: null }];
-  let demoAsk: AskState = { enabled: true, approved: true, admin: false, missing: [] };
+  let demoAsk: AskState = { enabled: true, admin: false, missing: [] };
   let orders: OrderRow[] = [
     { id: "o2", user_id: "u4", full_name: "Mia Johnson", phone: "8055550111", item_name: "SkinCeuticals C E Ferulic®", kind: "product", quantity: 1, amount_cents: 18200, status: "reserved", pay_method: "in_person", sessions_total: null, sessions_used: 0, gift_code: null, recipient_name: null, created_at: ago(1) },
     { id: "o3", user_id: "u5", full_name: "Isabella Nguyen", phone: "8055550166", item_name: "Gift card · $100", kind: "gift_card", quantity: 1, amount_cents: 10000, status: "paid", pay_method: "stripe", sessions_total: null, sessions_used: 0, gift_code: "PFP3-RBKU", recipient_name: "Mom", created_at: ago(2) },
