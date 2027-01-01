@@ -53,6 +53,25 @@ export class StripeError extends Error {
   }
 }
 
+const relaySecret = () => (process.env.MEDSPA_PUSH_SECRET ?? "").trim();
+
+/** Can this app start card payments: with its own key, or through the venue app? */
+export const paymentsConfigured = () => !!process.env.STRIPE_SECRET_KEY || !!relaySecret();
+
+/** CP-341: server-to-server call to the venue app's /api/medspa-payments. */
+export async function paymentsRelay<T = any>(body: Record<string, unknown>): Promise<T> {
+  const origin = process.env.VENUE_APP_ORIGIN || "https://www.atlas-engine.app";
+  const res = await fetch(`${origin}/api/medspa-payments`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-medspa-push-secret": relaySecret() },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new StripeError(res.status, json);
+  return json as T;
+}
+
 /**
  * One call to Stripe. `account` = connected account id to act on behalf of.
  * `idempotencyKey` for anything that creates money-moving objects.
@@ -63,6 +82,10 @@ export async function stripe<T = any>(
   params?: Record<string, unknown>,
   opts: { account?: string | null; idempotencyKey?: string } = {},
 ): Promise<T> {
+  // CP-341: the med spa app has no Stripe key; the venue app, which has it, makes the call.
+  if (!process.env.STRIPE_SECRET_KEY && relaySecret() && opts.account && method === "POST") {
+    return paymentsRelay<T>({ action: "call", account: opts.account, path, params, idempotencyKey: opts.idempotencyKey });
+  }
   const headers: Record<string, string> = {
     Authorization: `Bearer ${platformKey()}`,
     "Stripe-Version": VERSION,

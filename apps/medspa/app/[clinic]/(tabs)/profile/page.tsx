@@ -10,6 +10,8 @@ import { NotifyRow } from "@/components/notifications";
 import { CheckinCode } from "@/components/checkin-code";
 import { bookFor, planFirstTreatment } from "@/lib/booking";
 import { getStaff } from "@/lib/staff";
+import { confirmPayments } from "@/lib/payments";
+import { OrderWatcher } from "@/components/order-watcher";
 import { DeleteAccountRow } from "@/components/delete-account";
 import { AddEmail } from "@/components/add-email"; // CP-272
 
@@ -20,12 +22,16 @@ export default async function Profile({ params, searchParams }: { params: { clin
   const patient = await getPatient(clinic);
   const base = `/${clinic.slug}`;
   const justJoined = searchParams.membership === "success";
+  // CP-341: paid but not marked yet. Apply it, and re-check until the membership shows.
+  const waiting = justJoined && !searchParams.demo && patient.signedIn && !patient.isMember;
+  if (waiting) await confirmPayments(clinic);
   const staff = patient.signedIn ? await getStaff(clinic).catch(() => null) : null;
   const isStaff = !!staff && typeof staff === "object";
 
   return (
     <>
       <TopBar slug={clinic.slug} title="Profile" />
+      {waiting && <OrderWatcher />}
       {justJoined && (
         <section className="mx-4 mt-3 flex gap-3 rounded-card bg-ink p-5 text-white shadow-card">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15"><IcCheck className="h-5 w-5" /></span>

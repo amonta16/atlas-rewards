@@ -49,6 +49,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUsers } from "@/lib/notifications/push-server";
+import { emailShopOrder } from "@/lib/notifications/shop-order-email";
 import { requireMachineSecret } from "@/lib/api-auth";
 
 export const dynamic = "force-dynamic";
@@ -138,6 +139,7 @@ export async function POST(req: Request) {
     link_path: resolved.link_path ?? "/app",
     kind: resolved.kind ?? "generic",
   }, resolved.business_id ?? null);  // CP-51: scope push to the row's business
+  await emailShopOrder(resolved); // CP-341
 
   // CP-120: stamp the row so the per-minute cron doesn't send it AGAIN.
   // `.is("push_sent_at", null)` keeps this race-safe: if the cron got there

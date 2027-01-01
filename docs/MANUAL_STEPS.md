@@ -60,7 +60,7 @@ Claude already did: created the Vercel project `atlas-medspa`, set it to `apps/m
 (Supabase URL + anon key, root domain, VAPID public key, venue origin), added `med.atlas-engine.app`, and deployed.
 Left for you (secrets Claude shouldn't handle):
 - [ ] Vercel → atlas-medspa → Settings → Environment Variables → add `SUPABASE_SERVICE_ROLE_KEY` (copy from Supabase → Project Settings → API Keys → service_role, or from your `apps\medspa\.env.local`). Sensitive, all environments → Save → Deployments → ⋯ → Redeploy.
-- [ ] Later, for real card payments: add `STRIPE_SECRET_KEY` the same way (the live `sk_live_…` key from Stripe). Until then, the buy buttons fall back to book / text / call.
+- [x] Card payments (CP-341): no Stripe key needed here. The med spa app asks atlas-rewards, which holds the key, through `/api/medspa-payments`; `/api/stripe/connect/sync` (every minute) marks orders and memberships paid. The Connect webhook is optional.
 
 ## Text-message sign-in (Twilio)
 Until this is on, the app's sign-in screen uses email + password by itself. It switches to phone numbers within a minute of you turning this on; email stays as a second option so existing accounts keep their points.
