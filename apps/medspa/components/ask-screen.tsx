@@ -4,6 +4,7 @@
  *   welcome        the clinic's own person, a question box and a few starters
  *   ?view=chat     the AI assistant, always labelled as one
  *   ?team=1        messages with the clinic's team (also where a "… replied" notification lands)
+ * Moving between the welcome and a conversation is one motion, both ways (CP-343, ask-motion.ts).
  * The AI conversation stays in this tab's memory and is never stored; team messages are.
  */
 import Link from "next/link";
@@ -18,6 +19,7 @@ import { shortName } from "@/lib/format";
 import { pushState, turnOnPush } from "@/lib/push-client";
 import { teamChat, type ChatMsg, type TeamChat } from "@/lib/team-chat";
 import { ActionButton } from "./action-sheet";
+import { ASK_OPEN_MS, useAskMotion } from "./ask-motion";
 import { useGate } from "./gate";
 import { GlideLink } from "./glide";
 import { IcBack, IcBell, IcChat, IcPhone } from "./icons";
@@ -47,6 +49,10 @@ export function AskScreen(props: AskScreenProps) {
   const who = `${slug}:${patient.userId ?? (patient.signedIn ? "demo" : "guest")}`;
   const [msgs, setMsgs] = useState<Msg[]>(() => kept.get(who) ?? []);
   const [typing, setTyping] = useState(false);
+  const stage = useAskMotion(view);
+  // "Back to your chat" is decided on arriving at the welcome screen, so it never pops in while a first question is leaving it.
+  const [arrived, setArrived] = useState({ view, chat: msgs.length > 0 });
+  if (arrived.view !== view) setArrived({ view, chat: view === "welcome" ? msgs.length > 0 : arrived.chat });
   const [draft, setDraft] = useState("");
   const [consentFor, setConsentFor] = useState<string | null>(null);
   const agreed = useRef(props.agreed);
@@ -62,20 +68,34 @@ export function AskScreen(props: AskScreenProps) {
     const url = `${path}?${to === "team" ? "team=1" : "view=chat"}`;
     if (view === "welcome") window.history.pushState(null, "", url); else window.history.replaceState(null, "", url);
   };
-  const back = () => { if (window.history.length > 1 && cameFromWelcome.current) router.back(); else window.history.replaceState(null, "", path); };
+  const back = () => { stage.mark(); if (window.history.length > 1 && cameFromWelcome.current) router.back(); else window.history.replaceState(null, "", path); };
   const cameFromWelcome = useRef(false);
   useEffect(() => { if (view === "welcome") cameFromWelcome.current = true; }, [view]);
+  // Tapping the Ask tab inside a conversation is the same as Back.
+  const toWelcome = useRef(back);
+  toWelcome.current = back;
+  useEffect(() => {
+    if (view === "welcome") return;
+    const tap = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(e.target as Element | null)?.closest?.(`a[data-glide-tab-url="/${slug}/ask"]`)) return;
+      e.preventDefault(); toWelcome.current();
+    };
+    document.addEventListener("click", tap, true);
+    return () => document.removeEventListener("click", tap, true);
+  }, [view, slug]);
 
-  async function ask(text: string, again = false) {
+  async function ask(text: string, again = false, tapped?: Element | null) {
     const q = text.replace(/\s+/g, " ").trim();
     if (!q || typing) return;
-    if (view !== "chat") go("chat");
+    const ready = view === "welcome" ? new Promise((r) => setTimeout(r, ASK_OPEN_MS)) : null;
+    if (view !== "chat") { stage.mark(tapped); go("chat"); }
     const earlier = pairs(msgs);
     if (!again) put((m) => [...m, { id: nextId++, q }]);
     setTyping(true);
     try {
       const res = await fetch(`/api/${slug}/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q, earlier }) });
       const d = (await res.json().catch(() => ({}))) as { answer?: AskAnswer; cards?: AskCard[]; need?: "signin" | "consent"; error?: string };
+      await ready;
       if (!res.ok || !d.answer) throw new Error(d.error || "");
       if (d.need === "consent" && !agreed.current) setConsentFor(q); // answered after they choose
       else put((m) => [...m, { id: nextId++, answer: d.answer, cards: d.cards ?? [], need: d.need === "signin" ? "signin" : undefined }]);
@@ -86,7 +106,7 @@ export function AskScreen(props: AskScreenProps) {
   }
 
   /** Opens the team conversation, carrying the question over for them to look at and send. */
-  const toTeam = (text = "") => require(() => { if (text) setDraft(text); go("team"); });
+  const toTeam = (text = "") => require(() => { if (text) setDraft(text); stage.mark(); go("team"); });
 
   async function agree(yes: boolean) {
     const q = consentFor!;
@@ -96,21 +116,24 @@ export function AskScreen(props: AskScreenProps) {
     void ask(q, true);
   }
 
-  if (view === "welcome") return <Welcome {...props} onAsk={ask} onTeam={() => toTeam()} />;
+  const inTeam = stage.chat === "team";
   return (
-    <>
-      <ChatFrame
-        {...props} back={back} status={view === "team" ? "Messages with the team" : "AI assistant, not a person"}
-        composer={view === "team"
-          ? on && patient.signedIn ? <Composer key="team" label="Message the team" value={draft} onChange={setDraft} limit={2000} onSend={async (t) => { await team.send(t); setDraft(""); window.dispatchEvent(new Event("ms-chat-sent")); }} note="Not for emergencies. If it's urgent, call 911." /> : null
-          : <Composer key="ai" label="Ask a question" limit={500} busy={typing} onSend={(t) => { void ask(t); }} note={<>Answers come from the clinic&apos;s menu. <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={() => toTeam()}>Message the team</button></>} />}
-      >
-        {view === "team"
-          ? <Team {...props} api={team} onAsk={on ? () => go("chat") : null} />
-          : <Answers {...props} msgs={msgs} typing={typing} onTeam={toTeam} onAsk={(q) => void ask(q)} onAgain={(q) => { put((m) => m.slice(0, -1)); void ask(q, true); }} />}
-      </ChatFrame>
+    <div ref={stage.root}>
+      {(view === "welcome" || stage.moving) && <Welcome {...props} chatting={arrived.chat && msgs.length > 0} onAsk={(q, el) => void ask(q, false, el)} onTeam={() => toTeam()} onChat={() => { stage.mark(); go("chat"); }} />}
+      {(view !== "welcome" || stage.moving) && (
+        <ChatFrame
+          {...props} back={back} status={inTeam ? "Messages with the team" : "AI assistant, not a person"} leaving={view === "welcome"} tall={stage.moving ? stage.tall : 0}
+          composer={inTeam
+            ? on && patient.signedIn ? <Composer key="team" label="Message the team" value={draft} onChange={setDraft} limit={2000} onSend={async (t) => { await team.send(t); setDraft(""); window.dispatchEvent(new Event("ms-chat-sent")); }} note="Not for emergencies. If it's urgent, call 911." /> : null
+            : <Composer key="ai" label="Ask a question" limit={500} busy={typing} onSend={(t) => { void ask(t); }} note={<>Answers come from the clinic&apos;s menu. <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={() => toTeam()}>Message the team</button></>} />}
+        >
+          {inTeam
+            ? <Team {...props} api={team} onAsk={on ? () => go("chat") : null} />
+            : <Answers {...props} msgs={msgs} typing={typing} onTeam={toTeam} onAsk={(q) => void ask(q)} onAgain={(q) => { put((m) => m.slice(0, -1)); void ask(q, true); }} />}
+        </ChatFrame>
+      )}
       {consentFor && <Consent clinicName={clinicName} onDone={agree} />}
-    </>
+    </div>
   );
 }
 
@@ -123,30 +146,37 @@ function pairs(msgs: Msg[]) {
 
 /* ───────────── welcome ───────────── */
 
-function Welcome({ welcome, clinicName, on, onAsk, onTeam }: AskScreenProps & { onAsk: (q: string) => void; onTeam: () => void }) {
+function Welcome({ welcome, clinicName, on, chatting, onAsk, onTeam, onChat }: AskScreenProps & { chatting: boolean; onAsk: (q: string, from: Element | null) => void; onTeam: () => void; onChat: () => void }) {
   const [q, setQ] = useState("");
   return (
     <section className="relative">
-      <div className="relative overflow-hidden bg-tint" style={{ height: "clamp(210px, calc(100svh - 404px), 480px)" }}>
+      <div data-ask="photo" className="relative overflow-hidden bg-tint" style={{ height: "clamp(210px, calc(100svh - 404px), 480px)" }}>
         {welcome.photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedUrl(welcome.photo, 1000)} alt={welcome.person ? `${welcome.person.first}${welcome.person.title ? `, ${welcome.person.title}` : ""}` : clinicName} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} fetchPriority="high" />
+          <img src={optimizedUrl(welcome.photo, 1000)} alt={welcome.person ? `${welcome.person.first}${welcome.person.title ? `, ${welcome.person.title}` : ""}` : clinicName} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} fetchPriority="high" decoding="sync" />
         )}
         {/* Keeps the phone's clock and battery readable over a dark photo. */}
         <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-white/70 to-white/0" style={{ height: "calc(env(safe-area-inset-top, 0px) * 1.5)" }} />
       </div>
-      <div className="relative -mt-7 rounded-t-[28px] bg-white px-5 pb-4 pt-6">
-        <h1 className="text-[28px] font-semibold leading-[1.12] tracking-[-0.025em]">{welcome.heading}</h1>
-        <p className="mt-1.5 text-[16px] text-sub">What can we help you with?</p>
-        <form className="mt-4 flex h-[54px] items-center gap-1.5 rounded-full bg-white pl-[18px] pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70" onSubmit={(e) => { e.preventDefault(); onAsk(q); }}>
+      <div data-ask="sheet" className="relative -mt-7 rounded-t-[28px] bg-white px-5 pb-4 pt-6">
+        <div data-ask="say">
+          <h1 tabIndex={-1} className="text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] outline-none">{welcome.heading}</h1>
+          <p className="mt-1.5 text-[16px] text-sub">What can we help you with?</p>
+        </div>
+        <form data-ask="pill" className="mt-4 flex h-[54px] items-center gap-1.5 rounded-[27px] bg-white pl-[18px] pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70" onSubmit={(e) => { e.preventDefault(); if (q.trim()) onAsk(q, e.currentTarget); }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} aria-label="Ask a question" placeholder="Ask a question" enterKeyHint="send" autoComplete="off" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-faint" />
           <SendButton disabled={!q.trim()} />
         </form>
-        {welcome.starters.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">{welcome.starters.map((s) => <button key={s} type="button" className={chip} onClick={() => onAsk(s)}>{s}</button>)}</div>
-        )}
-        <p className="mt-2 flex flex-wrap items-center text-[13.5px] text-sub">{on && <span className="mr-1">Our AI assistant answers first.</span>}
-          <button type="button" onClick={onTeam} className="h-11 font-semibold text-ink underline underline-offset-[3px]">Message the team</button></p>
+        <div data-ask="say">
+          {(welcome.starters.length > 0 || chatting) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {chatting && <button type="button" className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-4 text-[14px] font-semibold text-white transition active:scale-[0.97]" onClick={onChat}><IcChat className="h-[18px] w-[18px]" />Back to your chat</button>}
+              {welcome.starters.map((s) => <button key={s} type="button" className={chip} onClick={(e) => onAsk(s, e.currentTarget)}>{s}</button>)}
+            </div>
+          )}
+          <p className="mt-2 flex flex-wrap items-center text-[13.5px] text-sub">{on && <span className="mr-1">Our AI assistant answers first.</span>}
+            <button type="button" onClick={onTeam} className="h-11 font-semibold text-ink underline underline-offset-[3px]">Message the team</button></p>
+        </div>
       </div>
     </section>
   );
@@ -166,24 +196,31 @@ function SendButton({ disabled }: { disabled: boolean }) {
  * Full-height chat above the tab bar. With the keyboard open it fills exactly what's left of the screen
  * and covers the tab bar, so the box being typed in is always in view (iOS moves the page instead of resizing it).
  */
-function ChatFrame({ clinicName, iconUrl, phone, back, status, composer, children }: AskScreenProps & { back: () => void; status: string; composer: React.ReactNode; children: React.ReactNode }) {
-  const kb = useKeyboard();
+function ChatFrame({ clinicName, iconUrl, phone, back, status, composer, leaving, tall, children }: AskScreenProps & {
+  back: () => void; status: string; composer: React.ReactNode; children: React.ReactNode;
+  /** Sliding away: no more taps. */
+  leaving: boolean;
+  /** Set while the screen is opening or closing: the height to draw at, whatever the keyboard is doing. */
+  tall: number;
+}) {
+  const typing = useKeyboard(), kb = tall ? null : typing;
   return (
-    <section className={`fixed inset-x-0 mx-auto flex max-w-md flex-col bg-page ${kb ? "z-50" : "bottom-0 top-0 z-30"}`} style={kb ?? undefined}>
-      <header className="flex shrink-0 items-center gap-2.5 border-b border-line bg-white px-1.5 pb-2.5" style={{ paddingTop: "calc(0.6rem + env(safe-area-inset-top, 0px))" }}>
-        <button type="button" onClick={back} aria-label="Back" className="grid h-11 w-11 shrink-0 place-items-center"><IcBack className="h-6 w-6" /></button>
+    <section className={`fixed inset-x-0 mx-auto flex max-w-md flex-col ${kb ? "z-50" : tall ? "top-0 z-30" : "bottom-0 top-0 z-30"} ${leaving ? "pointer-events-none" : ""}`} style={tall ? { height: tall } : kb ?? undefined}>
+      <div data-ask="slab" aria-hidden className="absolute inset-0 bg-page" />
+      <header data-ask="head" className="relative flex shrink-0 items-center gap-2 border-b border-line bg-white px-2 pb-2.5" style={{ paddingTop: "calc(0.6rem + env(safe-area-inset-top, 0px))" }}>
+        <button type="button" onClick={back} aria-label="Back to the start" className="group grid h-11 w-11 shrink-0 place-items-center"><span className="grid h-10 w-10 place-items-center rounded-full bg-page transition group-active:scale-90"><IcBack className="h-5 w-5" strokeWidth={2.2} /></span></button>
         <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-[var(--p-deep)] text-[17px] font-semibold text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {iconUrl ? <img src={optimizedUrl(iconUrl, 120)} alt="" className="h-full w-full bg-white object-contain" /> : clinicName.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[16px] font-semibold leading-tight">{clinicName}</h1>
+          <h1 tabIndex={-1} className="truncate text-[16px] font-semibold leading-tight outline-none">{clinicName}</h1>
           <p className="truncate text-[13px] text-sub">{status}</p>
         </div>
         {phone && <a href={`tel:${phone}`} aria-label={`Call ${clinicName}`} className="mr-1 grid h-11 w-11 shrink-0 place-items-center"><IcPhone className="h-[22px] w-[22px]" /></a>}
       </header>
       {children}
-      <div className="shrink-0 bg-page px-4 pt-2" style={{ paddingBottom: kb ? 8 : "calc(5.1rem + env(safe-area-inset-bottom, 0px))" }}>{composer}</div>
+      <div className="relative shrink-0 px-5 pt-2" style={{ paddingBottom: kb ? 8 : "calc(5.1rem + env(safe-area-inset-bottom, 0px))" }}>{composer}</div>
     </section>
   );
 }
@@ -206,14 +243,14 @@ function Composer({ label, value, onChange, limit, busy, onSend, note }: { label
   return (
     <form onSubmit={send}>
       {error && <p role="alert" className="mb-2 rounded-[14px] bg-red-50 px-3.5 py-2.5 text-[13.5px] text-red-700">{error}</p>}
-      <div className="flex min-h-[54px] items-end gap-1.5 rounded-[27px] bg-white py-[5px] pl-[18px] pr-[5px] ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70">
+      <div data-ask="box" className="flex min-h-[54px] items-end gap-1.5 rounded-[27px] bg-white py-[5px] pl-[18px] pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70">
         <textarea ref={box} rows={1} value={text} maxLength={limit} aria-label={label} placeholder={label} enterKeyHint="send"
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(hover: hover)").matches) { e.preventDefault(); void send(); } }}
           className="no-scrollbar min-w-0 flex-1 resize-none self-center bg-transparent py-2.5 text-[16px] leading-[22px] outline-none placeholder:text-faint" />
         <SendButton disabled={!text.trim() || sending || !!busy} />
       </div>
-      <p className="py-1.5 text-center text-[12.5px] leading-snug text-sub">{note}</p>
+      <p data-ask="note" className="py-1.5 text-center text-[12.5px] leading-snug text-sub">{note}</p>
     </form>
   );
 }
@@ -226,9 +263,9 @@ function Scroller({ count, children }: { count: unknown; children: React.ReactNo
     el.scrollTo({ top: el.scrollHeight, behavior: first.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     first.current = false;
   }, [count]);
-  return <div ref={ref} role="log" aria-live="polite" className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5">{children}</div>;
+  return <div ref={ref} role="log" aria-live="polite" data-ask="log" className="no-scrollbar relative min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5">{children}</div>;
 }
-const Mine = ({ children }: { children: React.ReactNode }) => <p className="ml-auto w-fit max-w-[82%] animate-rise whitespace-pre-wrap break-words rounded-[20px] rounded-br-[6px] bg-ink px-4 py-2.5 text-[15.5px] leading-[1.42] text-white">{children}</p>;
+const Mine = ({ children }: { children: React.ReactNode }) => <p data-ask-mine className="ml-auto w-fit max-w-[82%] animate-rise whitespace-pre-wrap break-words rounded-[20px] rounded-br-[6px] bg-ink px-4 py-2.5 text-[15.5px] leading-[1.42] text-white">{children}</p>;
 
 /* ───────────── the AI assistant ───────────── */
 
@@ -368,13 +405,13 @@ function Team({ api, clinicId, clinicName, patient, welcome, on, onAsk }: AskScr
     </Scroller>
   );
   let day = "", prev = "";
-  const mine = msgs?.length && !msgs[msgs.length - 1].fromTeam;
+  const mine = !!msgs?.length && !msgs[msgs.length - 1].fromTeam; // a real true/false: a bare 0 would be drawn
   return (
     <Scroller count={`${msgs?.length ?? "wait"}${push ?? ""}`}>
       {msgs === null && !error && <p className="pt-8 text-center text-[14px] text-sub">Loading…</p>}
       {error && <p role="alert" className="pt-8 text-center text-[14px] text-sub">{error} <button type="button" className="font-semibold text-ink underline" onClick={() => void load()}>Try again</button></p>}
       {msgs?.length === 0 && (
-        <div className="pt-8 text-center">
+        <div className="animate-rise pt-8 text-center">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-white shadow-card"><IcChat className="h-6 w-6" /></span>
           <p className="mt-3 text-[18px] font-semibold">Write to the team</p>
           <p className="mx-auto mt-1 max-w-[32ch] text-[14.5px] leading-snug text-sub">A person at {clinicName} reads this{welcome.replyTime ? `. They usually reply ${welcome.replyTime.replace(/\.$/, "")}.` : " and replies here."}</p>

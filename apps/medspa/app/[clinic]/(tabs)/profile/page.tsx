@@ -25,6 +25,9 @@ import { getSavedGifts } from "@/lib/gifts";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
 
+/** "Sofia Reyes" → "SR". */
+const initials = (name: string | null) => { const w = (name ?? "").trim().split(/\s+/).filter(Boolean); return [w[0], w.length > 1 ? w[w.length - 1] : ""].map((x) => Array.from(x ?? "")[0] ?? "").join("").toUpperCase(); };
+
 const SITE = "https://www.atlas-engine.app";
 
 export default async function Profile({ params, searchParams }: { params: { clinic: string }; searchParams: { membership?: string; demo?: string; code?: string } }) {
@@ -75,20 +78,20 @@ export default async function Profile({ params, searchParams }: { params: { clin
         />
       )}
       {patient.signedIn ? (
-        <section className="card-metal relative mx-4 mt-3 overflow-hidden rounded-card p-5 text-white shadow-card">
-          <p className="truncate text-[22px] font-semibold leading-tight tracking-[-0.01em]">{patient.fullName ?? "Your account"}</p>
-          <p className="mt-1 text-[14px] text-white/85">
-            {patient.isMember ? `${patient.planName ?? "Member"}${patient.memberSince ? ` since ${new Date(patient.memberSince).toLocaleDateString("en-US", { month: "long", year: "numeric" })}` : ""}` : `Patient at ${clinic.name}`}
-          </p>
-          <div className="mt-6 flex items-end justify-between gap-3">
-            <Link href={`${base}/rewards`} className="min-w-0">
-              <span className="block text-[32px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{patient.points.toLocaleString("en-US")}</span>
-              <span className="mt-1 block text-[13px] font-medium text-white/85">points</span>
-            </Link>
-            {patient.memberCode
-              ? <CheckinCode variant="card" code={patient.memberCode} name={patient.fullName} clinic={clinic.name} points={clinic.visitPoints} startOpen={!!searchParams.code} />
-              : <p className="max-w-[16ch] text-right text-[13px] leading-snug text-white/85">Your code is almost ready. Pull down to refresh.</p>}
+        // CP-343: who they are and the code they check in with. Points and the loyalty card live on Rewards only.
+        <section className="px-4 pt-4">
+          <div className="flex items-center gap-4 px-1">
+            <span aria-hidden className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-full bg-[var(--p-tint)] text-[24px] font-semibold tracking-[-0.01em] text-[var(--p-ink)]">{initials(patient.fullName) || <IcUser className="h-8 w-8" />}</span>
+            <div className="min-w-0">
+              <h2 className="line-clamp-2 break-words text-[25px] font-semibold leading-[1.12] tracking-[-0.02em]">{patient.fullName ?? "Your account"}</h2>
+              <p className="mt-1 text-[14.5px] leading-snug text-sub">
+                {patient.isMember ? `${patient.planName ?? "Member"}${patient.memberSince ? ` since ${new Date(patient.memberSince).toLocaleDateString("en-US", { month: "long", year: "numeric" })}` : ""}` : `Patient at ${clinic.name}`}
+              </p>
+            </div>
           </div>
+          {patient.memberCode
+            ? <CheckinCode variant="pass" code={patient.memberCode} name={patient.fullName} clinic={clinic.name} points={clinic.visitPoints} startOpen={!!searchParams.code} />
+            : <p className="mt-5 rounded-card bg-white p-4 text-[14.5px] leading-snug text-sub shadow-card">Your check-in code is almost ready. Pull down to refresh.</p>}
         </section>
       ) : (
         <section className="mx-4 mt-3 rounded-card bg-white p-5 shadow-card">

@@ -780,15 +780,12 @@ function AskSection({ cfg, setCfg, upload, api, say, slug, clinicName, cover, di
     try { setState(await api.setAsk(on)); say(on ? "Ask is on in your app" : "Ask is off. The Scan tab is back."); } catch (e) { say((e as Error).message); }
     setBusy(false);
   };
-  const locked = !!state && !state.enabled && !state.approved && !state.admin;
   const photo = a.photo_url || cover;
   return (
     <>
       <Panel title="Ask" sub="Patients ask about treatments, prices and booking. An AI assistant answers from your menu and always says it's an AI. Anything about their health goes to your team in Messages."
         action={<a href={`/${slug}/ask`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-page px-4 text-[13.5px] font-semibold">See it</a>}>
-        {!state ? <p className="text-[14px] text-sub">Loading…</p> : locked ? (
-          <div className="rounded-[18px] bg-page px-4 py-3.5"><p className="text-[14.5px] font-semibold">Ask is off</p><p className="mt-0.5 text-[13.5px] leading-snug text-sub">Atlas turns it on with you the first time, so you know how the AI answers and who replies to messages. Send us a message when you&apos;re ready.</p></div>
-        ) : (
+        {!state ? <p className="text-[14px] text-sub">Loading…</p> : (
           <div className={busy ? "pointer-events-none opacity-60" : ""}>
             <Toggle on={state.enabled} onChange={flip} title="Show Ask in your app" sub={state.enabled ? "On: it has the middle tab, and the check-in code is in Profile." : "Off: the middle tab is Scan."} />
           </div>

@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import QRCode from "react-qr-code";
-import { IcClose, IcQr } from "./icons";
+import { IcClose, IcNext, IcQr } from "./icons";
 import { Portal } from "./portal";
 
 export function CheckinCode({ code, name, clinic, points = 0, variant = "pill", startOpen = false }: {
-  code: string; name: string | null; clinic: string; variant?: "pill" | "row" | "card";
+  code: string; name: string | null; clinic: string; variant?: "pill" | "row" | "pass";
   /** Points a visit earns here, for the line under the code. */
   points?: number;
   /** CP-342: /profile?code=1 (the old Scan links) lands with the code already showing. */
@@ -19,8 +19,15 @@ export function CheckinCode({ code, name, clinic, points = 0, variant = "pill", 
   const close = () => { setOpen(false); if (query?.get("code")) router.replace(path, { scroll: false }); };
   return (
     <>
-      {variant === "card" ? (
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-[14.5px] font-semibold text-ink transition active:scale-[0.97]"><IcQr className="h-5 w-5" />My code</button>
+      {variant === "pass" ? (
+        <button type="button" onClick={() => setOpen(true)} className="mt-5 flex w-full items-center gap-4 rounded-card bg-white p-4 text-left shadow-card transition active:scale-[0.99]">
+          <span aria-hidden className="shrink-0 rounded-[12px] p-2 ring-1 ring-line"><QRCode value={code} size={64} fgColor="#0a0a0a" bgColor="#ffffff" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-semibold leading-tight">My code</span>
+            <span className="mt-1 block text-[14px] leading-snug text-sub">Show it at the front desk{points > 0 ? ` to earn ${points} points for your visit` : " to check in"}.</span>
+          </span>
+          <IcNext className="h-4 w-4 shrink-0 text-faint" strokeWidth={2.2} />
+        </button>
       ) : variant === "pill" ? (
         <button type="button" onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-semibold text-ink"><IcQr className="h-[18px] w-[18px]" />Check-in code</button>
       ) : (

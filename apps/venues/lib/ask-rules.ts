@@ -123,10 +123,15 @@ const MEANS: [RegExp, RegExp, string][] = [
 const STOP = new Set("a an and any are about after all at be before best but by can cost costs could do does doing for from get getting give good have help helps how i if in is it its like long many me much my need of offer on one or per price prices should some take than that the their them there these they this to treatment treatments up us vs want what whats when where which who why will with work works would you your session sessions skin care".split(" "));
 const tokens = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ®™]/g, "").replace(/[^a-z0-9+]+/g, " ").split(" ").map((w) => (w.length > 4 ? w.replace(/(?<!s)s$/, "") : w)).filter((w) => w.length > 1 && !STOP.has(w));
 
+/** Private treatments (CP-343): shown only to someone who asks about them, never as a suggestion for "dark spots" or "a wedding". */
+const PRIVATE = /\b(?:intimate|vagin\w*|vulv\w*|labia\w*|genital\w*|feminine|sexual\w*|penis|penile|erectile|libido|incontinen\w*|[op]-?shot)\b/i;
+const isPrivate = (i: AskItem) => PRIVATE.test(`${i.name} ${i.group}`);
+
 /** Menu items a question is about, best first. `named`: the patient used the item's own name. */
 export function findItems(f: AskFacts, raw: string, max = 3): { items: AskItem[]; named: boolean; topic: string | null } {
   const q = plain(raw), qt = new Set(tokens(q)), topics = MEANS.filter(([ask]) => ask.test(q));
   const scored = f.items.map((it, i) => {
+    if (isPrivate(it) && !PRIVATE.test(q)) return { it, s: 0, i, named: false };
     const nt = tokens(it.name), hits = nt.filter((t) => qt.has(t)).length;
     let s = hits ? 4 * hits + 2 * (hits / nt.length) : 0;
     for (const [, has] of topics) s += has.test(it.name) ? 3.5 : has.test(it.group) ? 2 : has.test(it.about) ? 1 : 0;
@@ -188,7 +193,7 @@ export function menuAnswer(f: AskFacts, raw: string, o: { isMember?: boolean } =
     return say(text, [], found.named || cards.length === 1 ? cards.slice(0, 1) : cards);
   }
   if (/\b(wedding|event|party|big day|prom|graduation|reunion|photo ?shoot|vacation|holiday)\b/i.test(q)) {
-    const glow = f.items.filter((i) => i.key.startsWith("t:") && /facial|hydra|glow/i.test(`${i.name} ${i.about}`)).slice(0, 2);
+    const glow = f.items.filter((i) => i.key.startsWith("t:") && /facial|hydra|glow/i.test(`${i.name} ${i.about}`) && !isPrivate(i)).slice(0, 2);
     return say(`Tell the team your date and they'll plan it with you, so there's plenty of time.${glow.length ? " A facial is one place to start:" : ""}`, ["team"], glow.map((i) => i.key));
   }
   if (/\b(how long|minutes|duration|take)\b/i.test(q) && found.named && found.items[0].minutes && !/\blast\w*\b/i.test(q))
@@ -212,7 +217,7 @@ function asked(name: string): string {
 /** Up to four questions to start from, only ones this clinic's menu can answer. */
 export function starterQuestions(f: AskFacts): string[] {
   const has = (re: RegExp) => f.items.some((i) => i.key.startsWith("t:") && re.test(`${i.name} ${i.about}`));
-  const priced = f.items.filter((i) => i.key.startsWith("t:") && i.price_cents && !/consult/i.test(i.name)).map((i) => nice(i.name).replace(/\s*\(.*?\)/g, "").replace(/^signature /i, "")).filter((n) => n.length <= 22);
+  const priced = f.items.filter((i) => i.key.startsWith("t:") && i.price_cents && !/consult/i.test(i.name) && !isPrivate(i)).map((i) => nice(i.name).replace(/\s*\(.*?\)/g, "").replace(/^signature /i, "")).filter((n) => n.length <= 22);
   const pick = priced.find((n) => /botox|facial/i.test(n)) ?? priced[0];
   return [
     has(/\bspots?\b|pigment|sun damage|photofacial/i) ? "What helps dark spots?" : has(/facial|hydra|glow/i) ? "What's good for a glow?" : null,
@@ -231,6 +236,7 @@ export const ASK_SYSTEM = [
   "Set kind to \"person\" for anything about a patient's own body or health, symptoms, medicines, pregnancy, allergies, age limits, safety, side effects, pain, how many units or sessions they need, whether something suits them, weight-loss medicine, a complaint, a refund, or an existing appointment.",
   "You are not a person. Never say or hint that you are the owner, a doctor, a nurse, a provider or a member of the team, and never speak for them.",
   "Never write a price, a discount, a percentage or a date: the app shows the real price on each card. Never say there is an open time.",
+  "Mention an intimate or sexual health treatment only when the question itself asks about one.",
   "Never promise a result, or say how someone will look or feel. No claims about safety, pain, downtime or approvals, no superlatives, no comparisons that rank one treatment above another.",
   "Write one to three short, plain, friendly sentences, under 320 characters. No lists, no links, no emoji, no greeting. Put the keys of up to 3 menu items you mention in items.",
 ].join("\n");

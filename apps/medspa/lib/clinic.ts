@@ -98,7 +98,7 @@ export const getClinic = cache(async (slug: string): Promise<Clinic | null> => {
     // "*": the CP-336 columns are read when they exist, and an older database still answers.
     supabase.from("rewards").select("*")
       .eq("business_id", b.id).eq("is_active", true).eq("show_in_store", true).order("point_cost", { ascending: true }),
-    supabase.rpc("ask_is_on", { p_business_id: b.id }), // an error reads as off: the clinic keeps its Scan tab
+    supabase.rpc("ask_is_on", { p_business_id: b.id }), // on unless paused or something is missing (CP-343); an error reads as off: the Scan tab shows
   ]);
   const row = ((Array.isArray(billing.data) ? billing.data[0] : billing.data) ?? null) as MembershipRow;
   const membership = row ? readMembership(row) : null;

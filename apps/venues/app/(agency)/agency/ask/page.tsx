@@ -23,11 +23,11 @@ export default async function AskPage() {
       <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Ask Tab</h1>
       <p className="mt-3 max-w-3xl text-sm text-slate-600">
         Patients ask about treatments and prices, an AI answers from the clinic&apos;s own menu, and anything about their health goes to the clinic&apos;s
-        Messages. Ask takes the place of the Scan tab, and the check-in code moves to Profile. You turn it on the first time; after that the clinic can
-        pause it in App Builder.
+        Messages. Every clinic has it as soon as it has a photo, a phone number and a menu. It takes the place of the Scan tab, and the check-in code
+        moves to Profile. You can turn it off here, and the clinic can in App Builder.
       </p>
       <div className="mt-4 max-w-3xl rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <b>Before the first real clinic:</b> have a lawyer check the AI notice, the privacy policy and California&apos;s rules for AI in clinics, and get the
+        <b>Still to do for real clinics:</b> have a lawyer check the AI notice, the privacy policy and California&apos;s rules for AI in clinics, and get the
         OK of the person in the welcome photo.
       </div>
       {error ? <p role="alert" className="mt-6 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">The list didn&apos;t load. Refresh the page to try again.</p>
