@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by "npm run icons" (scripts/clinic-icons.mjs). Do not edit. -->
+<resources>
+    <string name="clinic_dermscapes" translatable="false">Dermscapes</string>
+    <color name="clinic_dermscapes_bg">#FFFFFF</color>
+</resources>

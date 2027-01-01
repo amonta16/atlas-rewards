@@ -10,13 +10,18 @@ import android.webkit.CookieManager;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
-public class MainActivity extends BridgeActivity {
+/**
+ * The app's one screen. The home screen opens it through an alias in AndroidManifest.xml (".MainActivity"
+ * for the normal icon, ".icon.clinic_…" for a clinic's), so the icon can change: see ClinicIcons (CP-327).
+ */
+public class ShellActivity extends BridgeActivity {
 
     private static final String HOST = "med.atlas-engine.app";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(SmsCodePlugin.class); // before super: the bridge is built there
+        registerPlugin(ClinicIcons.class);
         super.onCreate(savedInstanceState);
         createNotificationChannel();
         // Cold start from a clinic link / QR: open that page instead of "/".
