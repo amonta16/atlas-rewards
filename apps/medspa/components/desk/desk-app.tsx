@@ -9,6 +9,7 @@
  *                    its second tab is Client profiles, every patient (CP-263)
  *   Atlas          · the assistant (CP-326): who's due, offers and post ideas, all as drafts
  *   Patients due   · who's due for their next treatment (recall)
+ *   Messages       · what patients send from the Ask tab, with replies (CP-342)
  *   Shop summary   · Shop orders to take payment for / hand over
  *   Memberships · App Builder: managers (Skin scans live in App Builder → Skin scan)
  *   Payouts · Billing · Team: managers, in the quieter group under the main nav
@@ -33,7 +34,7 @@ import { useSearchParams } from "next/navigation";
 import { glidePanel, glidePush, tabDir } from "../glide";
 import { demoDeskApi, liveDeskApi, type ActivityRow, type DeskApi, type DeskGift, type DeskMember, type DeskVoucher, type DueRow, type LookupResult, type OrderRow, type PatientDetail, type Provider, type Treatment } from "@/lib/desk-api";
 import { formatPhone } from "@/lib/format";
-import { AtlasGlyph, IcBag, IcBank, IcBell, IcCard, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
+import { AtlasGlyph, IcBag, IcBank, IcBell, IcCard, IcChat, IcCheck, IcClock, IcClose, IcEye, IcFaceScan, IcGift, IcHome, IcNext, IcOut, IcPeople, IcPhone, IcQr, IcRefresh, IcSearch, IcSpark, IcUser } from "../icons";
 import type { Staff } from "@/lib/staff";
 import { Card, Empty, Modal } from "./ui";
 import { RewardsView, TeamView } from "./manager-views";
@@ -45,6 +46,7 @@ import { MonthlyReportView } from "./insights-views";
 import { SetupHome, type GoLive, type SetupTarget } from "./get-started";
 import { BillingView } from "./billing-view";
 import { SkinScansView } from "./skin-scans-view";
+import { MessagesView } from "./messages-view";
 import { AtlasView, type AtlasPlace } from "./atlas-view";
 import { AtlasSays } from "../atlas/says";
 import { buildWho, dueNow, dueText, smsHref, weekOf } from "@/lib/atlas";
@@ -63,6 +65,8 @@ type DeskClinic = {
   recall: { enabled: boolean; lead_days: number; followup_days: number };
   /** CP-241: the AI skin scan is on in the patient app. */
   skinScan: boolean;
+  /** CP-342: the Ask tab is on, so patients can write to the team. */
+  askOn: boolean;
   /** CP-293: the Content tab (creative engine, under construction): Atlas admins + CONTENT_POOL_SLUGS only. */
   contentPool: boolean;
   treatments: Treatment[]; providers: Provider[];
@@ -74,8 +78,8 @@ type DeskClinic = {
   /** CP-238: what access this desk has and how the owner goes live (Home → Your access). */
   goLive: GoLive;
 };
-type View = "atlas" | "checkin" | "patients" | "due" | "orders" | "skinscans" | "content" | "activity" | "overview" | "memberships" | "payouts" | "rewards" | "team" | "builder" | "reports" | "offers" | "marketing" | "automations" | "billing";
-const VIEW_IDS: View[] = ["atlas", "checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "reports", "offers", "marketing", "automations", "billing"];
+type View = "atlas" | "checkin" | "messages" | "patients" | "due" | "orders" | "skinscans" | "content" | "activity" | "overview" | "memberships" | "payouts" | "rewards" | "team" | "builder" | "reports" | "offers" | "marketing" | "automations" | "billing";
+const VIEW_IDS: View[] = ["atlas", "checkin", "messages", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "reports", "offers", "marketing", "automations", "billing"];
 const MANAGER_ONLY: View[] = ["overview", "memberships", "rewards", "team", "builder", "payouts", "reports", "offers", "marketing", "automations", "billing"];
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0 })}`;
@@ -126,6 +130,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
     u.searchParams.set("view", next.view);
     if (next.patient) u.searchParams.set("patient", next.patient.membership_id); else u.searchParams.delete("patient");
     if (next.view !== "reports") u.searchParams.delete("month");
+    u.searchParams.delete("chat"); // the open conversation (Messages)
     const href = u.pathname + u.search;
     if (href === window.location.pathname + window.location.search) return;
     if (next.patient && hadPatient) {
@@ -182,6 +187,25 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); };
   }, [refreshCounts]);
 
+  // CP-342: patients' messages. A new one shows right away (live), and the minute check above is the safety net.
+  const [waiting, setWaiting] = useState(0);
+  const [msgTick, setMsgTick] = useState(0);
+  const waitingSeen = useRef<number | null>(null);
+  const refreshMessages = useCallback(() => {
+    api.messagesWaiting().then((n) => {
+      if (waitingSeen.current != null && n > waitingSeen.current) { setMsgTick((t) => t + 1); if (new URL(window.location.href).searchParams.get("view") !== "messages") say("New patient message. It's in Messages."); }
+      waitingSeen.current = n; setWaiting(n);
+    }).catch(() => {});
+  }, [api, say]);
+  useEffect(() => {
+    refreshMessages();
+    const stop = api.watchMessages(() => { setMsgTick((t) => t + 1); refreshMessages(); });
+    const tick = () => { if (document.visibilityState === "visible") refreshMessages(); };
+    const t = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { stop(); clearInterval(t); document.removeEventListener("visibilitychange", tick); };
+  }, [api, refreshMessages]);
+
   // CP-330: "!" next to Atlas until he's been opened this week, and again when more patients are due than last time.
   const [atlasSeen, setAtlasSeen] = useState<{ week: number; due: number } | null | undefined>(undefined);
   const seenKey = `atlas.seen.${clinic.slug}`, week = weekOf(Date.now());
@@ -211,6 +235,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
   const NAV: NavItem[] = [
     ...(staff.isManager ? [{ id: "overview" as View, label: "Home", Icon: IcHome }] : []),
     { id: "checkin", label: "Check in", Icon: IcQr, badge: counts.reviews },
+    ...(clinic.askOn || waiting > 0 || view === "messages" ? [{ id: "messages" as View, label: "Messages", Icon: IcChat, badge: waiting }] : []),
     { id: "due", label: "Patients due", Icon: IcClock, badge: counts.due },
     { id: "orders", label: "Shop orders", Icon: IcBag, badge: counts.orders },
     ...(scansInBuilder ? [] : [{ id: "skinscans" as View, label: "Skin scans", Icon: IcFaceScan }]),
@@ -245,7 +270,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
       </button>
     );
   };
-  const alerts = counts.due + counts.orders + counts.reviews;
+  const alerts = waiting + counts.due + counts.orders + counts.reviews;
 
   return (
     <EngineLockProvider locked={!!clinic.preview}>
@@ -291,7 +316,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
           <h1 className="text-[24px] font-semibold tracking-[-0.02em]">{title}</h1>
           <div className="flex flex-col items-end gap-1.5">
             <div className="flex items-center gap-2.5">
-              <button type="button" onClick={() => setView(counts.reviews ? "checkin" : counts.due ? "due" : "orders")} aria-label={`${alerts} things need attention`} className="relative grid h-9 w-9 place-items-center rounded-full bg-white text-sub ring-1 ring-line hover:text-ink">
+              <button type="button" onClick={() => setView(waiting ? "messages" : counts.reviews ? "checkin" : counts.due ? "due" : "orders")} aria-label={`${alerts} things need attention`} className="relative grid h-9 w-9 place-items-center rounded-full bg-white text-sub ring-1 ring-line hover:text-ink">
                 <IcBell className="h-[18px] w-[18px]" strokeWidth={1.6} />
                 {alerts > 0 && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-[#F6F7F7]" />}
               </button>
@@ -337,6 +362,7 @@ export function DeskApp({ clinic, staff, builder, initialView, initialMonth }: {
         {view === "checkin" && <CheckIn api={api} clinic={clinic} selected={selected} onSelect={(m, from) => (m ? open(m, from) : closePatient())} say={say} onChanged={refreshCounts} scanTick={scanTick} />}
         {view === "patients" && <PatientsView api={api} onOpen={open} />}
         {view === "atlas" && <AtlasView api={api} clinic={clinic} isManager={staff.isManager} contentPool={clinic.contentPool} startOn={rawView === "content" ? "roll" : undefined} imported={!!imported} preview={!!clinic.preview} say={say} onGo={atlasGo} />}
+        {view === "messages" && <MessagesView api={api} askOn={clinic.askOn} staffName={staff.name} tick={msgTick} say={say} onChanged={refreshMessages} onOpen={open} onSetup={staff.isManager && builder ? () => openBuilder("ask") : undefined} />}
         {view === "due" && <Due api={api} clinic={clinic} onOpen={open} onAtlas={() => setView("atlas")} />}
         {view === "orders" && <Orders api={api} say={say} onChanged={refreshCounts} rate={clinic.pointsPerDollar} />}
         {view === "activity" && <Activity api={api} />}

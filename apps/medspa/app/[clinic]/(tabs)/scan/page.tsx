@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import QRCode from "react-qr-code";
 import { getClinic } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
@@ -10,6 +11,8 @@ export const metadata = { title: "Scan" };
 /** Scan tab: the patient's check-in code. The desk scans it to open them and award the visit. */
 export default async function Scan({ params }: { params: { clinic: string } }) {
   const clinic = (await getClinic(params.clinic))!;
+  // CP-342: where Ask took this tab's place, old links and notifications open the same code on Profile.
+  if (clinic.askOn) redirect(`/${clinic.slug}/profile?code=1`);
   const patient = await getPatient(clinic);
   const base = `/${clinic.slug}`;
 

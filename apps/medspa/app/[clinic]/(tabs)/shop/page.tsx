@@ -10,6 +10,7 @@ import { CherryButton } from "@/components/cherry";
 import { ActionButton } from "@/components/action-sheet";
 import { IcCategory } from "@/components/icons";
 import { GlideLink, GlideTabLink } from "@/components/glide";
+import { getSaved } from "@/lib/saves";
 
 const TABS = [
   { id: "browse", label: "Browse" },
@@ -38,7 +39,7 @@ export default async function Shop({ params, searchParams }: { params: { clinic:
 
       {tab === "memberships" && <Memberships clinicSlug={clinic.slug} plans={clinic.plans} />}
       {tab === "treatments" && (
-        <TreatmentList slug={clinic.slug} treatments={activeTreatments(clinic)} initialCategory={searchParams.cat ?? null} autoFocus={searchParams.focus === "1"} />
+        <TreatmentList slug={clinic.slug} clinicId={clinic.id} saved={await getSaved(clinic)} treatments={activeTreatments(clinic)} initialCategory={searchParams.cat ?? null} autoFocus={searchParams.focus === "1"} />
       )}
       {tab === "browse" && <Browse clinic={clinic} base={base} />}
     </>

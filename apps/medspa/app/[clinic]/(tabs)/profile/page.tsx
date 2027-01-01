@@ -3,7 +3,7 @@ import { getClinic, skinScanOn } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
 import { TopBar } from "@/components/chrome";
 import { formatPhone } from "@/lib/format";
-import { IcBag, IcCheck, IcNext, IcOut, IcPhone, IcQr, IcSwap, IcUser } from "@/components/icons";
+import { IcBag, IcCheck, IcCrown, IcGift, IcHeart, IcNext, IcOut, IcPhone, IcQr, IcSpark, IcSwap, IcUser } from "@/components/icons";
 import { ManageMembershipRow } from "@/components/subscribe-button";
 import { BookNext } from "@/components/book-next";
 import { NotifyRow } from "@/components/notifications";
@@ -14,10 +14,20 @@ import { confirmPayments } from "@/lib/payments";
 import { OrderWatcher } from "@/components/order-watcher";
 import { DeleteAccountRow } from "@/components/delete-account";
 import { AddEmail } from "@/components/add-email"; // CP-272
+import { optimizedUrl } from "@atlas/core/img";
+import { ActionButton } from "@/components/action-sheet";
+import { GlideLink } from "@/components/glide";
+import { getNextUp } from "@/lib/care";
+import { getSaved, savedItems } from "@/lib/saves";
+import { getPurchases } from "@/lib/orders";
+import { getVouchers } from "@/lib/vouchers";
+import { getSavedGifts } from "@/lib/gifts";
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
 
 const SITE = "https://www.atlas-engine.app";
 
-export default async function Profile({ params, searchParams }: { params: { clinic: string }; searchParams: { membership?: string; demo?: string } }) {
+export default async function Profile({ params, searchParams }: { params: { clinic: string }; searchParams: { membership?: string; demo?: string; code?: string } }) {
   const clinic = (await getClinic(params.clinic))!;
   const patient = await getPatient(clinic);
   const base = `/${clinic.slug}`;
@@ -27,6 +37,15 @@ export default async function Profile({ params, searchParams }: { params: { clin
   if (waiting) await confirmPayments(clinic);
   const staff = patient.signedIn ? await getStaff(clinic).catch(() => null) : null;
   const isStaff = !!staff && typeof staff === "object";
+  // CP-342: what's theirs at this clinic. Each part shows only when there is something to show.
+  const [next, savedKeys, purchases, vouchers, gifts] = patient.signedIn
+    ? await Promise.all([getNextUp(clinic, patient), getSaved(clinic), getPurchases(clinic), getVouchers(clinic), getSavedGifts(clinic)])
+    : [null, null, [], [], []];
+  const saved = savedKeys ? savedItems(clinic, savedKeys) : [];
+  const packages = purchases.filter((o) => o.kind === "package" && (o.status === "paid" || o.status === "fulfilled") && (o.sessions_total ?? 0) > o.sessions_used);
+  const plan = patient.isMember ? clinic.plans.find((p) => p.name === patient.planName) ?? null : null;
+  const perks = plan?.benefits.slice(0, 2).join(" · ") ?? "";
+  const rewardsReady = vouchers.length + gifts.length;
 
   return (
     <>
@@ -56,43 +75,122 @@ export default async function Profile({ params, searchParams }: { params: { clin
         />
       )}
       {patient.signedIn ? (
-        <section className="mx-4 mt-3 rounded-card bg-white p-5 shadow-card">
-          <div className="flex items-center gap-3.5">
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-ink text-[20px] font-semibold text-white">
-              {(patient.firstName ?? "?").slice(0, 1).toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-[20px] font-semibold">{patient.fullName ?? "Your account"}</p>
-              <p className="text-[14px] text-sub">{formatPhone(patient.phone)}</p>
-              {patient.email && <p className="truncate text-[14px] text-sub">{patient.email}</p>}
-            </div>
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <Stat label="Points" value={patient.points.toLocaleString("en-US")} />
-            <Stat label="Membership" value={patient.isMember ? (patient.planName ?? "Active") : "Not a member"} />
+        <section className="card-metal relative mx-4 mt-3 overflow-hidden rounded-card p-5 text-white shadow-card">
+          <p className="truncate text-[22px] font-semibold leading-tight tracking-[-0.01em]">{patient.fullName ?? "Your account"}</p>
+          <p className="mt-1 text-[14px] text-white/85">
+            {patient.isMember ? `${patient.planName ?? "Member"}${patient.memberSince ? ` since ${new Date(patient.memberSince).toLocaleDateString("en-US", { month: "long", year: "numeric" })}` : ""}` : `Patient at ${clinic.name}`}
+          </p>
+          <div className="mt-6 flex items-end justify-between gap-3">
+            <Link href={`${base}/rewards`} className="min-w-0">
+              <span className="block text-[32px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{patient.points.toLocaleString("en-US")}</span>
+              <span className="mt-1 block text-[13px] font-medium text-white/85">points</span>
+            </Link>
+            {patient.memberCode
+              ? <CheckinCode variant="card" code={patient.memberCode} name={patient.fullName} clinic={clinic.name} points={clinic.visitPoints} startOpen={!!searchParams.code} />
+              : <p className="max-w-[16ch] text-right text-[13px] leading-snug text-white/85">Your code is almost ready. Pull down to refresh.</p>}
           </div>
         </section>
       ) : (
         <section className="mx-4 mt-3 rounded-card bg-white p-5 shadow-card">
           <p className="text-[21px] font-semibold leading-tight">Sign in to {clinic.name}</p>
-          <p className="mt-1.5 text-[14.5px] text-sub">Earn points every visit, join a membership and book in seconds.</p>
-          <Link href={`${base}/login?next=${base}/profile`} className="btn-ink mt-4">Sign up or log in</Link>
+          <p className="mt-1.5 text-[14.5px] text-sub">{searchParams.code ? "Your check-in code is here once you sign in. The front desk scans it when you arrive." : "Earn points every visit, save treatments you like and book in seconds."}</p>
+          <Link href={`${base}/login?next=${base}/profile${searchParams.code ? "%3Fcode%3D1" : ""}`} className="btn-ink mt-4">Sign up or log in</Link>
         </section>
       )}
 
-      {/* CP-272: patients without an email (joined before sign-up asked for it) can add one here */}
-      {patient.signedIn && !patient.email && <AddEmail clinicName={clinic.name} demo={clinic.isExample && clinic.id === "example"} />}
+      {next && (
+        <Block title="Next up">
+          <div className="flex items-center gap-3.5 rounded-card bg-white p-3.5 shadow-card">
+            <span className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px] bg-tint">
+              {next.treatment?.image_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={optimizedUrl(next.treatment.image_url, 180)} alt="" className="h-full w-full object-cover" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[16px] font-semibold leading-snug">{!next.due ? next.name : next.overdue ? `Time for your next ${next.name}` : `${next.name} is due around ${day(next.due)}`}</p>
+              <p className="mt-0.5 text-[13.5px] text-sub">Last visit {day(next.lastVisit)}{next.provider ? ` with ${next.provider}` : ""}</p>
+            </div>
+            <ActionButton label={next.due ? "Book" : "Book again"} className="h-11 shrink-0 rounded-full bg-ink px-4 text-[14px] font-semibold text-white transition active:scale-95"
+              options={bookFor(clinic, next.treatmentId, `Hi {practice}! I'd like to book my next ${next.name}.`)}
+              sheet={{ title: `Book ${next.name}`, body: `Your last visit was ${day(next.lastVisit)}.` }} />
+          </div>
+        </Block>
+      )}
 
-      <ul className="mx-4 mt-4 divide-y divide-line overflow-hidden rounded-card bg-white shadow-card">
-        {!patient.isMember && clinic.plans.length > 0 && <Row href={`${base}/shop?tab=memberships`} Icon={IcUser} label="Become a member" />}
+      {savedKeys && (saved.length > 0 ? (
+        <Block title="Saved">
+          <div data-glide-list className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+            {saved.map((s) => (
+              <GlideLink key={s.key} glideKey={s.key} href={s.href} className="w-[154px] shrink-0">
+                <div data-glide="media" className="aspect-[4/3] overflow-hidden rounded-[12px] bg-tint">
+                  {s.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={optimizedUrl(s.image, 360)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  )}
+                </div>
+                <p data-glide="title" className="mt-2 line-clamp-2 w-fit text-[14px] font-medium leading-snug">{s.name}</p>
+                <p className="mt-0.5 text-[13.5px] text-sub">{s.price}</p>
+              </GlideLink>
+            ))}
+          </div>
+        </Block>
+      ) : (
+        <Block title="Saved">
+          <Link href={`${base}/shop?tab=treatments`} className="flex items-center gap-3.5 rounded-card bg-white p-4 shadow-card">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-page"><IcHeart className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1 text-[14.5px] leading-snug text-sub">Tap Save on a treatment you like and it stays here.</span>
+            <IcNext className="h-4 w-4 shrink-0 text-faint" strokeWidth={2.2} />
+          </Link>
+        </Block>
+      ))}
+
+      {(packages.length > 0 || patient.isMember || rewardsReady > 0) && (
+        <Block title="Ready to use">
+          <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-card">
+            {packages.map((o) => {
+              const left = (o.sessions_total ?? 0) - o.sessions_used;
+              return (
+                <li key={o.id} className="flex items-center gap-3.5 px-4 py-3.5">
+                  <IcSpark className="h-5 w-5 shrink-0 text-sub" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15.5px] font-medium leading-snug">{o.item_name}</span>
+                    <span className="block text-[13px] text-sub">{left} of {o.sessions_total} {o.sessions_total === 1 ? "session" : "sessions"} left</span>
+                  </span>
+                  <ActionButton label="Book" className="h-11 shrink-0 rounded-full bg-page px-4 text-[14px] font-semibold transition active:scale-95"
+                    options={bookFor(clinic, o.treatment_id, `Hi {practice}! I bought ${o.item_name} in the app and I'd like to book a session.`)}
+                    sheet={{ title: "Book your next session", body: `${o.item_name}: ${left} of ${o.sessions_total} left.` }} />
+                </li>
+              );
+            })}
+            {patient.isMember && <Row href={plan ? `${base}/shop/membership/${plan.id}` : `${base}/shop?tab=memberships`} Icon={IcCrown} label={patient.planName ?? "Your membership"} sub={perks || "See what's included"} />}
+            {rewardsReady > 0 && <Row href={`${base}/rewards`} Icon={IcGift} label={`${rewardsReady} ${rewardsReady === 1 ? "reward" : "rewards"} ready`} sub="Show the code at the front desk" />}
+          </ul>
+        </Block>
+      )}
+
+      {/* CP-272: patients without an email (joined before sign-up asked for it) can add one here */}
+      {patient.signedIn && !patient.email && <div className="pt-4"><AddEmail clinicName={clinic.name} demo={clinic.isExample && clinic.id === "example"} /></div>}
+
+      {patient.signedIn && <h2 className="mx-5 mt-7 text-[19px] font-semibold tracking-[-0.015em]">Account</h2>}
+      <ul className={`mx-4 divide-y divide-line overflow-hidden rounded-card bg-white shadow-card ${patient.signedIn ? "mt-3" : "mt-4"}`}>
+        {patient.signedIn && (patient.phone || patient.email) && (
+          <li className="flex items-center gap-3.5 px-4 py-3.5">
+            <IcUser className="h-5 w-5 shrink-0 text-sub" />
+            <span className="min-w-0 flex-1">
+              {patient.phone && <span className="block text-[15.5px] font-medium">{formatPhone(patient.phone)}</span>}
+              {patient.email && <span className={`block truncate ${patient.phone ? "text-[13px] text-sub" : "text-[15.5px] font-medium"}`}>{patient.email}</span>}
+            </span>
+          </li>
+        )}
+        {!patient.isMember && clinic.plans.length > 0 && <Row href={`${base}/shop?tab=memberships`} Icon={IcCrown} label="Become a member" />}
         {patient.isMember && !clinic.isExample && (
           <ManageMembershipRow slug={clinic.slug} phone={clinic.phone}>
-            <IcUser className="h-5 w-5 text-sub" />
+            <IcCrown className="h-5 w-5 text-sub" />
             <span className="flex-1 text-[15.5px] font-medium">Manage membership</span>
             <IcNext className="h-4 w-4 text-faint" strokeWidth={2.2} />
           </ManageMembershipRow>
         )}
-        {patient.signedIn && patient.memberCode && <li><CheckinCode variant="row" code={patient.memberCode} name={patient.fullName} clinic={clinic.name} /></li>}
         {patient.signedIn && clinic.cfg.shop.enabled && <Row href={`${base}/orders`} Icon={IcBag} label="My purchases" />}
         {patient.signedIn && <NotifyRow clinicId={clinic.id} clinicName={clinic.name} demo={clinic.isExample && clinic.id === "example"} />}
         {isStaff && <Row href={`${base}/desk`} Icon={IcQr} label="Open the front desk" />}
@@ -115,21 +213,24 @@ export default async function Profile({ params, searchParams }: { params: { clin
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[14px] bg-page px-4 py-3">
-      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-sub">{label}</p>
-      <p className="mt-0.5 text-[17px] font-semibold">{value}</p>
-    </div>
+    <section className="mt-7 px-4">
+      <h2 className="mb-3 px-1 text-[19px] font-semibold tracking-[-0.015em]">{title}</h2>
+      {children}
+    </section>
   );
 }
 
-function Row({ href, Icon, label, prefetch }: { href: string; Icon: typeof IcUser; label: string; prefetch?: boolean }) {
+function Row({ href, Icon, label, sub, prefetch }: { href: string; Icon: typeof IcUser; label: string; sub?: string; prefetch?: boolean }) {
   return (
     <li>
       <Link href={href} prefetch={prefetch} className="flex items-center gap-3.5 px-4 py-4">
-        <Icon className="h-5 w-5 text-sub" />
-        <span className="flex-1 text-[15.5px] font-medium">{label}</span>
+        <Icon className="h-5 w-5 shrink-0 text-sub" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15.5px] font-medium">{label}</span>
+          {sub && <span className="block truncate text-[13px] text-sub">{sub}</span>}
+        </span>
         <IcNext className="h-4 w-4 text-faint" strokeWidth={2.2} />
       </Link>
     </li>

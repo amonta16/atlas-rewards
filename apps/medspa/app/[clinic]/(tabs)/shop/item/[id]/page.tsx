@@ -9,6 +9,8 @@ import { BuyPanel } from "@/components/buy-panel";
 import { CherryButton, CherryMark } from "@/components/cherry";
 import { IcNext } from "@/components/icons";
 import { TrackView } from "@/components/recently-viewed";
+import { SaveButton } from "@/components/save-button";
+import { getSaved } from "@/lib/saves";
 import { getPatient } from "@/lib/patient";
 import { shopTakesCards } from "@/lib/payments";
 
@@ -19,7 +21,7 @@ export default async function ShopItem({ params }: { params: { clinic: string; i
   const price = item.kind === "gift_card"
     ? item.amounts.map((a) => priceLabel(a)).join(" · ")
     : priceLabel(item.price_cents);
-  const [patient, takesCards] = await Promise.all([getPatient(clinic), shopTakesCards(clinic)]);
+  const [patient, takesCards, saved] = await Promise.all([getPatient(clinic), shopTakesCards(clinic), getSaved(clinic)]);
   const cherry = item.kind === "package" ? cherryLink(clinic.cfg) : null;
   const forSale = item.kind === "gift_card" ? item.amounts.length > 0 : (item.price_cents ?? 0) > 0;
   const options = bookingOptions({ ...clinic.cfg.booking, message: `Hi {practice}! I'd like to buy ${item.name}.` }, clinic.name, clinic.phone, null);
@@ -28,11 +30,14 @@ export default async function ShopItem({ params }: { params: { clinic: string; i
     <article data-glide-hero={`i:${item.id}`}>
       <TrackView slug={clinic.slug} itemKey={`i:${item.id}`} />
       <SubBar slug={clinic.slug} title="Shop" fallback={`/${clinic.slug}/shop?tab=browse`} />
-      <div data-glide="media" className="relative aspect-[4/3] overflow-hidden bg-page">
-        {item.image_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedUrl(item.image_url, 900)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        )}
+      <div className="relative">
+        <div data-glide="media" className="relative aspect-[4/3] overflow-hidden bg-page">
+          {item.image_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={optimizedUrl(item.image_url, 900)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          )}
+        </div>
+        {saved && <SaveButton slug={clinic.slug} clinicId={clinic.id} itemKey={`i:${item.id}`} name={item.name} saved={saved.includes(`i:${item.id}`)} label className="absolute bottom-3 right-3" />}
       </div>
       <section className="px-5 pb-6 pt-5">
         <span className="pill-soft">{SHOP_KIND_LABEL[item.kind]}</span>

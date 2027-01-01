@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from "react";
 import { pushState, relinkPush, takeSignedIn, turnOffPush, turnOnPush, type PushState } from "@/lib/push-client";
-import { IcBell, IcSpark } from "./icons";
+import { IcBell } from "./icons";
 import { Portal } from "./portal";
 
 const CHANGED = "ms-push-changed";
@@ -75,7 +75,7 @@ export function NotifyRow({ clinicId, clinicName, demo }: { clinicId: string; cl
   return (
     <li>
       <div className="flex items-center gap-3.5 px-4 py-3.5">
-        <IcSpark className="h-5 w-5 text-sub" />
+        <IcBell className="h-5 w-5 text-sub" />
         <span className="flex-1">
           <span className="block text-[15.5px] font-medium">Notifications</span>
           <span className="block text-[13px] text-sub">{sub}</span>
