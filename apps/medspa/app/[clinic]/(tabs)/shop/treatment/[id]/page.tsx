@@ -8,6 +8,8 @@ import { SubBar } from "@/components/chrome";
 import { ActionButton } from "@/components/action-sheet";
 import { CherryButton, CherryMark } from "@/components/cherry";
 import { TrackView } from "@/components/recently-viewed";
+import { SaveButton } from "@/components/save-button";
+import { getSaved } from "@/lib/saves";
 import { IcCheck, IcClock, IcNext, IcSpark } from "@/components/icons";
 
 export default async function TreatmentDetail({ params }: { params: { clinic: string; id: string } }) {
@@ -15,6 +17,7 @@ export default async function TreatmentDetail({ params }: { params: { clinic: st
   const t = treatmentById(clinic, params.id);
   if (!t) notFound();
   const base = `/${clinic.slug}`;
+  const saved = await getSaved(clinic);
   const cherry = cherryLink(clinic.cfg);
   const plans = clinic.plans.filter((p) => p.included.some((i) => i.treatment_id === t.id));
   const results = clinic.cfg.gallery.filter((g) => g.consent && g.treatment_id === t.id && g.before_url && g.after_url).slice(0, 4);
@@ -23,11 +26,14 @@ export default async function TreatmentDetail({ params }: { params: { clinic: st
     <article data-glide-hero={`t:${t.id}`}>
       <TrackView slug={clinic.slug} itemKey={`t:${t.id}`} />
       <SubBar slug={clinic.slug} title="Shop" fallback={`${base}/shop?tab=treatments`} />
-      <div data-glide="media" className="relative aspect-[4/3] overflow-hidden bg-tint">
-        {t.image_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedUrl(t.image_url, 900)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        )}
+      <div className="relative">
+        <div data-glide="media" className="relative aspect-[4/3] overflow-hidden bg-tint">
+          {t.image_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={optimizedUrl(t.image_url, 900)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          )}
+        </div>
+        {saved && <SaveButton slug={clinic.slug} clinicId={clinic.id} itemKey={`t:${t.id}`} name={t.name} saved={saved.includes(`t:${t.id}`)} label className="absolute bottom-3 right-3" />}
       </div>
 
       <section className="px-5 pb-2 pt-5">

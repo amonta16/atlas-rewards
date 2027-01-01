@@ -61,7 +61,7 @@ export default async function Rewards({ params }: { params: { clinic: string } }
       <RewardsBoard states={states} slug={clinic.slug} rewards={clinic.rewards} points={patient.points} signedIn={patient.signedIn} />
 
       <NeedMorePoints
-        slug={clinic.slug} clinicName={clinic.name} rate={clinic.pointsPerDollar} visit={clinic.visitPoints}
+        slug={clinic.slug} codeHref={`/${clinic.slug}/${clinic.askOn ? "profile?code=1" : "scan"}`} clinicName={clinic.name} rate={clinic.pointsPerDollar} visit={clinic.visitPoints}
         review={clinic.reviewPoints} referral={clinic.referralPoints} reviewUrl={clinic.googleReviewUrl}
         memberCode={patient.memberCode} demo={demo} reviewDone={demo && !!cookies().get(DEMO_REVIEW_COOKIE)?.value}
       />

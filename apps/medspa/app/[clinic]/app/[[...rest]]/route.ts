@@ -14,6 +14,9 @@ const MAP: [RegExp, (q: URLSearchParams) => string][] = [
   [/^(store|shop)/, (q) => (q.get("tab") === "mine" ? "orders" : "shop?tab=browse")],
   [/^(treatments|menu)/, () => "shop?tab=treatments"],
   [/^profile|^account/, () => "profile"],
+  [/^(messages|inbox)/, () => "ask?team=1"], // CP-342
+  [/^ask/, () => "ask"],
+  [/^(scan|checkin|code)/, () => "scan"], // opens the code on Profile where Ask has the tab
 ];
 
 export function GET(req: NextRequest, { params }: { params: { clinic: string; rest?: string[] } }) {

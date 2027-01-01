@@ -110,7 +110,7 @@ function medspaSlo(): Omit<Clinic, "primaryRgb"> {
       reward(4, "$50 off neuromodulators", "Take $50 off your next neuromodulator appointment.", 450, img("tox"), "discount"),
       reward(5, "Free IV drip", "One IV drip from the standard menu, on us.", 900, img("iv")),
     ],
-    membership: null, isExample: true, showcase: true,
+    membership: null, isExample: true, showcase: true, askOn: true,
   };
 }
 

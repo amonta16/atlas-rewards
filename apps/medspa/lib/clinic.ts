@@ -52,6 +52,8 @@ export type Clinic = {
   joinCode: string | null;
   /** The clinic's own time zone: expiry labels count its calendar days. */
   timezone?: string;
+  /** CP-342: the Ask tab is on here (it takes the Scan tab's place). Always on for examples; real clinics are switched on by Atlas. */
+  askOn: boolean;
   cfg: MedspaConfig;
   plans: MedspaPlan[];
   rewards: ClinicReward[];
@@ -91,11 +93,12 @@ export const getClinic = cache(async (slug: string): Promise<Clinic | null> => {
   const b = data as BusinessRow | null;
   if (!b || b.layout_preset !== "medspa" || b.status === "archived") return null;
 
-  const [billing, rewards] = await Promise.all([
+  const [billing, rewards, ask] = await Promise.all([
     supabase.rpc("membership_billing_public", { p_business_id: b.id }),
     // "*": the CP-336 columns are read when they exist, and an older database still answers.
     supabase.from("rewards").select("*")
       .eq("business_id", b.id).eq("is_active", true).eq("show_in_store", true).order("point_cost", { ascending: true }),
+    supabase.rpc("ask_is_on", { p_business_id: b.id }), // an error reads as off: the clinic keeps its Scan tab
   ]);
   const row = ((Array.isArray(billing.data) ? billing.data[0] : billing.data) ?? null) as MembershipRow;
   const membership = row ? readMembership(row) : null;
@@ -105,7 +108,7 @@ export const getClinic = cache(async (slug: string): Promise<Clinic | null> => {
     id: b.id, slug: b.slug, name: b.name, logoUrl: b.logo_url, appIconUrl: b.app_icon_url ?? b.logo_url, offersOn: !!b.widget_config?.offers, pointsPerDollar: Number(b.point_rules?.purchase_per_dollar ?? 1) || 0, visitPoints: Number(b.point_rules?.visit ?? 0) || 0, reviewPoints: Number(b.point_rules?.review ?? 0) || 0, referralPoints: Number(b.point_rules?.referral_referrer ?? 0) || 0, googleReviewUrl: b.google_review_url, about: b.welcome_message, heroUrl: b.hero_image_url,
     primary, primaryRgb: hexToRgb(primary),
     phone: b.contact_info?.phone ?? null, address: b.contact_info?.address ?? null, joinCode: b.join_code, timezone: safeTimezone(b.contact_info?.timezone),
-    cfg, membership,
+    askOn: ask.data === true, cfg, membership,
     plans: readPlans(cfg, membership, (row as { image_url?: string | null } | null)?.image_url ?? b.membership_image_url),
     rewards: ((rewards.data ?? []) as ClinicReward[]).map(readReward),
     isExample: !!cfg.example,
@@ -131,7 +134,8 @@ function exampleClinic(): Clinic {
   return {
     id: "example", slug: DEMO_SLUG, name: "Glow Aesthetics", logoUrl: null, appIconUrl: null, offersOn: true, pointsPerDollar: 1, visitPoints: 50, reviewPoints: 20, referralPoints: 30, googleReviewUrl: "https://www.google.com/maps", about: "Glow Aesthetics is a physician-led med spa in San Luis Obispo. Natural results, honest advice, and a plan built around your skin.", heroUrl: EXAMPLE_IMG.hero,
     primary, primaryRgb: hexToRgb(primary), phone: "(805) 555-0142", address: "1200 Marsh St, San Luis Obispo, CA",
-    joinCode: "GLOW", cfg: safeCfg, plans,
+    joinCode: "GLOW", askOn: true, plans,
+    cfg: { ...safeCfg, ask: { name: "Dana", title: "Owner", photo_url: "/medspa-example/lib-mood.jpg", greeting: "", starters: [], reply_time: "" } },
     rewards: storeSafeDeep(EXAMPLE_REWARDS.map((r, i) => ({
       ...r, id: `rw_${i}`, terms: null,
       // CP-336: one reward shows the expiry and the reduced price.
@@ -157,7 +161,7 @@ function previewClinic(p: PreviewRow): Clinic {
     pointsPerDollar: 1, visitPoints: 50, reviewPoints: 20, referralPoints: 30, googleReviewUrl: null,
     about: typeof p.about === "string" ? p.about.slice(0, 600) : null, heroUrl: hero,
     primary, primaryRgb: hexToRgb(primary), phone: p.phone, address: p.address, joinCode: null,
-    cfg, plans: previewPlans(p.business_name, cfg.treatments),
+    askOn: true, cfg, plans: previewPlans(p.business_name, cfg.treatments),
     rewards: tour ? tourRewards(cfg.treatments, hero) : previewRewards(cfg.treatments, hero),
     membership: null, isExample: true,
     ...(tour ? { tour: { font: safeFont(p.font_family) } } : { preview: { treatmentsAreExamples: p.treatments_are_examples, areaOpen: p.area_open, expiresAt: p.expires_at, font: safeFont(p.font_family) } }),

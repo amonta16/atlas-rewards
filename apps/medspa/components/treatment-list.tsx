@@ -5,12 +5,15 @@ import type { MedspaTreatment } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
 import { IcDown, IcFilter, IcSearch, IcClose } from "./icons";
 import { GlideLink } from "./glide";
+import { SaveButton } from "./save-button";
 
 const SORTS = { featured: "Featured", low: "Price: low to high", high: "Price: high to low", az: "A to Z" } as const;
 type Sort = keyof typeof SORTS;
 
-export function TreatmentList({ slug, treatments, initialCategory, autoFocus }: {
-  slug: string; treatments: MedspaTreatment[]; initialCategory: string | null; autoFocus?: boolean;
+export function TreatmentList({ slug, clinicId, treatments, saved, initialCategory, autoFocus }: {
+  slug: string; clinicId: string; treatments: MedspaTreatment[]; initialCategory: string | null; autoFocus?: boolean;
+  /** Saved keys; null = no Save buttons (CP-342). */
+  saved: string[] | null;
 }) {
   const cats = useMemo(() => Array.from(new Set(treatments.map((t) => t.category))), [treatments]);
   const [cat, setCat] = useState<string | null>(initialCategory && cats.includes(initialCategory) ? initialCategory : null);
@@ -71,7 +74,8 @@ export function TreatmentList({ slug, treatments, initialCategory, autoFocus }: 
 
       <div data-glide-list className="space-y-6 px-4 pt-3">
         {shown.map((t, i) => (
-          <GlideLink key={t.id} glideKey={`t:${t.id}`} href={`/${slug}/shop/treatment/${t.id}`} className="block animate-rise" style={{ animationDelay: `${Math.min(i, 6) * 35}ms` }}>
+          <div key={t.id} className="relative animate-rise" style={{ animationDelay: `${Math.min(i, 6) * 35}ms` }}>
+          <GlideLink glideKey={`t:${t.id}`} href={`/${slug}/shop/treatment/${t.id}`} className="block">
             <div data-glide="media" className="aspect-[16/9] overflow-hidden rounded-[12px] bg-tint">
               {t.image_url && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -92,6 +96,8 @@ export function TreatmentList({ slug, treatments, initialCategory, autoFocus }: 
               </p>
             </div>
           </GlideLink>
+          {saved && <SaveButton slug={slug} clinicId={clinicId} itemKey={`t:${t.id}`} name={t.name} saved={saved.includes(`t:${t.id}`)} className="absolute right-2.5 top-2.5" />}
+          </div>
         ))}
         {shown.length === 0 && <p className="py-16 text-center text-[15px] text-sub">No treatments match. Try another search.</p>}
       </div>

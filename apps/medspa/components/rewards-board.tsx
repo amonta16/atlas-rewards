@@ -130,8 +130,8 @@ function RewardPage({ slug, r, s, points, signedIn, glided, onClose }: { slug: s
   );
 }
 
-export function NeedMorePoints({ slug, clinicName, rate, visit, review, referral, reviewUrl, memberCode, reviewDone, demo }: {
-  slug: string; clinicName: string; rate: number; visit: number; review: number; referral: number; reviewUrl: string | null; memberCode: string | null; reviewDone: boolean; demo: boolean;
+export function NeedMorePoints({ slug, codeHref, clinicName, rate, visit, review, referral, reviewUrl, memberCode, reviewDone, demo }: {
+  slug: string; /** Where the check-in code is: Profile, or the Scan tab. */ codeHref: string; clinicName: string; rate: number; visit: number; review: number; referral: number; reviewUrl: string | null; memberCode: string | null; reviewDone: boolean; demo: boolean;
 }) {
   const { require } = useGate();
   const router = useRouter();
@@ -185,7 +185,7 @@ export function NeedMorePoints({ slug, clinicName, rate, visit, review, referral
               : <span className="pill-ink">+{review} points</span>)}
           </button>
         )}
-        {visit > 0 && <Link href={`/${slug}/scan`} className={rowCls}>{body(<IcQr className="h-6 w-6" />, "Visit our clinic", "Scan to earn", <span className="pill-ink">+{visit} points</span>)}</Link>}
+        {visit > 0 && <Link href={codeHref} className={rowCls}>{body(<IcQr className="h-6 w-6" />, "Visit our clinic", "Scan to earn", <span className="pill-ink">+{visit} points</span>)}</Link>}
       </div>
 
       {ask && (

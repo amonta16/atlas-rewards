@@ -13,6 +13,7 @@
 import { demoScansKey, type ConcernId, type SavedScan } from "./skin-scan";
 import { createClient } from "@atlas/core/supabase/client";
 import { shrinkImage } from "@atlas/core/shrink-image";
+import { demoDone, demoTeamRead, demoTeamSend, readDemoChat, watchDemoChat } from "./demo-chat";
 import { giftChoiceLabel } from "./gift-choices";
 import { offerArtPath } from "./offer-art";
 import type { MonthlyReport } from "@atlas/core/reports/monthly";
@@ -140,7 +141,27 @@ export type SkinScanRow = {
   overall: number; skin_age: number | null; metrics: { id: ConcernId; score: number }[]; goals: string[]; treatments: string[]; created_at: string;
 };
 
+/** CP-342: one patient's conversation with the team, for the Messages list. */
+export type InboxRow = {
+  user_id: string; membership_id: string | null; full_name: string | null; phone: string | null; email: string | null; points_balance: number; visit_count: number; joined_at: string | null;
+  last_at: string; last_body: string | null; last_from_team: boolean; waiting_since: string | null; unread: boolean;
+};
+export type DeskMessage = { id: string; from_team: boolean; author_name: string | null; mine: boolean; body: string; created_at: string };
+/** CP-342: is the Ask tab on, and what's missing before it can be. `approved`: Atlas has switched it on once. */
+export type AskState = { enabled: boolean; approved: boolean; admin: boolean; missing: ("photo" | "phone" | "menu")[] };
+
 export interface DeskApi {
+  // ── messages from the Ask tab (CP-342) ──
+  inbox(): Promise<InboxRow[]>;
+  thread(userId: string): Promise<DeskMessage[]>;
+  reply(userId: string, body: string): Promise<void>;
+  threadSeen(userId: string, seen: string): Promise<void>;
+  threadDone(userId: string): Promise<void>;
+  /** Conversations waiting for an answer. */
+  messagesWaiting(): Promise<number>;
+  watchMessages(cb: () => void): () => void;
+  askState(): Promise<AskState>;
+  setAsk(on: boolean): Promise<AskState>;
   lookup(q: string): Promise<LookupResult>;
   /** CP-241: saved skin scans, newest first. */
   skinScans(): Promise<SkinScanRow[]>;
@@ -219,6 +240,21 @@ export function liveDeskApi(businessId: string, slug: string, purchasePerDollar:
   };
 
   return {
+    async inbox() { const { data, error } = await sb().rpc("patient_inbox", { p_business_id: businessId }); fail(error); return (data ?? []) as InboxRow[]; },
+    async thread(userId) { const { data, error } = await sb().rpc("patient_thread_desk", { p_business_id: businessId, p_user_id: userId, p_limit: 300 }); fail(error); return (data ?? []) as DeskMessage[]; },
+    async reply(userId, body) { const { error } = await sb().rpc("patient_reply", { p_business_id: businessId, p_user_id: userId, p_body: body }); fail(error); },
+    async threadSeen(userId, seen) { await sb().rpc("patient_thread_read", { p_business_id: businessId, p_user_id: userId, p_seen: seen }); },
+    async threadDone(userId) { const { error } = await sb().rpc("patient_thread_done", { p_business_id: businessId, p_user_id: userId }); fail(error); },
+    async messagesWaiting() { const { data, error } = await sb().rpc("patient_waiting", { p_business_id: businessId }); fail(error); return Number(data ?? 0); },
+    watchMessages(cb) {
+      const s = sb();
+      const ch = s.channel(`desk-messages-${Math.random().toString(36).slice(2)}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "patient_messages", filter: `business_id=eq.${businessId}` }, () => cb()).subscribe();
+      return () => { s.removeChannel(ch); };
+    },
+    async askState() { const { data, error } = await sb().rpc("ask_state", { p_business_id: businessId }); fail(error); return data as AskState; },
+    async setAsk(on) { const { data, error } = await sb().rpc("ask_set", { p_business_id: businessId, p_on: on }); fail(error); return data as AskState; },
+
     async lookup(raw) {
       const q = raw.trim();
       if (!q) return { kind: "none", message: "Type a phone number, name or code." };
@@ -642,6 +678,7 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
   const packages = new Map<string, PackageRow[]>([["m0", [{ id: "o1", item_name: "HydraFacial, 3 sessions", treatment_id: null, sessions_total: 3, sessions_used: 1 }]]]);
   const vouchers: DeskVoucher[] = [{ redemption_id: "r1", membership_id: "m2", reward_name: rewards[1]?.name ?? "15-min trial session", point_cost: rewards[1]?.point_cost ?? 180, status: "pending", code: "QGSB6K", member_name: "Olivia Brooks", expires_at: ahead(20), fulfilled_at: null }];
   const gifts: DeskGift[] = [{ saved_id: "g1", membership_id: "m1", full_name: "Emma Chen", title: "Welcome gift", description: "Our thank-you for joining.", gift_reward_name: "$25 off your first purchase", redeem_code: "WELC25X", expires_at: ahead(6), fulfilled_at: null }];
+  let demoAsk: AskState = { enabled: true, approved: true, admin: false, missing: [] };
   let orders: OrderRow[] = [
     { id: "o2", user_id: "u4", full_name: "Mia Johnson", phone: "8055550111", item_name: "SkinCeuticals C E Ferulic®", kind: "product", quantity: 1, amount_cents: 18200, status: "reserved", pay_method: "in_person", sessions_total: null, sessions_used: 0, gift_code: null, recipient_name: null, created_at: ago(1) },
     { id: "o3", user_id: "u5", full_name: "Isabella Nguyen", phone: "8055550166", item_name: "Gift card · $100", kind: "gift_card", quantity: 1, amount_cents: 10000, status: "paid", pay_method: "stripe", sessions_total: null, sessions_used: 0, gift_code: "PFP3-RBKU", recipient_name: "Mom", created_at: ago(2) },
@@ -775,6 +812,23 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
       orders = orders.map((o) => (o.id === id ? { ...o, status } : o));
     },
     async activity() { await wait(); return act.map((a) => ({ ...a })); },
+    // CP-342: the same sample conversations the demo patient app shows (lib/demo-chat).
+    async inbox() {
+      const rows = readDemoChat(slug ?? "demo").threads.map((t) => {
+        const last = t.msgs[t.msgs.length - 1];
+        return { user_id: t.user_id, membership_id: null, full_name: t.name, phone: t.phone, email: null, points_balance: t.points, visit_count: t.visits, joined_at: null,
+          last_at: last?.at ?? ago(0), last_body: last?.body ?? null, last_from_team: !!last?.from_team, waiting_since: t.waiting, unread: t.msgs.some((m) => !m.from_team && m.at > (t.teamRead ?? "")) };
+      });
+      return rows.sort((a, b) => Number(!a.waiting_since) - Number(!b.waiting_since) || b.last_at.localeCompare(a.last_at));
+    },
+    async thread(userId) { return (readDemoChat(slug ?? "demo").threads.find((t) => t.user_id === userId)?.msgs ?? []).map((m) => ({ id: m.id, from_team: m.from_team, author_name: m.author, mine: m.author === "You", body: m.body, created_at: m.at })); },
+    async reply(userId, body) { demoTeamSend(slug ?? "demo", userId, body, "You"); },
+    async threadSeen(userId) { demoTeamRead(slug ?? "demo", userId); },
+    async threadDone(userId) { demoDone(slug ?? "demo", userId); },
+    async messagesWaiting() { return readDemoChat(slug ?? "demo").threads.filter((t) => t.waiting).length; },
+    watchMessages: watchDemoChat,
+    async askState() { return { ...demoAsk }; },
+    async setAsk(on) { await wait(); demoAsk = { ...demoAsk, enabled: on }; return { ...demoAsk }; },
     async members() { await wait(); return people.map((m) => ({ ...m })); },
     async pendingReviews() { await wait(); return demoReviews.map((r) => ({ ...r })); },
     async decideReview(id, approve) { await wait(); const r = demoReviews.find((x) => x.id === id); demoReviews = demoReviews.filter((x) => x.id !== id); if (approve && r) { const m = people.find((p) => p.full_name === r.member_name); if (m) log(m, 20, "review", "Google review"); } },

@@ -26,7 +26,7 @@ const contentPoolOn = (slug: string, role: string, demo: boolean) =>
  * functions as the venue app, so everything shows the same numbers.
  * ?view=reports&month=YYYY-MM is where the monthly report email lands.
  */
-const VIEWS = ["atlas", "checkin", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "insights", "reports", "offers", "marketing", "automations", "billing"] as const;
+const VIEWS = ["atlas", "checkin", "messages", "patients", "due", "orders", "skinscans", "content", "activity", "overview", "memberships", "payouts", "rewards", "team", "builder", "insights", "reports", "offers", "marketing", "automations", "billing"] as const;
 
 export default async function Desk({ params, searchParams }: { params: { clinic: string }; searchParams: { view?: string; month?: string } }) {
   const clinic = (await getClinic(params.clinic))!;
@@ -66,6 +66,7 @@ export default async function Desk({ params, searchParams }: { params: { clinic:
             ? { kind: "demo", walkthroughUrl: `${SITE}/medspa/app`, activateUrl: null, expiresAt: null, helpEmail: HELP_EMAIL }
             : { kind: "live", walkthroughUrl: `${SITE}/medspa/app`, activateUrl: null, expiresAt: null, helpEmail: HELP_EMAIL },
         skinScan: skinScanOn(clinic),
+        askOn: clinic.askOn,
         contentPool: !clinic.preview && contentPoolOn(clinic.slug, staff.role, demo),
         recall: { enabled: clinic.cfg.recall.enabled, lead_days: clinic.cfg.recall.lead_days, followup_days: clinic.cfg.recall.followup_days },
         treatments: activeTreatments(clinic).map((t) => ({ id: t.id, name: t.name, recall_weeks: t.recall_weeks ?? null, category: t.category ?? null, duration_minutes: t.duration_minutes || null, image_url: t.image_url ?? null, price_cents: t.price_cents ?? null })),

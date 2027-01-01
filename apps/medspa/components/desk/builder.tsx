@@ -23,9 +23,9 @@ import { glidePanel } from "../glide";
 import { createClient } from "@atlas/core/supabase/client";
 import { shrinkImage } from "@atlas/core/shrink-image";
 import type { BuilderData } from "@/lib/builder-data";
-import { BOOKING_METHOD_LABEL, cherryLink, FINANCING_LIMITS, payPlan, withPayPlan, type PayPlan, type FinancingMethod, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
+import { askHeading, DEFAULT_MEDSPA_ASK, type MedspaAsk, BOOKING_METHOD_LABEL, cherryLink, FINANCING_LIMITS, payPlan, withPayPlan, type PayPlan, type FinancingMethod, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
 import type { MedspaPlan } from "@/lib/plans";
-import type { DeskApi, GiftChoice, GiftOffer, RewardRow } from "@/lib/desk-api";
+import type { AskState, DeskApi, GiftChoice, GiftOffer, RewardRow } from "@/lib/desk-api";
 import { giftChoiceLabel, giftChoiceProblem, occasionGreeting } from "@/lib/gift-choices";
 import { AutomationsSection } from "./automations-view";
 import { Modal } from "./ui";
@@ -37,8 +37,8 @@ import { offerArtPath, offerArtUrl } from "@/lib/offer-art";
 import { OfferPerformance } from "./offer-performance";
 import { SiteImportPanel } from "./site-import-panel";
 
-export type Section = "brand" | "clinic" | "treatments" | "skinscan" | "memberships" | "shop" | "booking" | "providers" | "results" | "care" | "gifts" | "oneoff" | "automations" | "rewards" | "scans";
-type Tab = "journey" | "products" | "skinscan" | "membership" | "rewards" | "settings";
+export type Section = "ask" | "brand" | "clinic" | "treatments" | "skinscan" | "memberships" | "shop" | "booking" | "providers" | "results" | "care" | "gifts" | "oneoff" | "automations" | "rewards" | "scans";
+type Tab = "journey" | "products" | "ask" | "skinscan" | "membership" | "rewards" | "settings";
 type Cfg = MedspaConfig & { memberships?: MedspaPlan[] };
 const shadow = "shadow-[0_10px_30px_-24px_rgba(23,27,38,.45)]";
 const dollars = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
@@ -111,6 +111,7 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
   const TABS: { id: Tab; label: string; subs: { id: Section; label: string }[] }[] = [
     { id: "journey", label: "Journey", subs: [{ id: "gifts", label: "Automated offers" }, { id: "oneoff", label: "One-time offers" }, { id: "automations", label: "Automations" }] },
     { id: "products", label: "Products", subs: [{ id: "treatments", label: "Treatments" }, { id: "shop", label: "Shop" }, { id: "results", label: "Results" }] },
+    { id: "ask", label: "Ask", subs: [{ id: "ask", label: "Ask" }] },
     // CP-263: the scans page moved in from the sidebar, next to its setup.
     { id: "skinscan", label: "Skin scan", subs: [...(scans ? [{ id: "scans" as Section, label: "Scans" }] : []), { id: "skinscan", label: "Setup" }] },
     { id: "membership", label: "Membership", subs: [{ id: "memberships", label: "Plans" }] },
@@ -153,6 +154,7 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
           {section === "providers" && <ProvidersSection cfg={cfg} setCfg={setCfg} upload={upload} />}
           {section === "results" && <ResultsSection cfg={cfg} setCfg={setCfg} upload={upload} />}
           {section === "skinscan" && <SkinScanSection cfg={cfg} setCfg={setCfg} slug={clinic.slug} defaultOn={clinic.demo} />}
+          {section === "ask" && <AskSection cfg={cfg} setCfg={setCfg} upload={upload} api={api} say={say} slug={clinic.slug} clinicName={d.name} cover={d.hero_image_url} dirty={dirty} />}
           {section === "care" && <CareSection cfg={cfg} setCfg={setCfg} />}
           {section === "gifts" && <GiftsSection treatments={cfg.treatments.filter((t) => t.is_active)} api={api} say={say} upload={upload} uploadVoice={uploadVoice} clinicName={clinic.name} appIcon={d.app_icon_url || d.logo_url || null} primary={d.primary} />}
           {section === "oneoff" && <OffersView api={api} say={say} offersOn={offersOn} onOpenAutomated={() => setSection("gifts")} />}
@@ -760,6 +762,65 @@ function SkinScanSection({ cfg, setCfg, slug, defaultOn }: { cfg: Cfg; setCfg: (
         </ul>
       </div>
     </Panel>
+  );
+}
+
+/** CP-342: the Ask tab. What patients see at the top of it, and the switch (kept in the database, never in this config). */
+const ASK_NEEDS: Record<string, string> = { photo: "Add a photo below.", phone: "Add your phone number in Settings → Clinic details, for anything urgent.", menu: "Add at least one treatment in Products." };
+function AskSection({ cfg, setCfg, upload, api, say, slug, clinicName, cover, dirty }: { cfg: Cfg; setCfg: (c: Cfg) => void; upload: Upload; api: DeskApi; say: (t: string) => void; slug: string; clinicName: string; cover: string | null; dirty: boolean }) {
+  const a: MedspaAsk = { ...DEFAULT_MEDSPA_ASK, ...(cfg.ask ?? {}) };
+  const set = (p: Partial<MedspaAsk>) => setCfg({ ...cfg, ask: { ...a, ...p } });
+  const [state, setState] = useState<AskState | null>(null);
+  const [busy, setBusy] = useState(false);
+  // Read again after each save: a photo or menu that was missing may be there now.
+  useEffect(() => { if (!dirty) api.askState().then(setState).catch(() => setState(null)); }, [api, dirty]);
+  const flip = async (on: boolean) => {
+    if (on && dirty) { say("Save your changes first, then turn Ask on."); return; }
+    setBusy(true);
+    try { setState(await api.setAsk(on)); say(on ? "Ask is on in your app" : "Ask is off. The Scan tab is back."); } catch (e) { say((e as Error).message); }
+    setBusy(false);
+  };
+  const locked = !!state && !state.enabled && !state.approved && !state.admin;
+  const photo = a.photo_url || cover;
+  return (
+    <>
+      <Panel title="Ask" sub="Patients ask about treatments, prices and booking. An AI assistant answers from your menu and always says it's an AI. Anything about their health goes to your team in Messages."
+        action={<a href={`/${slug}/ask`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-page px-4 text-[13.5px] font-semibold">See it</a>}>
+        {!state ? <p className="text-[14px] text-sub">Loading…</p> : locked ? (
+          <div className="rounded-[18px] bg-page px-4 py-3.5"><p className="text-[14.5px] font-semibold">Ask is off</p><p className="mt-0.5 text-[13.5px] leading-snug text-sub">Atlas turns it on with you the first time, so you know how the AI answers and who replies to messages. Send us a message when you&apos;re ready.</p></div>
+        ) : (
+          <div className={busy ? "pointer-events-none opacity-60" : ""}>
+            <Toggle on={state.enabled} onChange={flip} title="Show Ask in your app" sub={state.enabled ? "On: it has the middle tab, and the check-in code is in Profile." : "Off: the middle tab is Scan."} />
+          </div>
+        )}
+        {!!state?.missing.length && (
+          <ul className="mt-3 space-y-1 text-[13.5px] text-sub">{state.missing.map((m) => <li key={m} className="flex gap-2"><span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />{ASK_NEEDS[m] ?? m}</li>)}</ul>
+        )}
+      </Panel>
+      <Panel title="Who welcomes patients" sub="A real photo of the owner or someone on your team, with their OK. Their face shows only next to messages they wrote, never next to the AI.">
+        <div className="grid gap-6 md:grid-cols-[1fr_250px]">
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="First name"><Text value={a.name} onChange={(v) => set({ name: v.slice(0, 40) })} placeholder="Dana" /></Field>
+              <Field label="Title"><Text value={a.title} onChange={(v) => set({ title: v.slice(0, 60) })} placeholder="Owner" /></Field>
+            </div>
+            <div className="max-w-[220px]"><span className="mb-1.5 block text-[13px] font-semibold text-sub">Photo</span><Photo url={a.photo_url} onChange={(u) => set({ photo_url: u })} upload={upload} folder="ask" aspect="aspect-[4/5]" label="Add a photo" /></div>
+            <Field label="Greeting (optional)" hint="Leave it empty and we write it from the name and title."><Text value={a.greeting} onChange={(v) => set({ greeting: v.slice(0, 80) })} placeholder={askHeading({ ...a, greeting: "" }, clinicName)} /></Field>
+            <Field label="Questions to start with (optional)" hint="One per line, up to 4. Empty: picked from your menu."><Lines value={a.starters} onChange={(v) => set({ starters: v.slice(0, 4).map((q) => q.slice(0, 60)) })} placeholder={"What helps dark spots?\nHow much is Botox?"} /></Field>
+            <Field label="How soon you reply (optional)" hint={a.reply_time.trim() ? `Patients see: They usually reply ${a.reply_time.trim().replace(/\.$/, "")}.` : "For example: within a few hours. Only promise what your team keeps."}><Text value={a.reply_time} onChange={(v) => set({ reply_time: v.slice(0, 60) })} placeholder="within a few hours" /></Field>
+          </div>
+          <div aria-hidden className="h-fit overflow-hidden rounded-[30px] border-[6px] border-ink bg-white">
+            <div className="h-[200px] bg-page">{photo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={photo} alt="" className="h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} />}</div>
+            <div className="relative -mt-5 rounded-t-[20px] bg-white px-4 pb-5 pt-4">
+              <p className="text-[18px] font-semibold leading-tight tracking-[-0.02em]">{askHeading(a, clinicName)}</p>
+              <p className="mt-1 text-[12px] text-sub">What can we help you with?</p>
+              <p className="mt-3 flex h-9 items-center rounded-full px-3.5 text-[12px] text-sub ring-1 ring-line">Ask a question</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">{(a.starters.some((q) => q.trim()) ? a.starters.filter((q) => q.trim()) : ["Any openings this week?"]).map((q, i) => <span key={i} className="rounded-full bg-tint px-2.5 py-1 text-[11px] font-semibold text-brand">{q}</span>)}</div>
+            </div>
+          </div>
+        </div>
+      </Panel>
+    </>
   );
 }
 
