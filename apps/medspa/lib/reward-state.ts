@@ -31,3 +31,11 @@ export function rewardState(r: RewardRules, p: { signedIn: boolean; points: numb
   const expired = label === "Expired";
   return { open: !expired, expired, label, price };
 }
+
+/** CP-351 · How close the patient is to the next reward they can't redeem yet (the cheapest one). `next` is null once they have enough for all of them. */
+export function progressTo<T extends { point_cost: number }>(rewards: T[], points: number): { next: T | null; left: number; percent: number } {
+  const next = rewards.filter((r) => r.point_cost > points).sort((a, b) => a.point_cost - b.point_cost)[0] ?? null;
+  return next ? { next, left: next.point_cost - points, percent: percentOf(points, next.point_cost) } : { next, left: 0, percent: 100 };
+}
+/** 0 to 100, rounded down so a bar never looks full before it is. */
+export const percentOf = (points: number, cost: number) => (cost <= 0 ? 100 : Math.max(0, Math.min(100, Math.floor((points / cost) * 100))));

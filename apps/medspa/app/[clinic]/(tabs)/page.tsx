@@ -19,9 +19,10 @@ import { TopBar, Wordmark } from "@/components/chrome";
 import { ActionButton } from "@/components/action-sheet";
 import { RecentlyViewed, type CatalogItem } from "@/components/recently-viewed";
 import { InstallCard } from "@/components/install-app";
-import { IcCalendar, IcLock, IcNext, IcPin } from "@/components/icons";
+import { IcCalendar, IcNext, IcPin } from "@/components/icons";
 import { MembershipBanner } from "@/components/membership-banner";
 import { ScanCard } from "@/components/skin-scan/scan-card";
+import { REWARD_BOX, RewardFace } from "@/components/reward-face";
 import { ArticleCard } from "@/components/article-card";
 import { articlesFor } from "@/lib/articles";
 import { GlideLink } from "@/components/glide";
@@ -118,23 +119,11 @@ export default async function Home({ params }: { params: { clinic: string } }) {
       {/* Rewards */}
       {clinic.rewards.length > 0 && (
         <Rail title="Rewards" href={`${base}/rewards`}>
-          {clinic.rewards.slice(0, 8).map((r) => {
-            const open = rewardStates[r.id].open;
-            return (
-              <GlideLink key={r.id} glideKey={`r:${r.id}`} href={`${base}/rewards#${r.id}`} className="w-[150px] shrink-0 overflow-hidden rounded-[14px] bg-white text-center shadow-card ring-1 ring-line">
-                <div data-glide="media" className="aspect-[5/4] bg-page">
-                  {r.image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={optimizedUrl(r.image_url, 300)} alt="" className={`h-full w-full object-cover ${open ? "" : "opacity-80 saturate-[.55]"}`} loading="lazy" />
-                  )}
-                </div>
-                <div className="px-2 py-2.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E9EBED] px-2 py-[3px] text-[11.5px] font-bold uppercase tracking-[0.06em] text-ink">{!open && <IcLock className="h-3 w-3" strokeWidth={2} />}{r.point_cost.toLocaleString("en-US")} points</span>
-                  <p data-glide="title" className="mx-auto mt-1.5 line-clamp-2 w-fit text-[14.5px] font-medium leading-snug">{r.name}</p>
-                </div>
-              </GlideLink>
-            );
-          })}
+          {clinic.rewards.slice(0, 8).map((r) => (
+            <GlideLink key={r.id} glideKey={`r:${r.id}`} href={`${base}/rewards#${r.id}`} className={`w-[168px] shrink-0 ${REWARD_BOX}`}>
+              <RewardFace r={r} s={rewardStates[r.id]} points={patient.points} />
+            </GlideLink>
+          ))}
         </Rail>
       )}
 

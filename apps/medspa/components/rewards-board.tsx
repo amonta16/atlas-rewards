@@ -14,9 +14,10 @@ import { optimizedUrl } from "@atlas/core/img";
 import type { ClinicReward } from "@/lib/clinic";
 import { EarnedOverlay } from "./earned-overlay";
 import { useGate } from "./gate";
-import { IcBack, IcBag, IcCheck, IcGoogle, IcLock, IcNext, IcPeople, IcQr } from "./icons";
+import { IcBack, IcBag, IcCheck, IcGoogle, IcNext, IcPeople, IcQr } from "./icons";
 import { Portal } from "./portal";
 import { RedeemButton } from "./redeem-button";
+import { REWARD_BOX, RewardFace } from "./reward-face";
 import type { RewardState } from "@/lib/reward-state";
 import { priceLabel } from "@/lib/plans";
 import { cardFor, glide, heroFor } from "./glide";
@@ -44,32 +45,18 @@ export function RewardsBoard({ slug, rewards, states, points, signedIn }: { slug
           {all ? "See less" : "See more"} <IcNext className="h-3.5 w-3.5" strokeWidth={2.2} />
         </button>
       </div>
-      <div className={all ? "mt-3 grid grid-cols-2 gap-3 px-5" : "no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-1"}>
-        {rewards.map((r) => <Tile key={r.id} r={r} s={states[r.id]} wide={!all} onOpen={(tile) => show(r, tile)} />)}
+      <div className={all ? "mt-3 grid grid-cols-2 gap-3 px-5" : "no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-6"}>
+        {rewards.map((r) => <Tile key={r.id} r={r} s={states[r.id]} points={points} wide={!all} onOpen={(tile) => show(r, tile)} />)}
       </div>
       {open && <RewardPage slug={slug} r={open} s={states[open.id]} points={points} signedIn={signedIn} glided={glided} onClose={hide} />}
     </section>
   );
 }
 
-function Tile({ r, s, wide, onOpen }: { r: ClinicReward; s: RewardState; wide: boolean; onOpen: (tile: Element) => void }) {
-  const unlocked = s.open;
+function Tile({ r, s, points, wide, onOpen }: { r: ClinicReward; s: RewardState; points: number; wide: boolean; onOpen: (tile: Element) => void }) {
   return (
-    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-6px)] shrink-0" : ""} flex scroll-mt-24 flex-col overflow-hidden rounded-[14px] bg-white text-center transition active:scale-[0.99] shadow-card ring-1 ring-line`}>
-      <div data-glide="media" className="relative aspect-[5/4] w-full shrink-0 overflow-hidden bg-page">
-        {r.image_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedUrl(r.image_url, 340)} alt="" className={`h-full w-full object-cover ${unlocked ? "" : "opacity-80 saturate-[.55]"}`} loading="lazy" />
-        )}
-        {s.label && !s.expired && <ExpiryLabel text={s.label} className="left-2 top-2 px-2 py-[3px] text-[11.5px]" />}
-      </div>
-      <div className="flex min-h-[76px] w-full flex-1 flex-col items-center px-2.5 pb-2 pt-2.5">
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#E9EBED] px-2.5 py-[3px] text-[12px] font-bold uppercase tracking-[0.06em] text-ink">
-          {!unlocked && <IcLock className="h-3 w-3" strokeWidth={2} />}{r.point_cost.toLocaleString("en-US")} points
-        </span>
-        <p data-glide="title" className="mt-2 line-clamp-2 w-fit text-[15px] font-medium leading-snug">{r.name}</p>
-      </div>
-      <p className={`w-full border-t border-line py-2 text-[14px] ${unlocked ? "font-semibold text-ink" : "font-medium text-sub"}`}>{unlocked ? "Redeem" : s.expired ? "Expired" : "Locked"}</p>
+    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-6px)] shrink-0" : ""} ${REWARD_BOX} scroll-mt-24 transition active:scale-[0.99]`}>
+      <RewardFace r={r} s={s} points={points} />
     </button>
   );
 }

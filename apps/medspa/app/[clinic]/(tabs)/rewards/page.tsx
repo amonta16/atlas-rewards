@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { getClinic } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
-import { TopBar, Wordmark } from "@/components/chrome";
+import { PointsCard } from "@/components/points-card";
+import { TopBar } from "@/components/chrome";
 import { VoucherRow } from "@/components/redeem-button";
 import { getRewardStates } from "@/lib/reward-windows";
 import { getVouchers } from "@/lib/vouchers";
@@ -17,35 +17,13 @@ export default async function Rewards({ params }: { params: { clinic: string } }
   const demo = clinic.isExample && clinic.id === "example";
   const [vouchers, gifts] = patient.signedIn ? await Promise.all([getVouchers(clinic), getSavedGifts(clinic)]) : [[], []];
   const states = await getRewardStates(clinic, patient);
-  const next = clinic.rewards.find((r) => r.point_cost > patient.points) ?? null;
 
   return (
     <>
       <TopBar slug={clinic.slug} title="Rewards" />
 
-      {/* Loyalty card */}
       <section className="px-5 pt-1">
-        <div className="card-metal relative aspect-[1.72] overflow-hidden rounded-[16px] p-5 text-white shadow-[0_18px_34px_-22px_var(--p-deeper)]">
-          <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_18%_8%,rgba(255,255,255,.28),transparent_60%)]" />
-          <div className="relative flex h-full flex-col justify-between">
-            <div>
-              <p className="text-[38px] font-semibold leading-none tracking-[-0.02em] tabular-nums">{patient.points.toLocaleString("en-US")}</p>
-              <p className="mt-1 text-[14px] font-medium text-white/85">{clinic.name} points</p>
-            </div>
-            <div className="flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-[15.5px] font-semibold">{patient.signedIn ? (patient.fullName ?? "Member") : "Guest"}</p>
-                <div className="mt-1"><Wordmark name={clinic.name} logoUrl={null} size="sm" invert /></div>
-              </div>
-              {patient.isMember
-                ? <span className="shrink-0 rounded-full bg-white/90 px-2.5 py-1 text-[12.5px] font-bold text-ink">{patient.planName ?? "Member"}</span>
-                : !patient.signedIn && <Link href={`/${clinic.slug}/login?next=/${clinic.slug}/rewards`} className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[14px] font-semibold text-ink">Sign in</Link>}
-            </div>
-          </div>
-        </div>
-        {patient.signedIn && next && (
-          <p className="mt-2.5 px-1 text-center text-[14.5px] text-sub">{(next.point_cost - patient.points).toLocaleString("en-US")} points to {next.name}</p>
-        )}
+        <PointsCard slug={clinic.slug} clinicName={clinic.name} patient={patient} rewards={clinic.rewards} />
       </section>
 
       {vouchers.length + gifts.length > 0 && (
