@@ -4,6 +4,8 @@
  *   welcome        the clinic's own person, a question box and a few starters
  *   ?view=chat     the AI assistant, always labelled as one
  *   ?team=1        messages with the clinic's team (also where a "… replied" notification lands)
+ * CP-344: the person in the photo only welcomes. The questions are the AI assistant's (Atlas, unless the
+ * clinic turned him off), and what it says reads as a page of answers, not as messages with somebody.
  * Moving between the welcome and a conversation is one motion, both ways (CP-343, ask-motion.ts).
  * The AI conversation stays in this tab's memory and is never stored; team messages are.
  */
@@ -18,11 +20,13 @@ import { clearDemoChat } from "@/lib/demo-chat";
 import { shortName } from "@/lib/format";
 import { pushState, turnOnPush } from "@/lib/push-client";
 import { teamChat, type ChatMsg, type TeamChat } from "@/lib/team-chat";
+import { askKind, type AskKind } from "@/lib/ask-kind";
 import { ActionButton } from "./action-sheet";
 import { ASK_OPEN_MS, useAskMotion } from "./ask-motion";
+import { AtlasHead } from "./atlas/head";
 import { useGate } from "./gate";
 import { GlideLink } from "./glide";
-import { IcBack, IcBell, IcChat, IcPhone } from "./icons";
+import { IcBack, IcBell, IcCalendar, IcChat, IcCrown, IcDrop, IcGift, IcPhone, IcPin, IcRing, IcStar, IcSun, IcTag } from "./icons";
 import { Portal } from "./portal";
 import { useKeyboard } from "./use-keyboard";
 
@@ -40,6 +44,23 @@ const kept = new Map<string, Msg[]>();
 let nextId = 1;
 export const ASK_READ = "ms-ask-read";
 const chip = "inline-flex h-11 items-center rounded-full bg-[var(--p-soft)] px-4 text-left text-[14px] font-semibold text-[var(--p-deep)] transition active:scale-[0.97]";
+const ICON: Record<AskKind, typeof IcChat> = { price: IcTag, time: IcCalendar, event: IcRing, member: IcCrown, gift: IcGift, place: IcPin, points: IcStar, sun: IcSun, drop: IcDrop, chat: IcChat };
+function KindIcon({ q }: { q: string }) { const Ic = ICON[askKind(q)]; return <Ic className="h-5 w-5 shrink-0" />; }
+
+/** Starter questions, two across, each ending in a small picture of what it's about. */
+function Tiles({ list, onAsk }: { list: string[]; onAsk: (q: string, from: Element) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {list.map((q, i) => (
+        <button key={q} type="button" onClick={(e) => onAsk(q, e.currentTarget)} style={{ "--wait": `${0.9 + i * 0.9}s` } as React.CSSProperties}
+          className={`ask-shine flex min-h-[60px] items-center justify-between gap-2 rounded-[18px] bg-[var(--p-soft)] px-3.5 py-2.5 text-left text-[14.5px] font-semibold leading-[1.25] text-[var(--p-deep)] transition active:scale-[0.97] ${i === list.length - 1 && i % 2 === 0 ? "col-span-2" : ""}`}>
+          <span className="min-w-0 break-words" style={{ textWrap: "balance" } as React.CSSProperties}>{q}</span><KindIcon q={q} />
+        </button>
+      ))}
+    </div>
+  );
+}
+const askLabel = (w: AskWelcome) => (w.mascot ? "Ask Atlas a question" : "Ask a question");
 
 export function AskScreen(props: AskScreenProps) {
   const { slug, clinicId, clinicName, welcome, on, patient } = props;
@@ -122,10 +143,10 @@ export function AskScreen(props: AskScreenProps) {
       {(view === "welcome" || stage.moving) && <Welcome {...props} chatting={arrived.chat && msgs.length > 0} onAsk={(q, el) => void ask(q, false, el)} onTeam={() => toTeam()} onChat={() => { stage.mark(); go("chat"); }} />}
       {(view !== "welcome" || stage.moving) && (
         <ChatFrame
-          {...props} back={back} status={inTeam ? "Messages with the team" : "AI assistant, not a person"} leaving={view === "welcome"} tall={stage.moving ? stage.tall : 0}
+          {...props} back={back} inTeam={inTeam} thinking={typing} leaving={view === "welcome"} tall={stage.moving ? stage.tall : 0}
           composer={inTeam
             ? on && patient.signedIn ? <Composer key="team" label="Message the team" value={draft} onChange={setDraft} limit={2000} onSend={async (t) => { await team.send(t); setDraft(""); window.dispatchEvent(new Event("ms-chat-sent")); }} note="Not for emergencies. If it's urgent, call 911." /> : null
-            : <Composer key="ai" label="Ask a question" limit={500} busy={typing} onSend={(t) => { void ask(t); }} note={<>Answers come from the clinic&apos;s menu. <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={() => toTeam()}>Message the team</button></>} />}
+            : <Composer key="ai" label={askLabel(welcome)} limit={500} busy={typing} onSend={(t) => { void ask(t); }} note={<>Rather talk to a person? <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={() => toTeam()}>Message the team</button></>} />}
         >
           {inTeam
             ? <Team {...props} api={team} onAsk={on ? () => go("chat") : null} />
@@ -149,32 +170,29 @@ function pairs(msgs: Msg[]) {
 function Welcome({ welcome, clinicName, on, chatting, onAsk, onTeam, onChat }: AskScreenProps & { chatting: boolean; onAsk: (q: string, from: Element | null) => void; onTeam: () => void; onChat: () => void }) {
   const [q, setQ] = useState("");
   return (
-    <section className="relative">
-      <div data-ask="photo" className="relative overflow-hidden bg-tint" style={{ height: "clamp(210px, calc(100svh - 404px), 480px)" }}>
+    // Exactly one screen tall: the photo takes whatever the words and questions leave.
+    <section className="relative flex flex-col" style={{ minHeight: "calc(100svh - 5.5rem - env(safe-area-inset-bottom, 0px))", paddingTop: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
+      <div data-ask="photo" className="relative mx-4 max-h-[520px] min-h-[190px] flex-1 overflow-hidden rounded-[28px] bg-tint">
         {welcome.photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedUrl(welcome.photo, 1000)} alt={welcome.person ? `${welcome.person.first}${welcome.person.title ? `, ${welcome.person.title}` : ""}` : clinicName} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} fetchPriority="high" decoding="sync" />
+          <img src={optimizedUrl(welcome.photo, 1000)} alt={welcome.person ? "" : clinicName} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} fetchPriority="high" decoding="sync" />
         )}
-        {/* Keeps the phone's clock and battery readable over a dark photo. */}
-        <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-white/70 to-white/0" style={{ height: "calc(env(safe-area-inset-top, 0px) * 1.5)" }} />
+        {welcome.person && <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white px-3.5 py-1.5 text-[13.5px] text-sub"><b className="font-semibold text-ink">{welcome.person.first}</b>{welcome.person.title && ` ${welcome.person.title}`}</p>}
       </div>
-      <div data-ask="sheet" className="relative -mt-7 rounded-t-[28px] bg-white px-5 pb-4 pt-6">
+      <div data-ask="sheet" className="relative shrink-0 bg-white px-5 pt-4">
         <div data-ask="say">
-          <h1 tabIndex={-1} className="text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] outline-none">{welcome.heading}</h1>
-          <p className="mt-1.5 text-[16px] text-sub">What can we help you with?</p>
+          <h1 tabIndex={-1} className="text-[27px] font-semibold leading-[1.12] tracking-[-0.025em] outline-none" style={{ textWrap: "balance" } as React.CSSProperties}>{welcome.heading}</h1>
+          <p className="mt-1.5 text-[16px] text-sub">{on ? "Instant answers from our AI assistant" : "Questions are off right now"}</p>
         </div>
-        <form data-ask="pill" className="mt-4 flex h-[54px] items-center gap-1.5 rounded-[27px] bg-white pl-[18px] pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70" onSubmit={(e) => { e.preventDefault(); if (q.trim()) onAsk(q, e.currentTarget); }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} aria-label="Ask a question" placeholder="Ask a question" enterKeyHint="send" autoComplete="off" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-faint" />
+        <form data-ask="pill" className={`mt-3.5 flex h-[54px] items-center rounded-[27px] bg-white pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70 ${welcome.mascot ? "gap-2.5 pl-[11px]" : "gap-1.5 pl-[18px]"}`} onSubmit={(e) => { e.preventDefault(); if (q.trim()) onAsk(q, e.currentTarget); }}>
+          {welcome.mascot && <span data-ask="mate" className="shrink-0"><AtlasHead size={38} /></span>}
+          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} aria-label={askLabel(welcome)} placeholder={askLabel(welcome)} enterKeyHint="send" autoComplete="off" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-faint" />
           <SendButton disabled={!q.trim()} />
         </form>
-        <div data-ask="say">
-          {(welcome.starters.length > 0 || chatting) && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {chatting && <button type="button" className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-4 text-[14px] font-semibold text-white transition active:scale-[0.97]" onClick={onChat}><IcChat className="h-[18px] w-[18px]" />Back to your chat</button>}
-              {welcome.starters.map((s) => <button key={s} type="button" className={chip} onClick={(e) => onAsk(s, e.currentTarget)}>{s}</button>)}
-            </div>
-          )}
-          <p className="mt-2 flex flex-wrap items-center text-[13.5px] text-sub">{on && <span className="mr-1">Our AI assistant answers first.</span>}
+        <div data-ask="say" className="pt-3">
+          {chatting && <button type="button" className="mb-2 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-4 text-[14px] font-semibold text-white transition active:scale-[0.97]" onClick={onChat}><IcBack className="h-[18px] w-[18px] rotate-180" />Back to your answers</button>}
+          <Tiles list={welcome.starters} onAsk={onAsk} />
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[13.5px] text-sub">Rather talk to a person?
             <button type="button" onClick={onTeam} className="h-11 font-semibold text-ink underline underline-offset-[3px]">Message the team</button></p>
         </div>
       </div>
@@ -196,30 +214,36 @@ function SendButton({ disabled }: { disabled: boolean }) {
  * Full-height chat above the tab bar. With the keyboard open it fills exactly what's left of the screen
  * and covers the tab bar, so the box being typed in is always in view (iOS moves the page instead of resizing it).
  */
-function ChatFrame({ clinicName, iconUrl, phone, back, status, composer, leaving, tall, children }: AskScreenProps & {
-  back: () => void; status: string; composer: React.ReactNode; children: React.ReactNode;
+function ChatFrame({ clinicName, iconUrl, phone, welcome, back, inTeam, thinking, composer, leaving, tall, children }: AskScreenProps & {
+  back: () => void; inTeam: boolean; thinking: boolean; composer: React.ReactNode; children: React.ReactNode;
   /** Sliding away: no more taps. */
   leaving: boolean;
   /** Set while the screen is opening or closing: the height to draw at, whatever the keyboard is doing. */
   tall: number;
 }) {
-  const typing = useKeyboard(), kb = tall ? null : typing;
+  const typing = useKeyboard(), kb = tall ? null : typing, atlas = welcome.mascot && !inTeam;
   return (
     <section className={`fixed inset-x-0 mx-auto flex max-w-md flex-col ${kb ? "z-50" : tall ? "top-0 z-30" : "bottom-0 top-0 z-30"} ${leaving ? "pointer-events-none" : ""}`} style={tall ? { height: tall } : kb ?? undefined}>
-      <div data-ask="slab" aria-hidden className="absolute inset-0 bg-page" />
+      <div data-ask="slab" aria-hidden className={`absolute inset-0 ${inTeam ? "bg-page" : "bg-white"}`} />
       <header data-ask="head" className="relative flex shrink-0 items-center gap-2 border-b border-line bg-white px-2 pb-2.5" style={{ paddingTop: "calc(0.6rem + env(safe-area-inset-top, 0px))" }}>
         <button type="button" onClick={back} aria-label="Back to the start" className="group grid h-11 w-11 shrink-0 place-items-center"><span className="grid h-10 w-10 place-items-center rounded-full bg-page transition group-active:scale-90"><IcBack className="h-5 w-5" strokeWidth={2.2} /></span></button>
-        <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-[var(--p-deep)] text-[17px] font-semibold text-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {iconUrl ? <img src={optimizedUrl(iconUrl, 120)} alt="" className="h-full w-full bg-white object-contain" /> : clinicName.slice(0, 1).toUpperCase()}
-        </span>
+        {atlas ? <span aria-hidden className="h-10 w-10 shrink-0" /> : (
+          <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-[var(--p-deep)] text-[17px] font-semibold text-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {iconUrl ? <img src={optimizedUrl(iconUrl, 120)} alt="" className="h-full w-full bg-white object-contain" /> : clinicName.slice(0, 1).toUpperCase()}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
-          <h1 tabIndex={-1} className="truncate text-[16px] font-semibold leading-tight outline-none">{clinicName}</h1>
-          <p className="truncate text-[13px] text-sub">{status}</p>
+          <h1 tabIndex={-1} className="truncate text-[16px] font-semibold leading-tight outline-none">{inTeam ? clinicName : atlas ? "Atlas" : "Instant answers"}</h1>
+          <p className="truncate text-[13px] text-sub">{inTeam ? "Messages with the team" : "AI assistant, not a person"}</p>
         </div>
         {phone && <a href={`tel:${phone}`} aria-label={`Call ${clinicName}`} className="mr-1 grid h-11 w-11 shrink-0 place-items-center"><IcPhone className="h-[22px] w-[22px]" /></a>}
       </header>
       {children}
+      {/* Atlas is drawn over everything, in the gap the header leaves for him, so he can travel there from the question box. */}
+      {welcome.mascot && (!inTeam || tall > 0) && (
+        <span data-ask="buddy" data-leaves={inTeam || undefined} aria-hidden className="pointer-events-none absolute left-[61px] grid h-10 w-[38px] place-items-center" style={{ top: "calc(0.6rem + 2px + env(safe-area-inset-top, 0px))" }}><AtlasHead size={38} state={thinking ? "thinking" : "idle"} /></span>
+      )}
       <div className="relative shrink-0 px-5 pt-2" style={{ paddingBottom: kb ? 8 : "calc(5.1rem + env(safe-area-inset-bottom, 0px))" }}>{composer}</div>
     </section>
   );
@@ -244,7 +268,7 @@ function Composer({ label, value, onChange, limit, busy, onSend, note }: { label
     <form onSubmit={send}>
       {error && <p role="alert" className="mb-2 rounded-[14px] bg-red-50 px-3.5 py-2.5 text-[13.5px] text-red-700">{error}</p>}
       <div data-ask="box" className="flex min-h-[54px] items-end gap-1.5 rounded-[27px] bg-white py-[5px] pl-[18px] pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70">
-        <textarea ref={box} rows={1} value={text} maxLength={limit} aria-label={label} placeholder={label} enterKeyHint="send"
+        <textarea ref={box} data-ask="hint" rows={1} value={text} maxLength={limit} aria-label={label} placeholder={label} enterKeyHint="send"
           onChange={(e) => set(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(hover: hover)").matches) { e.preventDefault(); void send(); } }}
           className="no-scrollbar min-w-0 flex-1 resize-none self-center bg-transparent py-2.5 text-[16px] leading-[22px] outline-none placeholder:text-faint" />
@@ -255,19 +279,24 @@ function Composer({ label, value, onChange, limit, busy, onSend, note }: { label
   );
 }
 
-/** A scrolling list that stays at the newest message. */
-function Scroller({ count, children }: { count: unknown; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null), first = useRef(true);
+/** A scrolling list that stays at the newest message, or for answers (`page`) at the top of the newest question. */
+function Scroller({ count, page, children }: { count: unknown; page?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null), room = useRef<HTMLDivElement>(null), first = useRef(true);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: first.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const asked = page ? Array.from(el.querySelectorAll<HTMLElement>("[data-ask-mine]")).pop() : null;
+    // Room below a short answer, so a new question always starts at the top like a fresh page.
+    if (room.current) { const r = room.current; r.style.height = "0px"; if (asked && asked !== el.querySelector("[data-ask-mine]")) r.style.height = `${Math.max(0, el.clientHeight - (r.offsetTop - asked.offsetTop) - 42)}px`; }
+    el.scrollTo({ top: asked ? asked.offsetTop - 22 : el.scrollHeight, behavior: first.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     first.current = false;
-  }, [count]);
-  return <div ref={ref} role="log" aria-live="polite" data-ask="log" className="no-scrollbar relative min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-5">{children}</div>;
+  }, [count, page]);
+  return <div ref={ref} role="log" aria-live="polite" data-ask="log" className={`no-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-5 ${page ? "px-5" : "space-y-4 px-4"}`}>{children}{page && <div ref={room} aria-hidden />}</div>;
 }
 const Mine = ({ children }: { children: React.ReactNode }) => <p data-ask-mine className="ml-auto w-fit max-w-[82%] animate-rise whitespace-pre-wrap break-words rounded-[20px] rounded-br-[6px] bg-ink px-4 py-2.5 text-[15.5px] leading-[1.42] text-white">{children}</p>;
 
 /* ───────────── the AI assistant ───────────── */
+
+const plain = (q: string) => q.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 function Answers({ slug, phone, booking, clinicName, welcome, msgs, typing, onTeam, onAsk, onAgain }: AskScreenProps & { msgs: Msg[]; typing: boolean; onTeam: (q?: string) => void; onAsk: (q: string) => void; onAgain: (q: string) => void }) {
   const button = (a: AskAction, q: string, answer: AskAnswer) => {
@@ -276,47 +305,55 @@ function Answers({ slug, phone, booking, clinicName, welcome, msgs, typing, onTe
     if (a === "book") return <ActionButton key={a} label="Book" className={chip} options={booking} sheet={{ title: `Book at ${clinicName}`, body: "Pick the way that suits you." }} />;
     return <Link key={a} href={a === "plans" ? `/${slug}/shop?tab=memberships` : `/${slug}/rewards`} className={chip}>{a === "plans" ? "See memberships" : "See rewards"}</Link>;
   };
+  const asked = new Set(msgs.map((m) => (m.q ? plain(m.q) : "")));
   return (
-    <Scroller count={`${msgs.length}${typing}`}>
+    <Scroller page count={`${msgs.length}${typing}`}>
       {msgs.length === 0 && !typing && (
-        <div className="pt-6 text-center">
-          <p className="text-[17px] font-semibold">Ask about treatments, prices or booking</p>
-          <p className="mx-auto mt-1 max-w-[30ch] text-[14.5px] leading-snug text-sub">I&apos;m an AI assistant. Anything about your health goes to the team.</p>
+        <div className="pt-1">
+          <p className="text-[22px] font-semibold leading-tight tracking-[-0.02em]">Ask about treatments, prices or booking</p>
+          <p className="mb-4 mt-1.5 text-[15px] leading-snug text-sub">You get an answer right away. Anything about your health goes to the team.</p>
+          <Tiles list={welcome.starters} onAsk={onAsk} />
         </div>
       )}
       {msgs.map((m, i) => {
-        if (m.q) return <Mine key={m.id}>{m.q}</Mine>;
-        const q = [...msgs.slice(0, i)].reverse().find((x) => x.q)?.q ?? "";
+        if (m.q) return <h2 key={m.id} data-ask-mine className={`w-fit max-w-full animate-rise break-words font-semibold tracking-[-0.02em] ${m.q.length > 90 ? "text-[18px] leading-[1.3]" : "text-[24px] leading-[1.17]"} ${i > 0 ? "mt-9" : ""}`}>{m.q}</h2>;
+        const q = [...msgs.slice(0, i)].reverse().find((x) => x.q)?.q ?? "", last = i === msgs.length - 1;
         if (m.failed) return (
-          <div key={m.id} className="animate-rise">
-            <p className="text-[14px] text-sub">{m.failed}</p>
-            {i === msgs.length - 1 && <button type="button" className={`${chip} mt-2`} onClick={() => onAgain(q)}>Try again</button>}
+          <div key={m.id} className="mt-2.5 animate-rise">
+            <p className="text-[15px] text-sub">{m.failed}</p>
+            {last && <button type="button" className={`${chip} mt-2.5`} onClick={() => onAgain(q)}>Try again</button>}
           </div>
         );
         const a = m.answer!;
+        // Not after a question about someone's body or a request for a person: that one is the team's.
+        const more = last && !typing && a.from !== "person" && !m.need ? welcome.starters.filter((s) => !asked.has(plain(s))).slice(0, 3) : [];
         return (
-          <div key={m.id} className="animate-rise">
-            <p className="mb-1.5 text-[13px] font-medium text-sub">AI assistant</p>
-            <p className="w-fit max-w-[86%] whitespace-pre-line break-words rounded-[20px] rounded-tl-[6px] bg-white px-4 py-2.5 text-[15.5px] leading-[1.45] ring-1 ring-line">{a.text}</p>
+          <div key={m.id} className="mt-2.5 animate-rise">
+            <p className="whitespace-pre-line break-words text-[16px] leading-[1.48]"><span className="sr-only">AI assistant: </span>{a.text}</p>
             {(m.cards ?? []).map((c) => <Card key={c.key} c={c} />)}
             {(a.actions.length > 0 || m.need) && (
-              <div className="mt-2.5 flex flex-wrap gap-2">
+              <div className="mt-3.5 flex flex-wrap gap-2">
                 {m.need === "signin" && <Link href={`/${slug}/login?next=/${slug}/ask`} className={chip}>Sign in to ask more</Link>}
                 {a.actions.map((x) => button(x, q, a))}
+              </div>
+            )}
+            {more.length > 0 && (
+              <div className="mt-7">
+                <h3 className="text-[15px] font-semibold">More questions</h3>
+                <ul className="mt-1 divide-y divide-line">{more.map((s) => <li key={s}><button type="button" className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left text-[15.5px] font-medium transition active:opacity-60" onClick={() => onAsk(s)}>{s}<span className="text-[var(--p-deep)]"><KindIcon q={s} /></span></button></li>)}</ul>
               </div>
             )}
           </div>
         );
       })}
-      {msgs.length === 0 && !typing && welcome.starters.length > 0 && <div className="flex flex-wrap justify-center gap-2">{welcome.starters.map((s) => <button key={s} type="button" className={chip} onClick={() => onAsk(s)}>{s}</button>)}</div>}
-      {typing && <p className="text-[14px] text-sub">Looking that up...</p>}
+      {typing && <p className="mt-2.5 text-[15px] text-sub">Looking that up...</p>}
     </Scroller>
   );
 }
 
 function Card({ c }: { c: AskCard }) {
   return (
-    <div className="mt-2.5 flex max-w-[340px] items-center gap-3 rounded-[18px] bg-white p-2.5 ring-1 ring-line">
+    <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-white p-2.5 shadow-card ring-1 ring-line">
       <GlideLink glideKey={c.key} href={c.href} className="flex min-w-0 flex-1 items-center gap-3">
         <span data-glide="media" className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px] bg-tint">
           {/* eslint-disable-next-line @next/next/no-img-element */}

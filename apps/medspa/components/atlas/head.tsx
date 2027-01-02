@@ -7,7 +7,8 @@
  * States: idle (blinks, small tilts) · thinking (looks up, the dot floats) · talking (sways and
  * bounces, ear pads light up) · sleepy (nothing to do). lib/atlas-motion.ts has the movement; this
  * draws it and springs between poses. `still`, or "reduce motion" on the device, shows one frame.
- * It stops running when off screen or in a background tab. Staff screens only: patients never see him.
+ * It stops running when off screen or in a background tab. Patients see him on the Ask tab, as the
+ * face of the AI assistant (CP-344), where a clinic can turn him off.
  */
 import { useEffect, useId, useRef } from "react";
 import { eyePath, REST, step, STILL, target, type AtlasState, type Pose } from "@/lib/atlas-motion";
