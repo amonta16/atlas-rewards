@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { optimizedUrl } from "@atlas/core/img";
 import type { MedspaTreatment } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
+import { TreatmentPhoto } from "./treatment-photo";
 import { area, areasOf } from "@/lib/treatment-areas";
 import { IcDown, IcFilter, IcSearch, IcClose } from "./icons";
 import { GlideLink } from "./glide";
@@ -78,10 +79,7 @@ export function TreatmentList({ slug, clinicId, treatments, saved, initialCatego
           <div key={t.id} className="relative animate-rise" style={{ animationDelay: `${Math.min(i, 6) * 35}ms` }}>
           <GlideLink glideKey={`t:${t.id}`} href={`/${slug}/shop/treatment/${t.id}`} className="block overflow-hidden rounded-[18px] bg-white">
             <div data-glide="media" className="aspect-[13/6] overflow-hidden bg-tint">
-              {t.image_url && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={optimizedUrl(t.image_url, 720)} alt="" className="h-full w-full object-cover" loading={i < 2 ? "eager" : "lazy"} />
-              )}
+              <TreatmentPhoto t={t} width={720} eager={i < 2} />
             </div>
             <div className="px-5 pb-6 pt-5">
               <span className="pill-soft">Treatment</span>

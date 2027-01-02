@@ -96,3 +96,9 @@ export function areasOnMenu(list: Pick<MedspaTreatment, "name" | "category" | "a
   const used = new Set(list.flatMap(areasOf));
   return AREAS.filter((a) => used.has(a.id));
 }
+
+/** The one picture that says most about a treatment: a concern before plain "Face". Null when nothing fits. */
+export function mainArea(t: Pick<MedspaTreatment, "name" | "category" | "areas">): AreaId | null {
+  const list = areasOf(t);
+  return list.find((a) => a !== "face") ?? list[0] ?? null;
+}

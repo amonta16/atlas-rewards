@@ -9,6 +9,7 @@ import type { MedspaTreatment } from "@/lib/medspa";
 import { fromPrice } from "@/lib/plans";
 import { areasOf, areasOnMenu } from "@/lib/treatment-areas";
 import { AreaArt } from "./area-art";
+import { TreatmentPhoto } from "./treatment-photo";
 import { GlideLink } from "./glide";
 
 export function AreaBrowser({ base, treatments, initial }: { base: string; treatments: MedspaTreatment[]; initial: string | null }) {
@@ -57,10 +58,7 @@ export function AreaBrowser({ base, treatments, initial }: { base: string; treat
         {shown.map((t) => (
           <GlideLink key={t.id} glideKey={`t:${t.id}`} href={`${base}/shop/treatment/${t.id}`} className="min-w-0 overflow-hidden rounded-[14px] bg-white">
             <div data-glide="media" className="aspect-square overflow-hidden bg-tint">
-              {t.image_url && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={optimizedUrl(t.image_url, 420)} alt="" className="h-full w-full object-cover" loading="lazy" />
-              )}
+              <TreatmentPhoto t={t} width={420} />
             </div>
             <div className="px-3.5 pb-4 pt-3">
               <p data-glide="title" className="line-clamp-2 w-fit text-[16px] font-medium leading-snug">{t.name}</p>

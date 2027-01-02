@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AREAS, areasOf, areasOnMenu, guessAreas, MAX_AREAS } from "../lib/treatment-areas";
+import { AREAS, areasOf, areasOnMenu, guessAreas, mainArea, MAX_AREAS } from "../lib/treatment-areas";
 
 const t = (name: string, category = "Skin", areas?: string[]) => ({ name, category, areas });
 
@@ -23,4 +23,10 @@ test("a clinic's own choice wins, even an empty one, and junk is dropped", () =>
 test("only pictures that lead somewhere show, and no guess passes the limit", () => {
   assert.deepEqual(areasOnMenu([t("Lip filler"), t("Botox", "Injectables")]).map((a) => a.id), ["face", "lips", "lines", "volume"]);
   for (const a of AREAS) assert.ok(areasOf(t(a.label)).length <= MAX_AREAS);
+});
+
+test("a treatment with no photo gets its most telling picture", () => {
+  assert.equal(mainArea(t("Botox", "Injectables")), "lines");
+  assert.equal(mainArea(t("Anything", "x", ["face"])), "face");
+  assert.equal(mainArea(t("Consultation", "Consult")), null);
 });
