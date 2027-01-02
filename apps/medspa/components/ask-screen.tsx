@@ -171,7 +171,7 @@ function Welcome({ welcome, clinicName, on, chatting, onAsk, onTeam, onChat }: A
   const [q, setQ] = useState("");
   return (
     // Exactly one screen tall: the photo takes whatever the words and questions leave.
-    <section className="relative flex flex-col" style={{ minHeight: "calc(100svh - 5.5rem - env(safe-area-inset-bottom, 0px))", paddingTop: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
+    <section className="relative flex flex-col" style={{ minHeight: "calc(100svh - var(--bar-room) - env(safe-area-inset-bottom, 0px))", paddingTop: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
       <div data-ask="photo" className="relative mx-4 max-h-[520px] min-h-[190px] flex-1 overflow-hidden rounded-[28px] bg-tint">
         {welcome.photo && (
           // eslint-disable-next-line @next/next/no-img-element

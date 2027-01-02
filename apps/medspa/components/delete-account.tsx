@@ -40,7 +40,7 @@ export function DeleteAccountRow({ demo }: { demo: boolean }) {
     <li>
       <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3.5 px-4 py-4 text-left text-red-600">
         <IcTrash className="h-5 w-5" />
-        <span className="flex-1 text-[15.5px] font-medium">Delete account</span>
+        <span className="flex-1 text-[17px] font-medium">Delete account</span>
       </button>
       {open && (
         <Portal>
@@ -48,20 +48,20 @@ export function DeleteAccountRow({ demo }: { demo: boolean }) {
             <div role="dialog" aria-modal aria-labelledby="delete-title" className="w-full max-w-sm animate-rise rounded-[22px] bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
               {done ? (
                 <>
-                  <h2 id="delete-title" className="text-[22px] font-semibold tracking-[-0.015em]">Account deleted</h2>
-                  <p className="mt-2 text-[15px] leading-snug text-sub">{demo ? "Demo clinic: your demo sign-in has been reset." : "Your account has been permanently deleted."}</p>
+                  <h2 id="delete-title" className="text-[24px] font-semibold tracking-[-0.015em]">Account deleted</h2>
+                  <p className="mt-2 text-[16.5px] leading-snug text-sub">{demo ? "Demo clinic: your demo sign-in has been reset." : "Your account has been permanently deleted."}</p>
                   <button type="button" className="btn-ink mt-5" onClick={() => window.location.replace("/auth/signout")}>Done</button>
                 </>
               ) : (
                 <form onSubmit={remove}>
-                  <h2 id="delete-title" className="text-[22px] font-semibold tracking-[-0.015em]">Delete account</h2>
-                  <p className="mt-2 text-[15px] leading-snug text-sub">This permanently deletes your account, including your memberships and points at every clinic and at any AE Rewards business. It can&apos;t be undone.</p>
-                  <p className="mt-2 text-[13.5px] leading-snug text-faint">Your clinic may keep records it&apos;s required to by law.</p>
-                  <label className="mt-4 block text-[14px] text-sub" htmlFor="delete-confirm">Type DELETE to confirm</label>
+                  <h2 id="delete-title" className="text-[24px] font-semibold tracking-[-0.015em]">Delete account</h2>
+                  <p className="mt-2 text-[16.5px] leading-snug text-sub">This permanently deletes your account, including your memberships and points at every clinic and at any AE Rewards business. It can&apos;t be undone.</p>
+                  <p className="mt-2 text-[15px] leading-snug text-faint">Your clinic may keep records it&apos;s required to by law.</p>
+                  <label className="mt-4 block text-[15.5px] text-sub" htmlFor="delete-confirm">Type DELETE to confirm</label>
                   <input id="delete-confirm" className="field mt-2" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} />
-                  {error && <p role="alert" className="mt-3 text-[14px] text-red-600">{error}</p>}
+                  {error && <p role="alert" className="mt-3 text-[15.5px] text-red-600">{error}</p>}
                   <button type="submit" disabled={!ready || busy} className="btn-ink mt-4 !bg-red-600 disabled:!bg-[#B4B8C2]">{busy ? "Deleting…" : "Delete my account"}</button>
-                  <button type="button" disabled={busy} onClick={close} className="mt-2 h-11 w-full text-[16px] text-sub">Cancel</button>
+                  <button type="button" disabled={busy} onClick={close} className="mt-2 h-11 w-full text-[17px] text-sub">Cancel</button>
                 </form>
               )}
             </div>

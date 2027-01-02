@@ -145,7 +145,7 @@ export function SkinScanFlow({ slug, clinicName, hero, treatments, booking }: {
   const pickFile = () => { setStep("prep"); setTimeout(() => fileRef.current?.click(), 0); };
 
   return (
-    <div className="min-h-[calc(100dvh-5.5rem)] bg-white">
+    <div className="min-h-[calc(100dvh-var(--bar-room))] bg-white">
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
 
       {step !== "intro" && step !== "camera" && step !== "analyzing" && (

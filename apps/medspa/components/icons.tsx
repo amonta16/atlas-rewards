@@ -62,17 +62,6 @@ export const IcGoogle = (p: P) => (
   </svg>
 );
 
-/* Shop category icons (fine line, Browse tab). */
-const SKIN = <><path d="M3.5 9.5c2-1.6 3.6-1.6 5.6 0s3.6 1.6 5.6 0 3.6-1.6 5.8 0" /><path d="M3.5 14c2-1.6 3.6-1.6 5.6 0s3.6 1.6 5.6 0 3.6-1.6 5.8 0" /><path d="M6 18h.01M10 18h.01M14 18h.01M18 18h.01M7.5 5.5h.01M12 5.5h.01M16.5 5.5h.01" /></>;
-const SYRINGE = <path d="m17.5 3.5 3 3M19 5l-3 3M14.5 5.5l4 4M16 8l-8.5 8.5-3-.5-.5-3L12.500 4.500M9.500 10.500l1.500 1.500M7.500 12.500l1.500 1.500M4.500 16.500 2.800 18.200" />;
-const LASER = <><path d="M4 20 14.500 9.500" /><path d="m12.500 7.500 4 4 3-3-4-4z" /><path d="M5 11.500h.01M3 15h.01M9.500 19h.01M13 21h.01" /></>;
-const BODY = <><circle cx="12" cy="4.800" r="2" /><path d="M7 9.500c3 1 7 1 10 0M12 10.300V15M12 15l-2.500 6M12 15l2.500 6M7 9.500 5.500 14M17 9.500l1.500 4.500" /></>;
-const FACE = <><path d="M7 7.500C7 5 9.300 3.500 12 3.500S17 5 17 7.500V11c0 4-2.700 7-5 7s-5-3-5-7z" /><path d="M9.800 10.500h.01M14.200 10.500h.01M10.300 14.200c1 .8 2.400.8 3.400 0M9 20.500h6" /></>;
-export function IcCategory({ name, ...p }: P & { name: string }) {
-  const n = name.toLowerCase();
-  const d = /inject|filler|tox|lip/.test(n) ? SYRINGE : /laser|ipl|light/.test(n) ? LASER : /body|sculpt|contour/.test(n) ? BODY : /face|facial/.test(n) ? FACE : SKIN;
-  return base(d, { strokeWidth: 1.25, ...p });
-}
 
 /** CP-330: Atlas's helmet as a menu icon, in the same thin line as the others. The visor is filled so he still reads at 19 px. */
 export const AtlasGlyph = (p: P) => base(<><circle cx="12" cy="12" r="7.9" /><path d="M2.3 10.2v3.6M21.7 10.2v3.6" /><rect x="6.9" y="8.7" width="10.2" height="7" rx="3.5" fill="currentColor" stroke="none" /><path d="M9.1 12.6c.3-.9 1.4-.9 1.7 0M13.2 12.6c.3-.9 1.4-.9 1.7 0" stroke="#6BD6FF" strokeWidth={1.25} /></>, p);

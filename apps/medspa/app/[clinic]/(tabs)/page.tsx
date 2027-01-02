@@ -58,19 +58,19 @@ export default async function Home({ params }: { params: { clinic: string } }) {
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/5 to-black/20" />
           <div className="absolute left-5 right-5 top-5 animate-rise">
-            <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.015em] text-white">
+            <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.015em] text-white">
               {patient.signedIn ? (patient.firstName ? `Welcome back, ${patient.firstName}!` : `Welcome back to ${clinic.name}!`) : `Welcome to ${clinic.name}`}
             </h1>
-            <p className="mt-0.5 text-[15px] text-white/70">{clinic.name}</p>
+            <p className="mt-0.5 text-[16.5px] text-white/70">{clinic.name}</p>
           </div>
         </div>
         <Link
           href={patient.signedIn ? `${base}/rewards` : `${base}/login`}
-          className="relative z-10 mx-4 -mt-7 flex h-[52px] items-center gap-2.5 rounded-[14px] bg-white pl-4 pr-3 shadow-[0_14px_30px_-16px_rgba(23,27,38,.4)]"
+          className="relative z-10 mx-5 -mt-7 flex h-[52px] items-center gap-3 rounded-[14px] bg-white pl-4 pr-3 shadow-[0_14px_30px_-16px_rgba(23,27,38,.4)]"
         >
-          <span className="text-[17px] font-semibold tabular-nums">{patient.points.toLocaleString("en-US")}</span>
-          <span className="min-w-0 flex-1 truncate text-[12.5px] text-sub">{clinic.name} points</span>
-          <span className={`shrink-0 rounded-full px-2.5 py-[3px] text-[11px] font-semibold ${patient.isMember ? "bg-brand text-white" : "bg-[#E9EBED] text-ink"}`}>
+          <span className="text-[18.5px] font-semibold tabular-nums">{patient.points.toLocaleString("en-US")}</span>
+          <span className="min-w-0 flex-1 truncate text-[14px] text-sub">{clinic.name} points</span>
+          <span className={`shrink-0 rounded-full px-2.5 py-[3px] text-[12.5px] font-semibold ${patient.isMember ? "bg-brand text-white" : "bg-[#E9EBED] text-ink"}`}>
             {patient.isMember ? (patient.planName ?? "Member") : "Not a member"}
           </span>
           <IcNext className="h-4 w-4 shrink-0 text-ink" strokeWidth={2.4} />
@@ -87,35 +87,35 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
       {/* Pay later: Cherry first (treatments), else the Shop's Klarna / Affirm */}
       {cherry && (
-        <CherryButton url={cherry} clinic={clinic.name} className="mx-4 mt-7 flex w-[calc(100%-2rem)] items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4 text-left transition active:scale-[0.99]">
+        <CherryButton url={cherry} clinic={clinic.name} className="mx-5 mt-7 flex w-[calc(100%-2.5rem)] items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4 text-left transition active:scale-[0.99]">
           <CherryMark />
           <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-semibold leading-tight">Treat today. Pay over time.</span>
-            <span className="mt-0.5 block text-[12.5px] leading-snug text-sub">Apply for a payment plan with Cherry.</span>
+            <span className="block text-[16px] font-semibold leading-tight">Treat today. Pay over time.</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-sub">Apply for a payment plan with Cherry.</span>
           </span>
           <IcNext className="h-4 w-4 shrink-0 text-faint" strokeWidth={2.2} />
         </CherryButton>
       )}
       {!cherry && payLater.length > 0 && (
-        <Link href={`${base}/shop?tab=browse`} className="mx-4 mt-7 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
-          <span className="shrink-0 rounded-[8px] px-2.5 py-1.5 text-[12.5px] font-bold" style={{ background: payLater[0] === "klarna" ? "#FFB3C7" : "#fff", color: "#111" }}>{FINANCING_LIMITS[payLater[0]].label}</span>
+        <Link href={`${base}/shop?tab=browse`} className="mx-5 mt-7 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
+          <span className="shrink-0 rounded-[8px] px-2.5 py-1.5 text-[14px] font-bold" style={{ background: payLater[0] === "klarna" ? "#FFB3C7" : "#fff", color: "#111" }}>{FINANCING_LIMITS[payLater[0]].label}</span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-semibold leading-tight">Treat today. Pay later. Earn rewards.</span>
-            <span className="mt-0.5 block text-[12.5px] leading-snug text-sub">Split your treatment into monthly payments.</span>
+            <span className="block text-[16px] font-semibold leading-tight">Treat today. Pay later. Earn rewards.</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-sub">Split your treatment into monthly payments.</span>
           </span>
         </Link>
       )}
 
       {/* Membership */}
       {clinic.plans.length > 0 && (
-        <Link href={`${base}/shop?tab=memberships`} className="card-sheen mx-4 mt-4 block rounded-[14px] p-5 text-center text-white">
-          <h3 className="text-[20px] font-semibold leading-snug tracking-[-0.01em]">
+        <Link href={`${base}/shop?tab=memberships`} className="card-sheen mx-5 mt-4 block rounded-[14px] p-5 text-center text-white">
+          <h3 className="text-[23px] font-semibold leading-snug tracking-[-0.01em]">
             {patient.isMember ? "Your membership perks" : `Save big as a ${clinic.name} member`}
           </h3>
-          <p className="mt-1.5 text-[13.5px] text-white/75">
+          <p className="mt-1.5 text-[15px] text-white/75">
             {patient.isMember ? "Everything included, in one place." : "Treatments every month. Member pricing. Exclusive perks."}
           </p>
-          <span className="mt-3.5 inline-flex h-10 items-center rounded-[10px] bg-white px-5 text-[13.5px] font-semibold text-ink">See benefits</span>
+          <span className="mt-4 inline-flex h-12 items-center rounded-[12px] bg-white px-5 text-[15px] font-semibold text-ink">See benefits</span>
         </Link>
       )}
 
@@ -133,8 +133,8 @@ export default async function Home({ params }: { params: { clinic: string } }) {
                   )}
                 </div>
                 <div className="px-2 py-2.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-tint)] px-2 py-[3px] text-[10px] font-bold uppercase tracking-[0.06em] text-[color:var(--p-ink)]">{!open && <IcLock className="h-3 w-3" strokeWidth={2} />}{r.point_cost.toLocaleString("en-US")} points</span>
-                  <p data-glide="title" className="mx-auto mt-1.5 line-clamp-2 w-fit text-[13px] font-medium leading-snug">{r.name}</p>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-tint)] px-2 py-[3px] text-[11.5px] font-bold uppercase tracking-[0.06em] text-[color:var(--p-ink)]">{!open && <IcLock className="h-3 w-3" strokeWidth={2} />}{r.point_cost.toLocaleString("en-US")} points</span>
+                  <p data-glide="title" className="mx-auto mt-1.5 line-clamp-2 w-fit text-[14.5px] font-medium leading-snug">{r.name}</p>
                 </div>
               </GlideLink>
             );
@@ -143,7 +143,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
       )}
 
       {/* Book */}
-      <section className="mx-4 mt-7">
+      <section className="mx-5 mt-7">
         <ActionButton
           label="Book your next visit"
           options={book}
@@ -152,8 +152,8 @@ export default async function Home({ params }: { params: { clinic: string } }) {
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black text-white"><IcCalendar className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">Book your next visit</span>
-            <span className="block text-[13px] text-sub">{[book.url && "Online", (book.sms || book.whatsapp) && "By text", book.phone && "By phone"].filter(Boolean).join(" · ") || `Ask ${clinic.name}`}</span>
+            <span className="block text-[16.5px] font-semibold">Book your next visit</span>
+            <span className="block text-[14.5px] text-sub">{[book.url && "Online", (book.sms || book.whatsapp) && "By text", book.phone && "By phone"].filter(Boolean).join(" · ") || `Ask ${clinic.name}`}</span>
           </span>
           <IcNext className="h-4 w-4 text-faint" strokeWidth={2.2} />
         </ActionButton>
@@ -169,13 +169,13 @@ export default async function Home({ params }: { params: { clinic: string } }) {
                   <div key={label} className="relative aspect-[4/5] bg-tint">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={optimizedUrl(url, 260)} alt={`${label}: ${g.caption}`} className="h-full w-full object-cover" loading="lazy" />
-                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{label}</span>
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[11.5px] font-semibold uppercase tracking-wide text-white">{label}</span>
                   </div>
                 ))}
               </div>
               <figcaption className="px-0.5 pt-2">
-                <p className="truncate text-[13.5px] font-semibold">{g.title}</p>
-                <p className="truncate text-[12.5px] text-sub">{g.caption}</p>
+                <p className="truncate text-[15px] font-semibold">{g.title}</p>
+                <p className="truncate text-[14px] text-sub">{g.caption}</p>
               </figcaption>
             </figure>
           ))}
@@ -186,12 +186,12 @@ export default async function Home({ params }: { params: { clinic: string } }) {
       {(scanOn || guides.length > 0) && (
         <section className="mt-8">
           <div className="px-5">
-            <h3 className="text-[19px] font-semibold tracking-[-0.015em]">Educate yourself</h3>
-            <p className="mt-0.5 text-[13px] text-sub">Know what your skin needs, then how each treatment works.</p>
+            <h3 className="text-[22px] font-semibold tracking-[-0.015em]">Educate yourself</h3>
+            <p className="mt-0.5 text-[14.5px] text-sub">Know what your skin needs, then how each treatment works.</p>
           </div>
-          {scanOn && <div className="mx-4 mt-3"><ScanCard href={`${base}/skin-scan`} clinicName={clinic.name} scanOnly={clinic.slug === DEMO_SLUG} /></div>}
+          {scanOn && <div className="mx-5 mt-3"><ScanCard href={`${base}/skin-scan`} clinicName={clinic.name} scanOnly={clinic.slug === DEMO_SLUG} /></div>}
           {guides.length > 0 && (
-            <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-4 pb-2">
+            <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
               {guides.map((t) => (
                 <GlideLink key={t.id} glideKey={`t:${t.id}`} href={`${base}/shop/treatment/${t.id}`} className="w-[164px] shrink-0 overflow-hidden rounded-[14px] bg-white shadow-card ring-1 ring-line">
                   <div data-glide="media" className="aspect-[4/3] bg-tint">
@@ -200,9 +200,9 @@ export default async function Home({ params }: { params: { clinic: string } }) {
                   </div>
                   <div className="px-3 pb-3 pt-2.5">
                     <span className="pill-soft">{t.category}</span>
-                    <p data-glide="title" className="mt-1.5 line-clamp-1 w-fit text-[14px] font-semibold">{t.name}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-sub">{t.description}</p>
-                    <span className="mt-1.5 inline-flex items-center gap-0.5 text-[12.5px] font-semibold text-brand">How it works <IcNext className="h-3 w-3" strokeWidth={2.4} /></span>
+                    <p data-glide="title" className="mt-1.5 line-clamp-1 w-fit text-[15.5px] font-semibold">{t.name}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-sub">{t.description}</p>
+                    <span className="mt-1.5 inline-flex items-center gap-0.5 text-[14px] font-semibold text-brand">How it works <IcNext className="h-3 w-3" strokeWidth={2.4} /></span>
                   </div>
                 </GlideLink>
               ))}
@@ -213,7 +213,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
       {/* About */}
       {(about || clinic.googleReviewUrl) && (
-        <section className="px-4 pt-8">
+        <section className="px-5 pt-8">
           {clinic.heroUrl && (
             <div className="aspect-[16/9] overflow-hidden rounded-[12px] bg-page">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -221,12 +221,12 @@ export default async function Home({ params }: { params: { clinic: string } }) {
             </div>
           )}
           {about && <>
-            <h3 className="mt-4 text-[15px] font-semibold">About us</h3>
-            <p className="mt-1 text-[13.5px] leading-relaxed text-sub">{about}</p>
+            <h3 className="mt-4 text-[16.5px] font-semibold">About us</h3>
+            <p className="mt-1 text-[15px] leading-relaxed text-sub">{about}</p>
           </>}
           {clinic.googleReviewUrl && (
             <a href={clinic.googleReviewUrl} target="_blank" rel="noopener noreferrer" className="mt-4 flex items-center justify-between border-t border-line pt-4">
-              <span><span className="block text-[15px] font-semibold">Read all our reviews</span><span className="block text-[13px] text-sub">See what patients say on Google</span></span>
+              <span><span className="block text-[16.5px] font-semibold">Read all our reviews</span><span className="block text-[14.5px] text-sub">See what patients say on Google</span></span>
               <IcNext className="h-4 w-4 text-faint" strokeWidth={2.2} />
             </a>
           )}
@@ -235,7 +235,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
       {/* Find us */}
       {(clinic.address || clinic.phone) && (
-        <section className="px-4 pb-4 pt-7">
+        <section className="px-5 pb-4 pt-7">
           {clinic.address && (
             <div className="relative h-[190px] overflow-hidden rounded-t-[12px] bg-[#23262b]">
               <iframe title={`Map of ${clinic.name}`} loading="lazy" referrerPolicy="no-referrer"
@@ -243,9 +243,9 @@ export default async function Home({ params }: { params: { clinic: string } }) {
                 className="pointer-events-none absolute inset-0 h-full w-full border-0 [filter:grayscale(1)_invert(.9)_contrast(.9)]" />
             </div>
           )}
-          <div className={`bg-[#F4F5F6] px-4 py-3.5 ${clinic.address ? "rounded-b-[12px]" : "rounded-[12px]"}`}>
-            <p className="text-[15px] font-semibold">{clinic.name}</p>
-            {clinic.address && <p className="mt-1 flex items-start gap-1.5 text-[13px] text-sub"><IcPin className="mt-px h-4 w-4 shrink-0" />{clinic.address}</p>}
+          <div className={`bg-[#F4F5F6] px-5 py-3.5 ${clinic.address ? "rounded-b-[12px]" : "rounded-[12px]"}`}>
+            <p className="text-[16.5px] font-semibold">{clinic.name}</p>
+            {clinic.address && <p className="mt-1 flex items-start gap-1.5 text-[14.5px] text-sub"><IcPin className="mt-px h-4 w-4 shrink-0" />{clinic.address}</p>}
           </div>
           {clinic.phone && <a href={`tel:${clinic.phone}`} className="btn-ink mt-3">Call now</a>}
         </section>
@@ -258,10 +258,10 @@ function Rail({ title, href, children }: { title: string; href: string; children
   return (
     <section className="mt-7">
       <div className="flex items-baseline justify-between px-5">
-        <h3 className="text-[19px] font-semibold tracking-[-0.015em]">{title}</h3>
-        <Link href={href} className="flex items-center gap-0.5 text-[13px] font-medium text-ink">See more <IcNext className="h-3.5 w-3.5" strokeWidth={2.2} /></Link>
+        <h3 className="text-[22px] font-semibold tracking-[-0.015em]">{title}</h3>
+        <Link href={href} className="flex items-center gap-0.5 text-[14.5px] font-medium text-ink">See more <IcNext className="h-3.5 w-3.5" strokeWidth={2.2} /></Link>
       </div>
-      <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto px-4 pb-2">{children}</div>
+      <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">{children}</div>
     </section>
   );
 }

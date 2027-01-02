@@ -53,13 +53,13 @@ export function SaveButton({ slug, clinicId, itemKey, name, saved, label, classN
     <>
       <button type="button" aria-pressed={on} aria-label={on ? `${name} is saved. Remove it` : `Save ${name}`}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); require(toggle); }}
-        className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-white/95 text-ink shadow-card transition active:scale-95 ${label ? "px-4 text-[14px] font-semibold" : "w-11"} ${className}`}>
+        className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-white/95 text-ink shadow-card transition active:scale-95 ${label ? "px-4 text-[15.5px] font-semibold" : "w-11"} ${className}`}>
         <IcHeart className={`h-5 w-5 ${on ? "fill-current text-brand" : ""}`} />{label && (on ? "Saved" : "Save")}
       </button>
       {note && (
         <Portal>
-          <div role="status" className="pointer-events-none fixed inset-x-0 z-[65] mx-auto flex max-w-md justify-center px-4" style={{ bottom: "calc(5.6rem + env(safe-area-inset-bottom, 0px))" }}>
-            <div className="pointer-events-auto flex min-h-12 animate-rise items-center gap-3 rounded-full bg-ink px-5 py-2 text-[14.5px] font-medium text-white shadow-2xl">
+          <div role="status" className="pointer-events-none fixed inset-x-0 z-[65] mx-auto flex max-w-md justify-center px-4" style={{ bottom: "calc(var(--bar) + 1.2rem + env(safe-area-inset-bottom, 0px))" }}>
+            <div className="pointer-events-auto flex min-h-12 animate-rise items-center gap-3 rounded-full bg-ink px-5 py-2 text-[16px] font-medium text-white shadow-2xl">
               {note === "saved" ? <>Saved to your Profile<GlideTabLink href={`/${slug}/profile`} className="-mr-2 grid h-9 place-items-center px-2 font-semibold underline underline-offset-2">View</GlideTabLink></> : note === "removed" ? "Removed from Saved" : message}
             </div>
           </div>
