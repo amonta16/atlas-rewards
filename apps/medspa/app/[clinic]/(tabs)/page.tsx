@@ -9,7 +9,7 @@ import { getScratchGift } from "@/lib/gifts";
 import { treatmentGifts } from "@/lib/preview";
 import "@fontsource/caveat/600.css";
 import { optimizedUrl } from "@atlas/core/img";
-import { activeTreatments, DEMO_SLUG, getClinic, skinScanOn } from "@/lib/clinic";
+import { activeTreatments, getClinic, skinScanOn } from "@/lib/clinic";
 import { getPatient } from "@/lib/patient";
 import { getRewardStates } from "@/lib/reward-windows";
 import { bookingOptions, cherryLink, FINANCING_LIMITS, type FinancingMethod } from "@/lib/medspa";
@@ -20,6 +20,7 @@ import { ActionButton } from "@/components/action-sheet";
 import { RecentlyViewed, type CatalogItem } from "@/components/recently-viewed";
 import { InstallCard } from "@/components/install-app";
 import { IcCalendar, IcLock, IcNext, IcPin } from "@/components/icons";
+import { MembershipBanner } from "@/components/membership-banner";
 import { ScanCard } from "@/components/skin-scan/scan-card";
 import { GlideLink } from "@/components/glide";
 import { CherryButton, CherryMark } from "@/components/cherry";
@@ -109,15 +110,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
       {/* Membership */}
       {clinic.plans.length > 0 && (
-        <Link href={`${base}/shop?tab=memberships`} className="card-sheen mx-5 mt-4 block rounded-[14px] p-5 text-center text-white">
-          <h3 className="text-[23px] font-semibold leading-snug tracking-[-0.01em]">
-            {patient.isMember ? "Your membership perks" : `Save big as a ${clinic.name} member`}
-          </h3>
-          <p className="mt-1.5 text-[15px] text-white/75">
-            {patient.isMember ? "Everything included, in one place." : "Treatments every month. Member pricing. Exclusive perks."}
-          </p>
-          <span className="mt-4 inline-flex h-12 items-center rounded-[12px] bg-white px-5 text-[15px] font-semibold text-ink">See benefits</span>
-        </Link>
+        <MembershipBanner href={`${base}/shop?tab=memberships`} clinicName={clinic.name} plans={clinic.plans} isMember={patient.isMember} />
       )}
 
       {/* Rewards */}
@@ -190,7 +183,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
             <h3 className="text-[22px] font-semibold tracking-[-0.015em]">Educate yourself</h3>
             <p className="mt-0.5 text-[14.5px] text-sub">Know what your skin needs, then how each treatment works.</p>
           </div>
-          {scanOn && <div className="mx-5 mt-3"><ScanCard href={`${base}/skin-scan`} clinicName={clinic.name} scanOnly={clinic.slug === DEMO_SLUG} /></div>}
+          {scanOn && <div className="mx-5 mt-3"><ScanCard href={`${base}/skin-scan`} /></div>}
           {guides.length > 0 && (
             <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
               {guides.map((t) => (
