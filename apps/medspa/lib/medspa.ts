@@ -343,9 +343,10 @@ export type MedspaAsk = {
   mascot: boolean;
 };
 export const DEFAULT_MEDSPA_ASK: MedspaAsk = { name: "", title: "", photo_url: null, greeting: "", starters: [], reply_time: "", mascot: true };
-/** The first line patients see. The clinic says it, never the person in the photo: nobody should think they're writing to the owner (CP-344). */
+/** The first line patients see. The person in the photo says hello (CP-353, the first mockup); the lines under it always say an AI assistant answers. */
 export function askHeading(a: MedspaAsk, clinicName: string): string {
-  return a.greeting.trim() || `Welcome to ${clinicName}`;
+  const name = a.name.trim();
+  return a.greeting.trim() || (name && a.photo_url ? `Hi, I'm ${name}${/\bowner\b/i.test(a.title) ? ", the owner" : ""}` : `Welcome to ${clinicName}`);
 }
 export function readMedspaAsk(raw: unknown): MedspaAsk {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;

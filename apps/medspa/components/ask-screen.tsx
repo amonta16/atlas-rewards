@@ -47,16 +47,21 @@ const chip = "inline-flex h-11 items-center rounded-full bg-white px-4 text-left
 const ICON: Record<AskKind, typeof IcChat> = { price: IcTag, time: IcCalendar, event: IcRing, member: IcCrown, gift: IcGift, place: IcPin, points: IcStar, sun: IcSun, drop: IcDrop, chat: IcChat };
 function KindIcon({ q }: { q: string }) { const Ic = ICON[askKind(q)]; return <Ic className="h-5 w-5 shrink-0" />; }
 
-/** Starter questions, two across, each ending in a small picture of what it's about. */
-function Tiles({ list, onAsk }: { list: string[]; onAsk: (q: string, from: Element) => void }) {
+/** Starter questions as white pills, each ending in a small picture of what it's about. `rows`: two rows that swipe sideways, so the photo above keeps its height. */
+function Starters({ list, rows, onAsk }: { list: string[]; rows?: boolean; onAsk: (q: string, from: Element) => void }) {
+  const pill = (q: string) => (
+    <button key={q} type="button" onClick={(e) => onAsk(q, e.currentTarget)} style={{ "--wait": `${0.9 + list.indexOf(q) * 0.9}s` } as React.CSSProperties}
+      className={`ask-shine inline-flex min-h-[46px] items-center gap-2 rounded-[23px] bg-white py-2 pl-4 pr-3.5 text-left text-[14.5px] font-semibold leading-[1.25] text-ink ring-1 ring-line transition active:scale-[0.97] ${rows ? "max-w-[290px] shrink-0" : "max-w-full"}`}>
+      <span className="min-w-0 break-words">{q}</span><KindIcon q={q} />
+    </button>
+  );
+  if (!rows) return <div className="flex flex-wrap gap-2">{list.map(pill)}</div>;
+  const half = Math.ceil(list.length / 2);
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {list.map((q, i) => (
-        <button key={q} type="button" onClick={(e) => onAsk(q, e.currentTarget)} style={{ "--wait": `${0.9 + i * 0.9}s` } as React.CSSProperties}
-          className={`ask-shine flex min-h-[60px] items-center justify-between gap-2 rounded-[18px] bg-white px-3.5 py-2.5 text-left text-[14.5px] font-semibold leading-[1.25] text-ink shadow-card ring-1 ring-line transition active:scale-[0.97] ${i === list.length - 1 && i % 2 === 0 ? "col-span-2" : ""}`}>
-          <span className="min-w-0 break-words" style={{ textWrap: "balance" } as React.CSSProperties}>{q}</span><KindIcon q={q} />
-        </button>
-      ))}
+    <div className="no-scrollbar -mx-5 overflow-x-auto px-5 py-px">
+      <div className="flex w-max flex-col gap-2 pr-5">
+        {[list.slice(0, half), list.slice(half)].map((row, i) => row.length > 0 && <div key={i} className="flex gap-2">{row.map(pill)}</div>)}
+      </div>
     </div>
   );
 }
@@ -170,29 +175,28 @@ function pairs(msgs: Msg[]) {
 function Welcome({ welcome, clinicName, on, chatting, onAsk, onTeam, onChat }: AskScreenProps & { chatting: boolean; onAsk: (q: string, from: Element | null) => void; onTeam: () => void; onChat: () => void }) {
   const [q, setQ] = useState("");
   return (
-    // Exactly one screen tall: the photo takes whatever the words and questions leave.
-    <section className="relative flex flex-col" style={{ minHeight: "calc(100svh - var(--bar-room) - env(safe-area-inset-bottom, 0px))", paddingTop: "calc(env(safe-area-inset-top, 0px) + 10px)" }}>
-      <div data-ask="photo" className="relative mx-4 max-h-[520px] min-h-[190px] flex-1 overflow-hidden rounded-[28px] bg-tint">
+    // Exactly one screen tall: the photo runs edge to edge and takes whatever the sheet over it leaves (CP-353, the first mockup).
+    <section className="relative flex flex-col" style={{ minHeight: "calc(100svh - var(--bar-room) - env(safe-area-inset-bottom, 0px))" }}>
+      <div data-ask="photo" className="relative max-h-[640px] min-h-[230px] flex-[999] overflow-hidden bg-tint">
         {welcome.photo && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={optimizedUrl(welcome.photo, 1000)} alt={welcome.person ? "" : clinicName} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} fetchPriority="high" decoding="sync" />
+          <img src={optimizedUrl(welcome.photo, 1000)} alt={welcome.person ? `${welcome.person.first}${welcome.person.title ? `, ${welcome.person.title}` : ""}` : clinicName} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} fetchPriority="high" decoding="sync" />
         )}
-        {welcome.person && <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-white px-3.5 py-1.5 text-[13.5px] text-sub"><b className="font-semibold text-ink">{welcome.person.first}</b>{welcome.person.title && ` ${welcome.person.title}`}</p>}
       </div>
-      <div data-ask="sheet" className="relative shrink-0 bg-white px-5 pt-4">
+      <div data-ask="sheet" className="relative -mt-7 flex-[1_0_auto] rounded-t-[28px] bg-white px-5 pt-6">
         <div data-ask="say">
-          <h1 tabIndex={-1} className="text-[27px] font-semibold leading-[1.12] tracking-[-0.025em] outline-none" style={{ textWrap: "balance" } as React.CSSProperties}>{welcome.heading}</h1>
-          <p className="mt-1.5 text-[16px] text-sub">{on ? "Instant answers from our AI assistant" : "Questions are off right now"}</p>
+          <h1 tabIndex={-1} className="text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] outline-none" style={{ textWrap: "balance" } as React.CSSProperties}>{welcome.heading}</h1>
+          <p className="mt-1.5 text-[16px] text-sub">{on ? "What can we help you with?" : "Questions are off right now"}</p>
         </div>
-        <form data-ask="pill" className={`mt-3.5 flex h-[54px] items-center rounded-[27px] bg-white pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70 ${welcome.mascot ? "gap-2.5 pl-[11px]" : "gap-1.5 pl-[18px]"}`} onSubmit={(e) => { e.preventDefault(); if (q.trim()) onAsk(q, e.currentTarget); }}>
+        <form data-ask="pill" className={`mt-4 flex h-[54px] items-center rounded-[27px] bg-white pr-[5px] shadow-card ring-1 ring-[#DDE0E3] focus-within:ring-2 focus-within:ring-ink/70 ${welcome.mascot ? "gap-2.5 pl-[11px]" : "gap-1.5 pl-[18px]"}`} onSubmit={(e) => { e.preventDefault(); if (q.trim()) onAsk(q, e.currentTarget); }}>
           {welcome.mascot && <span data-ask="mate" className="shrink-0"><AtlasHead size={38} /></span>}
           <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={500} aria-label={askLabel(welcome)} placeholder={askLabel(welcome)} enterKeyHint="send" autoComplete="off" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-faint" />
           <SendButton disabled={!q.trim()} />
         </form>
         <div data-ask="say" className="pt-3">
           {chatting && <button type="button" className="mb-2 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-4 text-[14px] font-semibold text-white transition active:scale-[0.97]" onClick={onChat}><IcBack className="h-[18px] w-[18px] rotate-180" />Back to your answers</button>}
-          <Tiles list={welcome.starters} onAsk={onAsk} />
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[13.5px] text-sub">Rather talk to a person?
+          <Starters rows list={welcome.starters} onAsk={onAsk} />
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[13.5px] text-sub">{on && "Our AI assistant answers first."}
             <button type="button" onClick={onTeam} className="h-11 font-semibold text-ink underline underline-offset-[3px]">Message the team</button></p>
         </div>
       </div>
@@ -312,7 +316,7 @@ function Answers({ slug, phone, booking, clinicName, welcome, msgs, typing, onTe
         <div className="pt-1">
           <p className="text-[22px] font-semibold leading-tight tracking-[-0.02em]">Ask about treatments, prices or booking</p>
           <p className="mb-4 mt-1.5 text-[15px] leading-snug text-sub">You get an answer right away. Anything about your health goes to the team.</p>
-          <Tiles list={welcome.starters} onAsk={onAsk} />
+          <Starters list={welcome.starters} onAsk={onAsk} />
         </div>
       )}
       {msgs.map((m, i) => {

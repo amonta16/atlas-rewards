@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { askKind } from "@/lib/ask-kind";
 import { askHeading, DEFAULT_MEDSPA_ASK, readMedspaAsk } from "@/lib/medspa";
 
-test("CP-344: the owner never speaks for the AI, and a clinic can turn Atlas off", () => {
+test("CP-344: the person in the photo says hello, and a clinic can turn Atlas off", () => {
   const dana = { ...DEFAULT_MEDSPA_ASK, name: "Dana", title: "Owner", photo_url: "/d.jpg" };
-  assert.equal(askHeading(dana, "Glow"), "Welcome to Glow");
+  assert.equal(askHeading(dana, "Glow"), "Hi, I'm Dana, the owner");
+  assert.equal(askHeading({ ...dana, photo_url: null }, "Glow"), "Welcome to Glow"); // no photo: the clinic says it
   assert.equal(askHeading({ ...dana, greeting: " Welcome in " }, "Glow"), "Welcome in");
   assert.equal(readMedspaAsk({ name: "Dana" }).mascot, true); // clinics saved before this existed
   assert.equal(readMedspaAsk({ mascot: false }).mascot, false);

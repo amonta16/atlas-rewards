@@ -821,18 +821,19 @@ function AskSection({ cfg, setCfg, upload, api, say, slug, clinicName, cover, di
               <Field label="Title"><Text value={a.title} onChange={(v) => set({ title: v.slice(0, 60) })} placeholder="Owner" /></Field>
             </div>
             <div className="max-w-[220px]"><span className="mb-1.5 block text-[13px] font-semibold text-sub">Photo</span><Photo url={a.photo_url} onChange={(u) => set({ photo_url: u })} upload={upload} folder="ask" aspect="aspect-[4/5]" label="Add a photo" /></div>
-            <Field label="Greeting (optional)" hint="Leave it empty to welcome patients to your clinic by name."><Text value={a.greeting} onChange={(v) => set({ greeting: v.slice(0, 80) })} placeholder={askHeading({ ...a, greeting: "" }, clinicName)} /></Field>
+            <Field label="Greeting (optional)" hint="Leave it empty and the person in the photo says hello, or your clinic does if there's no photo."><Text value={a.greeting} onChange={(v) => set({ greeting: v.slice(0, 80) })} placeholder={askHeading({ ...a, greeting: "" }, clinicName)} /></Field>
             <Toggle on={a.mascot} onChange={(v) => set({ mascot: v })} title="Show Atlas, the astronaut" sub={a.mascot ? "He's the face of the AI assistant, so nobody thinks they're writing to a person." : "The AI assistant has no face. It's still labeled as an AI."} />
             <Field label="Questions to start with (optional)" hint="One per line, up to 4. Empty: picked from your menu."><Lines value={a.starters} onChange={(v) => set({ starters: v.slice(0, 4).map((q) => q.slice(0, 60)) })} placeholder={"What helps dark spots?\nHow much is Botox?"} /></Field>
             <Field label="How soon you reply (optional)" hint={a.reply_time.trim() ? `Patients see: They usually reply ${a.reply_time.trim().replace(/\.$/, "")}.` : "For example: within a few hours. Only promise what your team keeps."}><Text value={a.reply_time} onChange={(v) => set({ reply_time: v.slice(0, 60) })} placeholder="within a few hours" /></Field>
           </div>
           <div aria-hidden className="h-fit overflow-hidden rounded-[30px] border-[6px] border-ink bg-white">
-            <div className="relative mx-2.5 mt-5 h-[200px] overflow-hidden rounded-[18px] bg-page">{photo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={photo} alt="" className="h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} />}{a.photo_url && a.name.trim() && <p className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[11px] text-sub"><b className="font-semibold text-ink">{a.name.trim()}</b> {a.title}</p>}</div>
-            <div className="px-4 pb-5 pt-3">
+            <div className="relative h-[224px] overflow-hidden bg-page">{photo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={photo} alt="" className="h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} />}</div>
+            <div className="relative -mt-5 rounded-t-[20px] bg-white px-4 pb-5 pt-4">
               <p className="text-[18px] font-semibold leading-tight tracking-[-0.02em]">{askHeading(a, clinicName)}</p>
-              <p className="mt-1 text-[12px] text-sub">Instant answers from our AI assistant</p>
+              <p className="mt-1 text-[12px] text-sub">What can we help you with?</p>
               <p className={`mt-3 flex h-9 items-center gap-2 rounded-full text-[12px] text-sub ring-1 ring-line ${a.mascot ? "px-2" : "px-3.5"}`}>{a.mascot && <AtlasHead size={26} still />}{a.mascot ? "Ask Atlas a question" : "Ask a question"}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">{(a.starters.some((q) => q.trim()) ? a.starters.filter((q) => q.trim()) : ["Any openings this week?"]).map((q, i) => <span key={i} className="rounded-full bg-tint px-2.5 py-1 text-[11px] font-semibold text-brand">{q}</span>)}</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">{(a.starters.some((q) => q.trim()) ? a.starters.filter((q) => q.trim()) : ["Any openings this week?"]).map((q, i) => <span key={i} className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-ink ring-1 ring-line">{q}</span>)}</div>
+              <p className="mt-2 text-[11px] text-sub">Our AI assistant answers first.</p>
             </div>
           </div>
         </div>

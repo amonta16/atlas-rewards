@@ -35,8 +35,7 @@ body { -webkit-tap-highlight-color: transparent; }
   /* Soft grey pill on treatment cards ("TREATMENT", "SESSION"). */
   .pill-soft { @apply inline-block rounded-full bg-[#E9EBED] px-3 py-[3px] text-[12px] font-semibold uppercase tracking-[0.08em] text-sub; }
   /* The loyalty card, and the membership / pay-later banners: the spa's own color, a little darker (Dermis), never fixed beige or black. */
-  /* CP-352: the points card. Ink, with a faint glow of the brand in one corner. */
-  .card-night { background-color: #171B26; background-image: radial-gradient(85% 120% at 100% 0%, color-mix(in srgb, var(--p-deep) 62%, transparent), transparent 70%); }
+  .card-metal { background: linear-gradient(118deg, var(--p-card) 0%, var(--p-deep) 46%, var(--p-lift) 64%, var(--p-deeper) 100%); }
   .card-sheen { background: linear-gradient(115deg, var(--p-deeper) 0%, var(--p-deep) 34%, var(--p-lift) 50%, var(--p-deep) 64%, var(--p-deeper) 100%); }
   /* Dermis-style black-and-white photography for plan cards. */
   .photo-bw { filter: grayscale(1) contrast(1.05); }
