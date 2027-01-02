@@ -31,7 +31,7 @@ export function GiftRow({ title, code, expiresAt }: { title: string; code: strin
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3.5 rounded-card bg-white p-4 text-left shadow-card">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-tint text-brand"><IcGift className="h-6 w-6" /></span>
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-page text-ink"><IcGift className="h-6 w-6" /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[17px] font-semibold">{title}</span>
           <span className="block text-[14.5px] text-sub">Gift{code ? ` · ${code}` : ""}</span>

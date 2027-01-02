@@ -2,8 +2,9 @@
 /**
  * Rewards tab, the two lower halves:
  *   RewardsBoard  · two-up reward cards (points pill, Locked / Redeem), detail sheet, See more
- *   NeedMorePoints · the ways to earn, each with a "+N points" pill in the spa's dark shade
- * Tiles, pills and rows tint from the spa's brand color (lib/brand-tone.ts), not fixed grey.
+ *   NeedMorePoints · the ways to earn, each with a black "+N points" pill
+ * Tiles, pills and rows are the same white, grey and black for every spa: the brand color stays on
+ * the loyalty card (Andrew, CP-348).
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -54,21 +55,21 @@ export function RewardsBoard({ slug, rewards, states, points, signedIn }: { slug
 function Tile({ r, s, wide, onOpen }: { r: ClinicReward; s: RewardState; wide: boolean; onOpen: (tile: Element) => void }) {
   const unlocked = s.open;
   return (
-    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-6px)] shrink-0" : ""} scroll-mt-24 overflow-hidden rounded-[14px] text-center transition active:scale-[0.99] ${unlocked ? "bg-white shadow-card ring-1 ring-line" : "bg-[var(--p-soft)]"}`}>
-      <div data-glide="media" className="relative aspect-[5/4] overflow-hidden bg-[var(--p-tint)]">
+    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-6px)] shrink-0" : ""} flex scroll-mt-24 flex-col overflow-hidden rounded-[14px] bg-white text-center transition active:scale-[0.99] shadow-card ring-1 ring-line`}>
+      <div data-glide="media" className="relative aspect-[5/4] w-full shrink-0 overflow-hidden bg-page">
         {r.image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={optimizedUrl(r.image_url, 340)} alt="" className={`h-full w-full object-cover ${unlocked ? "" : "opacity-80 saturate-[.55]"}`} loading="lazy" />
         )}
         {s.label && !s.expired && <ExpiryLabel text={s.label} className="left-2 top-2 px-2 py-[3px] text-[11.5px]" />}
       </div>
-      <div className="flex min-h-[76px] flex-col items-center px-2.5 pb-2 pt-2.5">
-        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--p-tint)] px-2.5 py-[3px] text-[12px] font-bold uppercase tracking-[0.06em] text-[color:var(--p-ink)]">
+      <div className="flex min-h-[76px] w-full flex-1 flex-col items-center px-2.5 pb-2 pt-2.5">
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#E9EBED] px-2.5 py-[3px] text-[12px] font-bold uppercase tracking-[0.06em] text-ink">
           {!unlocked && <IcLock className="h-3 w-3" strokeWidth={2} />}{r.point_cost.toLocaleString("en-US")} points
         </span>
         <p data-glide="title" className="mt-2 line-clamp-2 w-fit text-[15px] font-medium leading-snug">{r.name}</p>
       </div>
-      <p className={`border-t py-2 text-[14px] font-medium ${unlocked ? "border-line font-semibold text-ink" : "border-[var(--p-tint)] text-sub"}`}>{unlocked ? "Redeem" : s.expired ? "Expired" : "Locked"}</p>
+      <p className={`w-full border-t border-line py-2 text-[14px] ${unlocked ? "font-semibold text-ink" : "font-medium text-sub"}`}>{unlocked ? "Redeem" : s.expired ? "Expired" : "Locked"}</p>
     </button>
   );
 }
@@ -116,7 +117,7 @@ function RewardPage({ slug, r, s, points, signedIn, glided, onClose }: { slug: s
               <p className="mt-3 text-[15px] font-medium">{r.point_cost.toLocaleString("en-US")} points</p>
               {days && !s.label ? <p className="mt-1 text-[14.5px] text-sub">Once you unlock it, you have {days} {days === 1 ? "day" : "days"} to redeem it.</p> : null}
               {r.terms && <p className="mt-2 text-[14px] leading-snug text-faint">{r.terms}</p>}
-              {s.expired && <p className="mt-4 rounded-[12px] bg-[var(--p-soft)] px-5 py-3 text-[15.5px] leading-snug">Your {points.toLocaleString("en-US")} points are safe. Earn more points and this reward unlocks again.</p>}
+              {s.expired && <p className="mt-4 rounded-[12px] bg-[#F4F5F6] px-5 py-3 text-[15.5px] leading-snug">Your {points.toLocaleString("en-US")} points are safe. Earn more points and this reward unlocks again.</p>}
               <div className="mt-5 space-y-2.5">
                 {!s.expired && <RedeemButton slug={slug} rewardId={r.id} reward={r.name} cost={r.point_cost} points={points} ready={ready}
                   label={ready ? "Redeem Reward now" : `${short.toLocaleString("en-US")} more points to unlock`} className="btn-ink" />}
@@ -162,7 +163,7 @@ export function NeedMorePoints({ slug, codeHref, clinicName, rate, visit, review
     setErr(data?.error ?? "No connection. Please try again.");
   }
 
-  const rowCls = "flex w-full items-center gap-3.5 rounded-[14px] bg-[var(--p-soft)] px-4 py-4 text-left";
+  const rowCls = "flex w-full items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] px-4 py-4 text-left";
   const body = (Icon: React.ReactNode, title: string, sub: string | null, right: React.ReactNode) => (
     <>
       <span className="grid h-7 w-7 shrink-0 place-items-center">{Icon}</span>
