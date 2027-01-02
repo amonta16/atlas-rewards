@@ -155,6 +155,12 @@ export const FINANCING_LIMITS: Record<FinancingMethod, { min: number; max: numbe
 /** Interest-free "pay in 4" applies up to about this total (Klarna's US cap). */
 export const PAY_IN_4_MAX = 200_000;
 
+/** Four payments that add up to the total exactly: spare cents go on the first ones. */
+export function splitInFour(totalCents: number): number[] {
+  const base = Math.floor(totalCents / 4), spare = totalCents - base * 4;
+  return [0, 1, 2, 3].map((i) => base + (i < spare ? 1 : 0));
+}
+
 export function financingFits(m: FinancingMethod, totalCents: number): boolean {
   const l = FINANCING_LIMITS[m];
   return totalCents >= l.min && totalCents <= l.max;

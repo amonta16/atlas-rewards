@@ -2,17 +2,18 @@
 /**
  * Buy a Shop item. Step one: quantity (skincare) or amount + who it's for
  * (gift cards), then "Add to cart". Step two: the Shopping Cart screen
- * (item, what it unlocks, summary), then card / Apple Pay / Google Pay, or
- * pay over time (Klarna / Affirm) when the clinic offers it. Clinics without
+ * (item, what it unlocks, summary, payment method), then Stripe's page: card,
+ * Apple Pay, or Klarna / Affirm when the clinic offers it. Clinics without
  * Stripe get "Reserve" and pay at the desk. Guests hit the sign-in prompt first.
  */
 import { useState } from "react";
 import { optimizedUrl } from "@atlas/core/img";
-import { financingFits, FINANCING_LIMITS, type FinancingMethod, type MedspaShopItem } from "@/lib/medspa";
+import { financingFits, type FinancingMethod, type MedspaShopItem } from "@/lib/medspa";
 import { priceLabel } from "@/lib/plans";
 import type { ClinicReward } from "@/lib/clinic";
 import { useGate } from "./gate";
 import { IcBack, IcGift } from "./icons";
+import { PayMethodPicker, useApplePay, type PayMethod } from "./pay-method";
 import { Portal } from "./portal";
 
 type Props = {
@@ -38,7 +39,9 @@ export function BuyPanel({ slug, item, itemName, image, pickupNote, isMember, ta
   const [recipient, setRecipient] = useState("");
   const [note, setNote] = useState("");
   const [cart, setCart] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<PayMethod>("card");
+  const applePay = useApplePay();
   const [error, setError] = useState<string | null>(null);
 
   const unit = isGift ? amount : (isMember && item.member_price_cents ? item.member_price_cents : item.price_cents);
@@ -47,15 +50,18 @@ export function BuyPanel({ slug, item, itemName, image, pickupNote, isMember, ta
   const payLater = takesCards && total != null
     ? (["klarna", "affirm"] as FinancingMethod[]).filter((m) => financing[m] && financingFits(m, total))
     : [];
+  const methods: PayMethod[] = ["card", ...(applePay ? (["apple_pay"] as const) : []), ...payLater];
+  // A new quantity can take the order out of a lender's range: fall back to card.
+  const method = methods.includes(picked) ? picked : "card";
   const earn = total != null && !isGift ? Math.floor((total / 100) * earnRate) : 0;
   const unlocks = earn > 0 ? rewards.find((r) => r.point_cost > points && r.point_cost <= points + earn) ?? null : null;
 
-  async function buy(method: "card" | FinancingMethod) {
-    setBusy(method); setError(null);
+  async function buy() {
+    setBusy(true); setError(null);
     try {
       const res = await fetch(`/api/${slug}/shop/checkout`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ itemId: item.id, quantity: qty, giftAmount: amount, recipientName: recipient, recipientNote: note, method }),
+        body: JSON.stringify({ itemId: item.id, quantity: qty, giftAmount: amount, recipientName: recipient, recipientNote: note, method: method === "apple_pay" ? "card" : method }),
       });
       const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (data.url) { window.location.href = data.url; return; }
@@ -63,7 +69,7 @@ export function BuyPanel({ slug, item, itemName, image, pickupNote, isMember, ta
     } catch {
       setError("No connection. Please try again.");
     }
-    setBusy(null);
+    setBusy(false);
   }
 
   const bannerTitle = unlocks ? "This purchase unlocks a new reward!" : earn > 0 ? `Earn ${earn.toLocaleString("en-US")} points with this purchase` : null;
@@ -148,20 +154,16 @@ export function BuyPanel({ slug, item, itemName, image, pickupNote, isMember, ta
               <div className="mt-1.5 flex justify-between gap-4 rounded-[10px] bg-[#F4F5F6] px-3.5 py-3 text-[15.5px]"><span className="min-w-0">{itemName}{count > 1 ? ` × ${count}` : ""}</span><span className="shrink-0 font-medium">{priceLabel(total)}</span></div>
               <p className="mt-3 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-faint">Order total</p>
               <div className="mt-1.5 flex justify-between gap-4 rounded-[10px] bg-[#F4F5F6] px-3.5 py-3 text-[15.5px] font-semibold"><span>Order total</span><span>{priceLabel(total)}</span></div>
-              {error && <p className="mt-3 text-center text-[15px] text-red-600">{error}</p>}
+              {takesCards && <PayMethodPicker methods={methods} value={method} onChange={(m) => { setPicked(m); setError(null); }} totalCents={total} disabled={busy} />}
             </div>
 
             <div className="shrink-0 space-y-2 border-t border-line bg-white px-5 pt-3" style={{ paddingBottom: "calc(0.9rem + env(safe-area-inset-bottom, 0px))" }}>
-              <button type="button" className="btn-ink" disabled={!!busy} onClick={() => buy("card")}>
-                {busy === "card" ? (takesCards ? "Opening secure checkout…" : "Reserving…") : takesCards ? "Checkout now" : "Reserve"}
+              {error && <p role="alert" className="text-center text-[15px] text-red-600">{error}</p>}
+              <button type="button" className="btn-ink" disabled={busy} onClick={buy}>
+                {busy ? (takesCards ? "Opening secure checkout…" : "Reserving…") : takesCards ? "Checkout now" : "Reserve"}
               </button>
-              {payLater.map((m) => (
-                <button key={m} type="button" className="btn-ghost" disabled={!!busy} onClick={() => buy(m)}>
-                  {busy === m ? "Opening…" : `Pay over time with ${FINANCING_LIMITS[m].label}`}
-                </button>
-              ))}
               <p className="text-center text-[13.5px] text-faint">
-                {takesCards ? "Card, Apple Pay or Google Pay · Secure checkout by Stripe" : "Nothing to pay now. Pay at the front desk on your next visit."}
+                {takesCards ? "Secure checkout by Stripe" : "Nothing to pay now. Pay at the front desk on your next visit."}
               </p>
             </div>
           </div>

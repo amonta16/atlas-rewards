@@ -167,7 +167,7 @@ export function buildExampleMedspaConfig(base?: Partial<MedspaConfig>): MedspaCo
     treatments, providers, gallery,
     credits: { enabled: true, monthly_credit_cents: $(150), rollover_months: 2, note: "Credits apply to any treatment on the menu." },
     welcome_note: "Your treatments, aftercare and due dates will show up here after your first visit.",
-    shop: { ...prev.shop, enabled: true, pay_mode: prev.shop?.pay_mode ?? "stripe", intro: "Treatment packages, the skincare we use in the room, and gift cards.", items, financing: { klarna: true, affirm: true } },
+    shop: { ...prev.shop, enabled: true, pay_mode: prev.shop?.pay_mode ?? "stripe", intro: "Treatment packages, the skincare we use in the room, and gift cards.", items, financing: { klarna: true, affirm: false } },
     booking: { ...prev.booking, phone: prev.booking?.phone || "(805) 555-0142", text: true },
     example: true,
   };

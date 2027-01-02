@@ -23,6 +23,7 @@ import { IcCalendar, IcLock, IcNext, IcPin } from "@/components/icons";
 import { ScanCard } from "@/components/skin-scan/scan-card";
 import { GlideLink } from "@/components/glide";
 import { CherryButton, CherryMark } from "@/components/cherry";
+import { KlarnaMark } from "@/components/pay-marks";
 
 export default async function Home({ params }: { params: { clinic: string } }) {
   const clinic = (await getClinic(params.clinic))!;
@@ -99,10 +100,12 @@ export default async function Home({ params }: { params: { clinic: string } }) {
       )}
       {!cherry && payLater.length > 0 && (
         <Link href={`${base}/shop?tab=browse`} className="mx-5 mt-7 flex items-center gap-3.5 rounded-[14px] bg-[#F4F5F6] p-4">
-          <span className="shrink-0 rounded-[8px] px-2.5 py-1.5 text-[14px] font-bold" style={{ background: payLater[0] === "klarna" ? "#FFB3C7" : "#fff", color: "#111" }}>{FINANCING_LIMITS[payLater[0]].label}</span>
+          {payLater[0] === "klarna"
+            ? <KlarnaMark className="h-[30px]" />
+            : <span className="shrink-0 rounded-[8px] bg-white px-2.5 py-1.5 text-[14px] font-bold text-[#111]">{FINANCING_LIMITS[payLater[0]].label}</span>}
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] font-semibold leading-tight">Treat today. Pay later. Earn rewards.</span>
-            <span className="mt-0.5 block text-[14px] leading-snug text-sub">Split your treatment into monthly payments.</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-sub">Choose {FINANCING_LIMITS[payLater[0]].label} at checkout.</span>
           </span>
         </Link>
       )}
