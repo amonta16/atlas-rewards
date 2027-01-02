@@ -499,6 +499,14 @@ export function nextDue(rows: TreatmentLogRow[]): { row: TreatmentLogRow; due: D
     .sort((a, b) => a.due.getTime() - b.due.getTime());
 }
 
+/** Pure: the reminders to show, soonest first. Something due long ago (over half a year) is dropped; with nothing due it's just the last visit. */
+export function pickReminders(rows: TreatmentLogRow[], now = Date.now()): { row: TreatmentLogRow; due: Date | null }[] {
+  const due = nextDue(rows).filter((d) => d.due.getTime() > now - 26 * 7 * 86_400_000).slice(0, 4).map((d) => ({ row: d.row, due: d.due }));
+  if (due.length) return due;
+  const last = [...rows].sort((a, b) => +new Date(b.performed_at) - +new Date(a.performed_at))[0];
+  return last ? [{ row: last, due: null }] : [];
+}
+
 export function fillTemplate(tpl: string, v: { first_name: string; treatment: string; practice: string; due_date: string; incentive: string }) {
   return tpl
     .replace(/\{first_name\}/g, v.first_name).replace(/\{treatment\}/g, v.treatment)

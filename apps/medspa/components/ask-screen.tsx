@@ -43,7 +43,7 @@ type Msg = { id: number; q?: string; answer?: AskAnswer; cards?: AskCard[]; need
 const kept = new Map<string, Msg[]>();
 let nextId = 1;
 export const ASK_READ = "ms-ask-read";
-const chip = "inline-flex h-11 items-center rounded-full bg-[var(--p-soft)] px-4 text-left text-[14px] font-semibold text-[var(--p-deep)] transition active:scale-[0.97]";
+const chip = "inline-flex h-11 items-center rounded-full bg-white px-4 text-left text-[14px] font-semibold text-ink ring-1 ring-line transition active:scale-[0.97]";
 const ICON: Record<AskKind, typeof IcChat> = { price: IcTag, time: IcCalendar, event: IcRing, member: IcCrown, gift: IcGift, place: IcPin, points: IcStar, sun: IcSun, drop: IcDrop, chat: IcChat };
 function KindIcon({ q }: { q: string }) { const Ic = ICON[askKind(q)]; return <Ic className="h-5 w-5 shrink-0" />; }
 
@@ -53,7 +53,7 @@ function Tiles({ list, onAsk }: { list: string[]; onAsk: (q: string, from: Eleme
     <div className="grid grid-cols-2 gap-2">
       {list.map((q, i) => (
         <button key={q} type="button" onClick={(e) => onAsk(q, e.currentTarget)} style={{ "--wait": `${0.9 + i * 0.9}s` } as React.CSSProperties}
-          className={`ask-shine flex min-h-[60px] items-center justify-between gap-2 rounded-[18px] bg-[var(--p-soft)] px-3.5 py-2.5 text-left text-[14.5px] font-semibold leading-[1.25] text-[var(--p-deep)] transition active:scale-[0.97] ${i === list.length - 1 && i % 2 === 0 ? "col-span-2" : ""}`}>
+          className={`ask-shine flex min-h-[60px] items-center justify-between gap-2 rounded-[18px] bg-white px-3.5 py-2.5 text-left text-[14.5px] font-semibold leading-[1.25] text-ink shadow-card ring-1 ring-line transition active:scale-[0.97] ${i === list.length - 1 && i % 2 === 0 ? "col-span-2" : ""}`}>
           <span className="min-w-0 break-words" style={{ textWrap: "balance" } as React.CSSProperties}>{q}</span><KindIcon q={q} />
         </button>
       ))}
@@ -228,7 +228,7 @@ function ChatFrame({ clinicName, iconUrl, phone, welcome, back, inTeam, thinking
       <header data-ask="head" className="relative flex shrink-0 items-center gap-2 border-b border-line bg-white px-2 pb-2.5" style={{ paddingTop: "calc(0.6rem + env(safe-area-inset-top, 0px))" }}>
         <button type="button" onClick={back} aria-label="Back to the start" className="group grid h-11 w-11 shrink-0 place-items-center"><span className="grid h-10 w-10 place-items-center rounded-full bg-page transition group-active:scale-90"><IcBack className="h-5 w-5" strokeWidth={2.2} /></span></button>
         {atlas ? <span aria-hidden className="h-10 w-10 shrink-0" /> : (
-          <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-[var(--p-deep)] text-[17px] font-semibold text-white">
+          <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[11px] bg-ink text-[17px] font-semibold text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {iconUrl ? <img src={optimizedUrl(iconUrl, 120)} alt="" className="h-full w-full bg-white object-contain" /> : clinicName.slice(0, 1).toUpperCase()}
           </span>
@@ -340,7 +340,7 @@ function Answers({ slug, phone, booking, clinicName, welcome, msgs, typing, onTe
             {more.length > 0 && (
               <div className="mt-7">
                 <h3 className="text-[15px] font-semibold">More questions</h3>
-                <ul className="mt-1 divide-y divide-line">{more.map((s) => <li key={s}><button type="button" className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left text-[15.5px] font-medium transition active:opacity-60" onClick={() => onAsk(s)}>{s}<span className="text-[var(--p-deep)]"><KindIcon q={s} /></span></button></li>)}</ul>
+                <ul className="mt-1 divide-y divide-line">{more.map((s) => <li key={s}><button type="button" className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left text-[15.5px] font-medium transition active:opacity-60" onClick={() => onAsk(s)}>{s}<span className="text-ink"><KindIcon q={s} /></span></button></li>)}</ul>
               </div>
             )}
           </div>
@@ -466,14 +466,14 @@ function Team({ api, clinicId, clinicName, patient, welcome, on, onAsk }: AskScr
               <div className="animate-rise">
                 {showWho && (
                   <div className="mb-2 flex items-center gap-2.5">
-                    <span className="grid h-[46px] w-[46px] shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--p-deep)] text-[17px] font-semibold text-white">
+                    <span className="grid h-[46px] w-[46px] shrink-0 place-items-center overflow-hidden rounded-full bg-ink text-[17px] font-semibold text-white">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {person ? <img src={optimizedUrl(person.photo, 180)} alt="" className="h-full w-full object-cover" style={{ objectPosition: "50% 20%" }} /> : by.slice(0, 1).toUpperCase()}
                     </span>
                     <span><b className="block text-[15px] font-semibold leading-tight">{by}</b><span className="text-[13px] text-sub">{person?.title || `${clinicName} team`}</span></span>
                   </div>
                 )}
-                <p className="w-fit max-w-[86%] whitespace-pre-wrap break-words rounded-[20px] rounded-tl-[6px] bg-[var(--p-soft)] px-4 py-2.5 text-[15.5px] leading-[1.45]">{m.body}</p>
+                <p className="w-fit max-w-[86%] whitespace-pre-wrap break-words rounded-[20px] rounded-tl-[6px] bg-[#F4F5F6] px-4 py-2.5 text-[15.5px] leading-[1.45]">{m.body}</p>
               </div>
             ) : <Mine>{m.body}</Mine>}
             <p className={`mt-1 text-[12px] text-sub ${m.fromTeam ? "pl-1" : "pr-1 text-right"}`}>{timeOf(m.at)}</p>

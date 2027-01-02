@@ -77,14 +77,6 @@ export function bannerTitle(clinicName: string, isMember: boolean): string {
   return clinicName.length <= 16 ? `${clinicName}\nmemberships` : "Become a member";
 }
 
-/** CP-349: the Home banner's button, with the lowest real price a clinic has set. */
-export function bannerButton(plans: Pick<MedspaPlan, "price_cents">[], isMember: boolean): string {
-  if (isMember) return "See my perks";
-  const prices = plans.map((p) => p.price_cents).filter((c) => c > 0);
-  if (!prices.length) return "See memberships";
-  return `Plans from ${priceLabel(Math.min(...prices))}/month`;
-}
-
 /** "From $180": the cheapest option named in a treatment's price. */
 export function fromPrice(t: Pick<MedspaTreatment, "price_cents">): string {
   return t.price_cents ? `From ${priceLabel(t.price_cents)}` : "Price on consultation";
