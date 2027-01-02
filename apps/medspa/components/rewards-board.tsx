@@ -55,21 +55,21 @@ export function RewardsBoard({ slug, rewards, states, points, signedIn }: { slug
 function Tile({ r, s, wide, onOpen }: { r: ClinicReward; s: RewardState; wide: boolean; onOpen: (tile: Element) => void }) {
   const unlocked = s.open;
   return (
-    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-6px)] shrink-0" : ""} scroll-mt-24 overflow-hidden rounded-[14px] text-center transition active:scale-[0.99] bg-white shadow-card ring-1 ring-line`}>
-      <div data-glide="media" className="relative aspect-[5/4] overflow-hidden bg-page">
+    <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-6px)] shrink-0" : ""} flex scroll-mt-24 flex-col overflow-hidden rounded-[14px] bg-white text-center transition active:scale-[0.99] shadow-card ring-1 ring-line`}>
+      <div data-glide="media" className="relative aspect-[5/4] w-full shrink-0 overflow-hidden bg-page">
         {r.image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={optimizedUrl(r.image_url, 340)} alt="" className={`h-full w-full object-cover ${unlocked ? "" : "opacity-80 saturate-[.55]"}`} loading="lazy" />
         )}
         {s.label && !s.expired && <ExpiryLabel text={s.label} className="left-2 top-2 px-2 py-[3px] text-[11.5px]" />}
       </div>
-      <div className="flex min-h-[76px] flex-col items-center px-2.5 pb-2 pt-2.5">
+      <div className="flex min-h-[76px] w-full flex-1 flex-col items-center px-2.5 pb-2 pt-2.5">
         <span className="inline-flex items-center gap-1 rounded-full bg-[#E9EBED] px-2.5 py-[3px] text-[12px] font-bold uppercase tracking-[0.06em] text-ink">
           {!unlocked && <IcLock className="h-3 w-3" strokeWidth={2} />}{r.point_cost.toLocaleString("en-US")} points
         </span>
         <p data-glide="title" className="mt-2 line-clamp-2 w-fit text-[15px] font-medium leading-snug">{r.name}</p>
       </div>
-      <p className={`border-t border-line py-2 text-[14px] ${unlocked ? "font-semibold text-ink" : "font-medium text-sub"}`}>{unlocked ? "Redeem" : s.expired ? "Expired" : "Locked"}</p>
+      <p className={`w-full border-t border-line py-2 text-[14px] ${unlocked ? "font-semibold text-ink" : "font-medium text-sub"}`}>{unlocked ? "Redeem" : s.expired ? "Expired" : "Locked"}</p>
     </button>
   );
 }
