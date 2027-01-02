@@ -46,17 +46,17 @@ export function RewardsBoard({ slug, rewards, states, points, signedIn }: { slug
         </button>
       </div>
       <div className={all ? "mt-3 grid grid-cols-2 gap-3 px-5" : "no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-6"}>
-        {rewards.map((r) => <Tile key={r.id} r={r} s={states[r.id]} points={points} wide={!all} onOpen={(tile) => show(r, tile)} />)}
+        {rewards.map((r) => <Tile key={r.id} r={r} s={states[r.id]} wide={!all} onOpen={(tile) => show(r, tile)} />)}
       </div>
       {open && <RewardPage slug={slug} r={open} s={states[open.id]} points={points} signedIn={signedIn} glided={glided} onClose={hide} />}
     </section>
   );
 }
 
-function Tile({ r, s, points, wide, onOpen }: { r: ClinicReward; s: RewardState; points: number; wide: boolean; onOpen: (tile: Element) => void }) {
+function Tile({ r, s, wide, onOpen }: { r: ClinicReward; s: RewardState; wide: boolean; onOpen: (tile: Element) => void }) {
   return (
     <button type="button" id={r.id} data-glide-key={`r:${r.id}`} onClick={(e) => onOpen(e.currentTarget)} className={`${wide ? "w-[calc(50%-6px)] shrink-0" : ""} ${REWARD_BOX} scroll-mt-24 transition active:scale-[0.99]`}>
-      <RewardFace r={r} s={s} points={points} />
+      <RewardFace r={r} s={s} />
     </button>
   );
 }

@@ -121,7 +121,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
         <Rail title="Rewards" href={`${base}/rewards`}>
           {clinic.rewards.slice(0, 8).map((r) => (
             <GlideLink key={r.id} glideKey={`r:${r.id}`} href={`${base}/rewards#${r.id}`} className={`w-[168px] shrink-0 ${REWARD_BOX}`}>
-              <RewardFace r={r} s={rewardStates[r.id]} points={patient.points} />
+              <RewardFace r={r} s={rewardStates[r.id]} />
             </GlideLink>
           ))}
         </Rail>
