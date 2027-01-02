@@ -23,12 +23,14 @@
  *
  * CP-319 · If that Google/Apple account already belongs to an account here, linking is refused
  * ("identity_already_exists"). They just proved it's theirs, so sign them in to it instead of
- * stopping on an error: here for the app, in /auth/callback for the website.
+ * stopping on an error: here for the app, in /auth/callback for the website. CP-320: the number
+ * they just verified moves to that account too (lib/phone-move.ts).
  *
  * Public client ids (not secrets): NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID, NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID.
  */
 import { Capacitor } from "@capacitor/core";
 import { createClient } from "@atlas/core/supabase/client";
+import { finishPhoneMove, startPhoneMove } from "@/lib/phone-move";
 
 export type SocialProvider = "apple" | "google";
 export type SocialEnabled = { apple: boolean; google: boolean };
@@ -152,7 +154,11 @@ export async function socialSignIn(provider: SocialProvider, next: string, opts:
     if (!idToken) return { kind: "error", message: "Sign-in didn't finish. Please try again." };
     const signIn = () => supabase.auth.signInWithIdToken({ provider, token: idToken as string, nonce: raw });
     let { data, error } = link ? await supabase.auth.linkIdentity({ provider, token: idToken, nonce: raw }) : await signIn();
-    if (link && error && isTaken(error)) ({ data, error } = await signIn());
+    if (link && error && isTaken(error)) {
+      const move = await startPhoneMove(supabase); // still signed in to the new phone account
+      ({ data, error } = await signIn());
+      if (!error) await finishPhoneMove(supabase, move);
+    }
     if (error || !data.user) return { kind: "error", message: error?.message ?? "Sign-in didn't finish. Please try again." };
     if (loginOnly) {
       const check = await fetch("/api/account/social-login-check", { method: "POST" }).then((r) => r.json()).catch(() => null) as { returning?: boolean } | null;
