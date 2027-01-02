@@ -6,11 +6,12 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { rememberClinic } from "@/lib/remember";
 import { teamChat } from "@/lib/team-chat";
 import { IcBack, IcBag, IcChat, IcGift, IcHome, IcScan, IcSearch, IcUser } from "./icons";
 import { GlideTabLink, useGlideBack } from "./glide";
+import { useBarDrop } from "./use-bar-drop";
 
 /** The middle tab: questions where the clinic has Ask on (CP-342), the check-in code everywhere else. */
 const ASK_TAB = { to: "/ask", label: "Ask", Icon: IcChat };
@@ -56,14 +57,17 @@ export function TabBar(props: TabBarProps) {
   const path = usePathname() ?? "";
   const base = `/${slug}`;
   const unread = useUnread(props, path);
+  const bar = useRef<HTMLElement>(null);
+  const drop = useBarDrop(bar);
   const dots: Record<string, string | false> = { "/rewards": rewards && "a reward is ready", "/ask": unread > 0 && "new reply" };
   useEffect(() => { rememberClinic(slug); }, [slug]);
   return (
     <nav
+      ref={bar}
       aria-label="App"
       data-glide-tabs
       className="glide-tabbar fixed inset-x-0 bottom-0 z-40 mx-auto flex max-w-md items-stretch justify-around rounded-t-[22px] bg-white px-2 pt-2.5 shadow-bar"
-      style={{ paddingBottom: "calc(0.55rem + env(safe-area-inset-bottom, 0px))" }}
+      style={{ paddingBottom: "calc(0.55rem + env(safe-area-inset-bottom, 0px))", transform: drop ? `translateY(${drop}px)` : undefined }}
     >
       {TABS.map((t) => {
         const { to, label, Icon } = t.to === "/scan" && ask ? ASK_TAB : t;
@@ -86,8 +90,8 @@ export function TabBar(props: TabBarProps) {
 function Actions({ slug }: { slug: string }) {
   return (
     <div className="-mr-2 flex items-center">
-      <Link href={`/${slug}/shop?tab=treatments&focus=1`} aria-label="Search" className="grid h-11 w-11 place-items-center"><IcSearch className="h-[26px] w-[26px]" /></Link>
-      <Link href={`/${slug}/orders`} aria-label="My purchases" className="grid h-11 w-11 place-items-center"><IcBag className="h-[26px] w-[26px]" /></Link>
+      <Link href={`/${slug}/shop?tab=treatments&focus=1`} aria-label="Search" className="grid h-12 w-[46px] place-items-center"><IcSearch className="h-[30px] w-[30px]" strokeWidth={1.75} /></Link>
+      <Link href={`/${slug}/orders`} aria-label="My purchases" className="grid h-12 w-[46px] place-items-center"><IcBag className="h-[30px] w-[30px]" strokeWidth={1.75} /></Link>
     </div>
   );
 }
@@ -100,14 +104,14 @@ export function TopBar({ slug, title, wordmark, banner }: { slug: string; title?
     <header className="glide-header sticky -top-11 z-30 bg-white">
       {banner}
       <div className="flex h-[60px] items-center justify-between px-5">
-        {wordmark ?? <h1 className="text-[23px] font-semibold tracking-[-0.015em]">{title}</h1>}
+        {wordmark ?? <h1 className="text-[25px] font-semibold tracking-[-0.015em]">{title}</h1>}
         <Actions slug={slug} />
       </div>
     </header>
   );
   return (
     <header className="glide-header sticky top-0 z-30 flex h-[60px] items-center justify-between bg-white px-5" style={{ paddingTop: "env(safe-area-inset-top, 0px)", boxSizing: "content-box" }}>
-      {wordmark ?? <h1 className="text-[23px] font-semibold tracking-[-0.015em]">{title}</h1>}
+      {wordmark ?? <h1 className="text-[25px] font-semibold tracking-[-0.015em]">{title}</h1>}
       <Actions slug={slug} />
     </header>
   );
@@ -131,10 +135,10 @@ export function SubBar({ slug, title, fallback }: { slug: string; title: string;
 export function Wordmark({ name, logoUrl, size = "md", invert }: { name: string; logoUrl: string | null; size?: "sm" | "md" | "lg"; invert?: boolean }) {
   if (logoUrl) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={logoUrl} alt={name} className={size === "lg" ? "mx-auto h-14 w-auto max-w-[240px] object-contain" : size === "sm" ? "h-6 w-auto max-w-[130px] object-contain" : "h-9 w-auto max-w-[150px] object-contain"} />;
+    return <img src={logoUrl} alt={name} className={size === "lg" ? "mx-auto h-14 w-auto max-w-[240px] object-contain" : size === "sm" ? "h-10 w-auto max-w-[180px] object-contain" : "h-9 w-auto max-w-[150px] object-contain"} />;
   }
   return (
-    <span className={`font-bold uppercase ${size === "lg" ? "text-[30px] tracking-[0.22em]" : size === "sm" ? "text-[13px] tracking-[0.2em]" : "text-[18.5px] tracking-[0.2em]"} ${invert ? "text-white" : "text-ink"}`}>
+    <span className={`font-bold uppercase ${size === "lg" ? "text-[30px] tracking-[0.22em]" : size === "sm" ? "text-[15px] tracking-[0.16em]" : "text-[18.5px] tracking-[0.2em]"} ${invert ? "text-white" : "text-ink"}`}>
       {name}
     </span>
   );

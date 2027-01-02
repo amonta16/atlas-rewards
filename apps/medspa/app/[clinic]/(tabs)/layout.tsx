@@ -21,7 +21,7 @@ export default async function TabsLayout({ children, params }: { children: React
           Preview · not live yet
         </div>
       )}
-      <main style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" }}>{children}</main>
+      <main style={{ paddingBottom: "calc(var(--bar-room) + env(safe-area-inset-bottom, 0px))" }}>{children}</main>
       <ReferralCapture slug={clinic.slug} clinicId={clinic.id} signedIn={patient.signedIn} demo={clinic.isExample && clinic.id === "example"} />
       {!clinic.preview && <NotifyAfterSignIn clinicId={clinic.id} clinicName={clinic.name} slug={clinic.slug} demo={clinic.isExample && clinic.id === "example"} signedIn={patient.signedIn} />}
       <TabBar slug={clinic.slug} clinicId={clinic.id} ask={clinic.askOn} signedIn={patient.signedIn} unread={me?.unread ?? 0} rewards={canRedeem} />

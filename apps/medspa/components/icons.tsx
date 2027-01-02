@@ -5,10 +5,10 @@ const base = (d: React.ReactNode, p: P) => (
 );
 
 export const IcHome = (p: P) => base(<><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" /></>, p);
-export const IcBag = (p: P) => base(<><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></>, p);
+export const IcBag = (p: P) => base(<><path d="M6.6 7.5h10.8c.8 0 1.5.6 1.6 1.4l1 9.3a2 2 0 0 1-2 2.3H6a2 2 0 0 1-2-2.3l1-9.3c.1-.8.8-1.4 1.6-1.4Z" /><path d="M8.5 10.200V6.700a3.5 3.5 0 0 1 7 0v3.5" /></>, p);
 export const IcGift = (p: P) => base(<><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M3 9h18M12 9v11M12 9c-1.5-3-5-3.5-5-1.2C7 9 12 9 12 9Zm0 0c1.5-3 5-3.5 5-1.2C17 9 12 9 12 9Z" /></>, p);
 export const IcUser = (p: P) => base(<><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></>, p);
-export const IcSearch = (p: P) => base(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>, p);
+export const IcSearch = (p: P) => base(<><circle cx="11.2" cy="11.2" r="7.7" /><path d="m20.5 20.5-3.8-3.8" /></>, p);
 export const IcBack = (p: P) => base(<path d="M14.5 5.5 8 12l6.5 6.5" />, p);
 export const IcNext = (p: P) => base(<path d="M9.5 5.5 16 12l-6.5 6.5" />, p);
 export const IcDown = (p: P) => base(<path d="m6 9.5 6 6 6-6" />, p);

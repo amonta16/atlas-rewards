@@ -13,7 +13,8 @@
 }
 
 html, body { background: #f5f6f5; }
-body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+html, body { overscroll-behavior-y: none; }
+body { -webkit-tap-highlight-color: transparent; }
 
 @layer components {
   /* Black pill, the one primary button style. */
@@ -83,6 +84,8 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
  * The View Transitions styles for components/glide.tsx. Only transform and
  * opacity animate; 160–320 ms, ease-out. Reduced motion: a short fade. */
 .glide-tabbar { view-transition-name: glide-tabbar; }
+/* CP-347: white carries on below the bar, so no page shows under it when a phone bounces or hides its own toolbar. */
+.glide-tabbar::after { content: ""; position: absolute; inset: calc(100% - 1px) 0 auto; height: 50vh; background: #fff; }
 .glide-header { view-transition-name: glide-header; }
 
 @keyframes glide-fade-in { from { opacity: 0; } }
