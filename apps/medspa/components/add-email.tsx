@@ -41,14 +41,14 @@ export function AddEmail({ clinicName, demo }: { clinicName: string; demo: boole
 
   return (
     <form onSubmit={save} className="mx-4 mt-3 rounded-card bg-white p-5 shadow-card">
-      <p className="text-[17px] font-semibold leading-tight">Add your email</p>
-      <p className="mt-1 text-[14px] leading-snug text-sub">Get your receipts, rewards and offers from {clinicName}. Unsubscribe anytime.</p>
+      <p className="text-[18.5px] font-semibold leading-tight">Add your email</p>
+      <p className="mt-1 text-[15.5px] leading-snug text-sub">Get your receipts, rewards and offers from {clinicName}. Unsubscribe anytime.</p>
       <div className="mt-3.5 flex gap-2">
         <input className="field min-w-0 flex-1" type="email" inputMode="email" autoComplete="email" placeholder="you@email.com"
           value={mail} onChange={(e) => { setMail(e.target.value); setError(null); }} aria-label="Email" />
         <button type="submit" disabled={busy || !mail.trim()} className="btn-ink !w-auto shrink-0 px-5">{busy ? "Saving…" : "Save"}</button>
       </div>
-      {error && <p className="mt-2 text-[13.5px] text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-[15px] text-red-600">{error}</p>}
     </form>
   );
 }

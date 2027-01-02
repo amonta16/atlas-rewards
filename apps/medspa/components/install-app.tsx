@@ -50,8 +50,8 @@ function Steps({ device, url }: { device: Device; url: string }) {
     return (
       <div className="mt-4 text-center">
         <div className="mx-auto w-fit rounded-[18px] bg-white p-3 ring-1 ring-line"><QRCode value={url} size={176} fgColor="#0a0a0a" bgColor="#ffffff" /></div>
-        <p className="mt-3 text-[14px] leading-snug text-sub">Point your phone&apos;s camera at this code, then follow the steps on your phone.</p>
-        <p className="mt-2 break-all text-[12.5px] text-faint">{url}</p>
+        <p className="mt-3 text-[15.5px] leading-snug text-sub">Point your phone&apos;s camera at this code, then follow the steps on your phone.</p>
+        <p className="mt-2 break-all text-[14px] text-faint">{url}</p>
       </div>
     );
   }
@@ -60,12 +60,12 @@ function Steps({ device, url }: { device: Device; url: string }) {
     : ["Tap the ⋮ menu at the top right of Chrome.", "Tap “Add to Home screen” or “Install app”.", "Open the app from your Home Screen and log in."];
   return (
     <>
-      <ol className="mt-4 space-y-3 text-[14.5px] leading-snug text-sub">
+      <ol className="mt-4 space-y-3 text-[16px] leading-snug text-sub">
         {steps.map((t, i) => (
-          <li key={t} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[12px] font-semibold text-white">{i + 1}</span>{t}</li>
+          <li key={t} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[13.5px] font-semibold text-white">{i + 1}</span>{t}</li>
         ))}
       </ol>
-      {device === "ios" && <p className="mt-4 text-[12.5px] leading-snug text-faint">Don&apos;t see it? If this opened inside Instagram, Facebook or a text message, open this page in Safari first.</p>}
+      {device === "ios" && <p className="mt-4 text-[14px] leading-snug text-faint">Don&apos;t see it? If this opened inside Instagram, Facebook or a text message, open this page in Safari first.</p>}
     </>
   );
 }
@@ -77,7 +77,7 @@ function Sheet({ clinicName, slug, device, onClose }: { clinicName: string; slug
       <div className="fixed inset-0 z-[60] animate-fade bg-black/45" onClick={onClose}>
         <div role="dialog" aria-modal onClick={(e) => e.stopPropagation()} className="absolute inset-x-0 bottom-0 mx-auto max-w-md animate-sheet rounded-t-[26px] bg-white px-6 pt-6" style={{ paddingBottom: "calc(1.75rem + env(safe-area-inset-bottom, 0px))" }}>
           <div className="flex items-start justify-between gap-4">
-            <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.015em]">Add {clinicName} to your phone</h2>
+            <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.015em]">Add {clinicName} to your phone</h2>
             <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-page"><IcClose className="h-4 w-4" /></button>
           </div>
           <Steps device={device} url={url} />
@@ -104,17 +104,17 @@ function StoreSheet({ clinicName, device, onClose }: { clinicName: string; devic
             <img src="/medspa-app-icon.png" alt="" width={64} height={64} className="h-16 w-16 rounded-[16px] shadow-card" />
             <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-page"><IcClose className="h-4 w-4" /></button>
           </div>
-          <h2 id="store-title" className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.015em]">Get {clinicName} in the app</h2>
-          <p className="mt-1.5 text-[15px] leading-snug text-sub">Your rewards, gifts and offers work best in the MedSpa App.</p>
-          <ol className="mt-4 space-y-3 text-[15px] leading-snug text-sub">
+          <h2 id="store-title" className="mt-4 text-[27px] font-semibold leading-tight tracking-[-0.015em]">Get {clinicName} in the app</h2>
+          <p className="mt-1.5 text-[16.5px] leading-snug text-sub">Your rewards, gifts and offers work best in the MedSpa App.</p>
+          <ol className="mt-4 space-y-3 text-[16.5px] leading-snug text-sub">
             {steps.map((t, i) => (
-              <li key={t} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[12px] font-semibold text-white">{i + 1}</span>{t}</li>
+              <li key={t} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-black text-[13.5px] font-semibold text-white">{i + 1}</span>{t}</li>
             ))}
           </ol>
           <div className="mt-5 space-y-2.5">
             {storeLinks(device).map(([label, href]) => <a key={href} href={href} className="btn-ink">{label}</a>)}
           </div>
-          <button type="button" onClick={onClose} className="mt-1 h-12 w-full text-[15px] text-sub">Continue in the browser</button>
+          <button type="button" onClick={onClose} className="mt-1 h-12 w-full text-[16.5px] text-sub">Continue in the browser</button>
         </div>
       </div>
     </Portal>
@@ -153,10 +153,10 @@ export function InstallCard({ clinicName, slug, reportTo, store = false }: { cli
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/medspa-app-icon.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-[12px]" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-tight">Get the MedSpa App</span>
-          <span className="mt-0.5 block text-[13px] leading-snug text-sub">Then search “{clinicName}”.</span>
+          <span className="block text-[16.5px] font-semibold leading-tight">Get the MedSpa App</span>
+          <span className="mt-0.5 block text-[14.5px] leading-snug text-sub">Then search “{clinicName}”.</span>
         </span>
-        <a href={storeLinks(device)[0][1]} className="h-9 shrink-0 rounded-[10px] bg-black px-4 text-[13.5px] font-semibold leading-9 text-white">Download</a>
+        <a href={storeLinks(device)[0][1]} className="h-9 shrink-0 rounded-[10px] bg-black px-4 text-[15px] font-semibold leading-9 text-white">Download</a>
       </section>
       {open && <StoreSheet clinicName={clinicName} device={device} onClose={() => setOpen(false)} />}
     </>
@@ -177,7 +177,7 @@ export function InstallRow({ clinicName, slug }: { clinicName: string; slug: str
         clearPrompt();
       }} className="flex w-full items-center gap-3.5 px-4 py-4 text-left">
         <IcPhone className="h-5 w-5 text-sub" />
-        <span className="flex-1 text-[15.5px] font-medium">Add the app to your phone</span>
+        <span className="flex-1 text-[17px] font-medium">Add the app to your phone</span>
         <IcNext className="h-4 w-4 text-faint" strokeWidth={2.2} />
       </button>
       {open && <Sheet clinicName={clinicName} slug={slug} device={device} onClose={() => setOpen(false)} />}

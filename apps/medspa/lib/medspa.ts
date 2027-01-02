@@ -44,6 +44,8 @@ export type MedspaTreatment = {
    * call / text the clinic.
    */
   booking_url?: string | null;
+  /** CP-345: body areas and concerns (lib/treatment-areas.ts). Missing = picked from the name. */
+  areas?: string[];
 };
 
 export type MedspaProvider = {

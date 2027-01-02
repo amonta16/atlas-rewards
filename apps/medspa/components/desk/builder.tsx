@@ -18,6 +18,8 @@
  * CP-263: Campaigns (a planning page with nothing to run) is gone, and the
  * Skin scan tab holds the patients' scans (was a sidebar page) next to its setup.
  */
+import { AreaArt } from "@/components/area-art";
+import { AREAS, areasOf, MAX_AREAS } from "@/lib/treatment-areas";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { glidePanel } from "../glide";
 import { createClient } from "@atlas/core/supabase/client";
@@ -411,6 +413,22 @@ function TreatmentsSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg)
           </div>
           <div className="mt-4 space-y-4">
             <Field label="Description"><Text area value={edit.description} onChange={(v) => setEdit({ ...edit, description: v })} placeholder="What it does and who it's for." /></Field>
+            <div role="group" aria-label="What it's for"><span className="mb-1.5 block text-[13px] font-semibold text-sub">What it&apos;s for</span>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {AREAS.map((a) => {
+                  const now = areasOf(edit), on = now.includes(a.id);
+                  return (
+                    <button key={a.id} type="button" aria-pressed={on} disabled={!on && now.length >= MAX_AREAS}
+                      onClick={() => setEdit({ ...edit, areas: on ? now.filter((x) => x !== a.id) : [...now, a.id] })}
+                      className={`flex flex-col items-center gap-1 rounded-[12px] px-1 py-2.5 text-[12.5px] transition disabled:opacity-40 ${on ? "bg-tint font-semibold ring-2 ring-inset ring-brand" : "bg-white ring-1 ring-line"}`}>
+                      <AreaArt id={a.id} className="h-9 w-9" />{a.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {edit.areas && <button type="button" onClick={() => setEdit({ ...edit, areas: undefined })} className="mt-2 text-[13px] font-semibold text-brand">Pick from the name again</button>}
+              <p className="mt-1 text-[12.5px] text-faint">{edit.areas ? `Up to ${MAX_AREAS}. Patients tap these pictures in the Shop to find it.` : "Picked from the name. Tap to choose your own."}</p>
+            </div>
             <Field label="Aftercare (one per line)"><Lines value={edit.aftercare} onChange={(v) => setEdit({ ...edit, aftercare: v })} placeholder={"Stay upright for 4 hours\nSkip workouts today"} /></Field>
             <Field label="Booking link for this treatment" hint="Optional: its page on your booking system. Blank = your general booking link."><Text value={edit.booking_url ?? ""} onChange={(v) => setEdit({ ...edit, booking_url: v || null })} inputMode="url" placeholder="https://…" /></Field>
             {edit.booking_url && !cleanUrl(edit.booking_url) && <p className="text-[13px] text-red-600">That doesn&apos;t look like a web link.</p>}

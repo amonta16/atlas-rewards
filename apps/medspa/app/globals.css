@@ -7,6 +7,8 @@
   --p-rgb: 30 91 216;
   /* Brand shades (lib/brand-tone.ts sets them per clinic; these are Atlas blue's). */
   --p-deep: #163f93; --p-deeper: #0e295f; --p-lift: #3a5ca3; --p-card: #1e5bd8;
+  /* CP-345: the bottom bar's height (sticky buttons sit on it), and the room a page leaves for it. */
+  --bar: 4.25rem; --bar-room: 6rem;
   --p-soft: #f0f4fc; --p-tint: #dde7f9; --p-ink: #0f2c66;
 }
 
@@ -16,21 +18,21 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 @layer components {
   /* Black pill, the one primary button style. */
   .btn-ink {
-    @apply flex h-[52px] w-full items-center justify-center rounded-[14px] bg-black text-[16px] font-semibold text-white transition active:scale-[0.99] disabled:bg-[#B4B8C2] disabled:text-white/90;
+    @apply flex h-[54px] w-full items-center justify-center rounded-[16px] bg-black text-[17px] font-semibold text-white transition active:scale-[0.99] disabled:bg-[#B4B8C2] disabled:text-white/90;
   }
   .btn-ghost {
-    @apply flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white text-[16px] font-semibold text-ink ring-1 ring-line transition active:scale-[0.99];
+    @apply flex h-[54px] w-full items-center justify-center rounded-[16px] bg-white text-[17px] font-semibold text-ink ring-1 ring-line transition active:scale-[0.99];
   }
   .field {
     @apply h-[60px] w-full rounded-[16px] bg-white px-5 text-[18px] text-ink outline-none ring-1 ring-line placeholder:text-faint focus:ring-2 focus:ring-ink/80;
   }
-  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.12em] text-sub; }
+  .eyebrow { @apply text-[12.5px] font-bold uppercase tracking-[0.1em] text-sub; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   /* Small black "+30 points" pill. */
-  .pill-ink { @apply inline-flex h-[26px] shrink-0 items-center rounded-full bg-[var(--p-deep)] px-3 text-[12px] font-semibold text-white; }
+  .pill-ink { @apply inline-flex h-[30px] shrink-0 items-center rounded-full bg-[var(--p-deep)] px-3.5 text-[13.5px] font-semibold text-white; }
   /* Soft grey pill on treatment cards ("TREATMENT", "SESSION"). */
-  .pill-soft { @apply inline-block rounded-full bg-[#E9EBED] px-2.5 py-[3px] text-[10.5px] font-bold uppercase tracking-[0.08em] text-sub; }
+  .pill-soft { @apply inline-block rounded-full bg-[#E9EBED] px-3 py-[3px] text-[12px] font-semibold uppercase tracking-[0.08em] text-sub; }
   /* The loyalty card, and the membership / pay-later banners: the spa's own color, a little darker (Dermis), never fixed beige or black. */
   .card-metal { background: linear-gradient(118deg, var(--p-card) 0%, var(--p-deep) 46%, var(--p-lift) 64%, var(--p-deeper) 100%); }
   .card-sheen { background: linear-gradient(115deg, var(--p-deeper) 0%, var(--p-deep) 34%, var(--p-lift) 50%, var(--p-deep) 64%, var(--p-deeper) 100%); }

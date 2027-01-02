@@ -72,10 +72,10 @@ export function TabBar(props: TabBarProps) {
         return (
           <GlideTabLink key={label} href={href} aria-current={active ? "page" : undefined} className="flex flex-1 flex-col items-center gap-[3px] py-0.5 transition-transform active:scale-95">
             <span className="relative">
-              <Icon className={`h-6 w-6 ${active ? "text-ink" : "text-faint"}`} strokeWidth={active ? 1.9 : 1.55} />
+              <Icon className={`h-[26px] w-[26px] ${active ? "text-ink" : "text-faint"}`} strokeWidth={active ? 1.9 : 1.55} />
               {dots[to] && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-brand ring-2 ring-white"><span className="sr-only">{dots[to]}</span></span>}
             </span>
-            <span className={`text-[11px] ${active ? "font-semibold text-ink" : "font-medium text-faint"}`}>{label}</span>
+            <span className={`text-[12.5px] ${active ? "font-semibold text-ink" : "font-medium text-faint"}`}>{label}</span>
           </GlideTabLink>
         );
       })}
@@ -86,8 +86,8 @@ export function TabBar(props: TabBarProps) {
 function Actions({ slug }: { slug: string }) {
   return (
     <div className="-mr-2 flex items-center">
-      <Link href={`/${slug}/shop?tab=treatments&focus=1`} aria-label="Search" className="grid h-10 w-10 place-items-center"><IcSearch className="h-[22px] w-[22px]" /></Link>
-      <Link href={`/${slug}/orders`} aria-label="My purchases" className="grid h-10 w-10 place-items-center"><IcBag className="h-[22px] w-[22px]" /></Link>
+      <Link href={`/${slug}/shop?tab=treatments&focus=1`} aria-label="Search" className="grid h-11 w-11 place-items-center"><IcSearch className="h-[26px] w-[26px]" /></Link>
+      <Link href={`/${slug}/orders`} aria-label="My purchases" className="grid h-11 w-11 place-items-center"><IcBag className="h-[26px] w-[26px]" /></Link>
     </div>
   );
 }
@@ -99,15 +99,15 @@ export function TopBar({ slug, title, wordmark, banner }: { slug: string; title?
   if (banner) return (
     <header className="glide-header sticky -top-11 z-30 bg-white">
       {banner}
-      <div className="flex h-[54px] items-center justify-between px-5">
-        {wordmark ?? <h1 className="text-[20px] font-semibold tracking-[-0.015em]">{title}</h1>}
+      <div className="flex h-[60px] items-center justify-between px-5">
+        {wordmark ?? <h1 className="text-[23px] font-semibold tracking-[-0.015em]">{title}</h1>}
         <Actions slug={slug} />
       </div>
     </header>
   );
   return (
-    <header className="glide-header sticky top-0 z-30 flex h-[54px] items-center justify-between bg-white px-5" style={{ paddingTop: "env(safe-area-inset-top, 0px)", boxSizing: "content-box" }}>
-      {wordmark ?? <h1 className="text-[20px] font-semibold tracking-[-0.015em]">{title}</h1>}
+    <header className="glide-header sticky top-0 z-30 flex h-[60px] items-center justify-between bg-white px-5" style={{ paddingTop: "env(safe-area-inset-top, 0px)", boxSizing: "content-box" }}>
+      {wordmark ?? <h1 className="text-[23px] font-semibold tracking-[-0.015em]">{title}</h1>}
       <Actions slug={slug} />
     </header>
   );
@@ -117,11 +117,11 @@ export function TopBar({ slug, title, wordmark, banner }: { slug: string; title?
 export function SubBar({ slug, title, fallback }: { slug: string; title: string; fallback: string }) {
   const back = useGlideBack(fallback);
   return (
-    <header className="glide-header sticky top-0 z-30 grid h-[54px] grid-cols-[1fr_auto_1fr] items-center bg-white px-4" style={{ paddingTop: "env(safe-area-inset-top, 0px)", boxSizing: "content-box" }}>
-      <button type="button" onClick={back} className="flex items-center gap-0.5 justify-self-start text-[13px] font-medium text-sub">
+    <header className="glide-header sticky top-0 z-30 grid h-[60px] grid-cols-[1fr_auto_1fr] items-center bg-white px-4" style={{ paddingTop: "env(safe-area-inset-top, 0px)", boxSizing: "content-box" }}>
+      <button type="button" onClick={back} className="flex h-11 items-center pr-3 gap-0.5 justify-self-start text-[14.5px] font-medium text-sub">
         <IcBack className="h-4 w-4" strokeWidth={2} />Back
       </button>
-      <h1 className="truncate text-[17px] font-semibold tracking-[-0.01em]">{title}</h1>
+      <h1 className="truncate text-[18.5px] font-semibold tracking-[-0.01em]">{title}</h1>
       <div className="justify-self-end"><Actions slug={slug} /></div>
     </header>
   );
@@ -134,7 +134,7 @@ export function Wordmark({ name, logoUrl, size = "md", invert }: { name: string;
     return <img src={logoUrl} alt={name} className={size === "lg" ? "mx-auto h-14 w-auto max-w-[240px] object-contain" : size === "sm" ? "h-6 w-auto max-w-[130px] object-contain" : "h-9 w-auto max-w-[150px] object-contain"} />;
   }
   return (
-    <span className={`font-bold uppercase ${size === "lg" ? "text-[30px] tracking-[0.22em]" : size === "sm" ? "text-[11.5px] tracking-[0.2em]" : "text-[17px] tracking-[0.2em]"} ${invert ? "text-white" : "text-ink"}`}>
+    <span className={`font-bold uppercase ${size === "lg" ? "text-[30px] tracking-[0.22em]" : size === "sm" ? "text-[13px] tracking-[0.2em]" : "text-[18.5px] tracking-[0.2em]"} ${invert ? "text-white" : "text-ink"}`}>
       {name}
     </span>
   );
