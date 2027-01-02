@@ -42,7 +42,7 @@ export function askCards(c: Clinic, keys: string[], isMember: boolean): AskCard[
   });
 }
 
-export type AskWelcome = { heading: string; photo: string | null; person: { first: string; title: string; photo: string } | null; starters: string[]; replyTime: string };
+export type AskWelcome = { heading: string; photo: string | null; person: { first: string; title: string; photo: string } | null; starters: string[]; replyTime: string; mascot: boolean };
 
 /**
  * The top of the tab. A person is named only when the clinic gave both their name and their photo, so a
@@ -55,6 +55,6 @@ export function askWelcome(c: Clinic): AskWelcome {
   return {
     heading: askHeading(a, c.name),
     photo: person?.photo ?? a.photo_url ?? c.heroUrl, person,
-    starters: a.starters.length ? a.starters : starterQuestions(facts), replyTime: a.reply_time,
+    starters: a.starters.length ? a.starters : starterQuestions(facts), replyTime: a.reply_time, mascot: a.mascot,
   };
 }

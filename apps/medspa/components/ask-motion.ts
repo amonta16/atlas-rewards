@@ -5,7 +5,9 @@
  * bottom. Back runs it the other way. Only transform and opacity move (and the sheet's corners).
  * With reduced motion, or in a browser that can't animate, the screens simply swap.
  *
- * Parts are marked data-ask="…": photo, sheet, say, pill (welcome) · slab, head, log, box, note (conversation).
+ * Atlas, when the clinic has him, travels from the question box to the top of the answers (CP-344).
+ *
+ * Parts are marked data-ask="…": photo, sheet, say, pill, mate (welcome) · slab, head, buddy, log, box, hint, note (conversation).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -83,8 +85,17 @@ export function useAskMotion(view: AskView) {
     move(part("note"), { opacity: 0 }, { opacity: 1 }, [0.55, 1], [0, 0.3]);
     if (box && rest) {
       move(pill, { opacity: 0 }, { opacity: 0 }); // one box, not two: the conversation's box stands in for it all the way
+      const words = pill.querySelector("input")?.getBoundingClientRect(), hint = part("hint"), to = hint?.getBoundingClientRect();
+      if (words && to) move(hint, { transform: `translate3d(${words.left - to.left}px, 0, 0)` }, { transform: "translate3d(0, 0, 0)" }); // beside Atlas at first
       move(box, { transform: up(at.top - rest.top) }, { transform: up(!opening && from.box ? from.box.top - rest.top : 0) });
     } else move(pill, { opacity: 1 }, { opacity: 0 }, [0, 0.4], [0.5, 1]);
+
+    const buddy = part("buddy"), mate = part("mate");
+    if (buddy && mate) {
+      const a = mate.getBoundingClientRect(), b = buddy.getBoundingClientRect(), there = `translate3d(${a.left - b.left}px, ${a.top - b.top}px, 0)`;
+      move(buddy, { transform: there }, { transform: "translate3d(0, 0, 0)" });
+      if (buddy.dataset.leaves) move(buddy, { opacity: 1 }, { opacity: 0 }, [0, 0.4], [0.5, 1]); // the team's conversation isn't his
+    }
 
     const log = part("log");
     if (!opening) move(log, { opacity: 0, transform: up(28) }, { opacity: 1, transform: up(0) }, [0, 1], [0, 0.45]);

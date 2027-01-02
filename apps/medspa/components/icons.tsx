@@ -21,6 +21,9 @@ export const IcCalendar = (p: P) => base(<><rect x="4" y="5.5" width="16" height
 export const IcQr = (p: P) => base(<><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2.5v2.5H14zM18 18h2v2h-2zM14 19.5h1.5M19.5 14v2" /></>, p);
 export const IcPin = (p: P) => base(<><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21Z" /><circle cx="12" cy="10" r="2.3" /></>, p);
 export const IcSpark = (p: P) => base(<path d="M12 3.5 13.8 9l5.7 1.9-5.7 1.9L12 18.5l-1.8-5.7L4.5 10.9 10.2 9z" />, p);
+export const IcSun = (p: P) => base(<><circle cx="12" cy="12" r="3.8" /><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18" /></>, p);
+export const IcRing = (p: P) => base(<><circle cx="12" cy="15" r="5.5" /><path d="M12 9.5 9 6.300l1.400-2.300h3.200L15 6.300z" /></>, p);
+export const IcDrop = (p: P) => base(<path d="M12 3.800c3.300 3.900 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2.200-6.100 5.500-10ZM9.300 14.200a2.800 2.800 0 0 0 2.300 2.600" />, p);
 export const IcClock = (p: P) => base(<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>, p);
 export const IcOut = (p: P) => base(<><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15" /></>, p);
 export const IcTrash = (p: P) => base(<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" />, p);

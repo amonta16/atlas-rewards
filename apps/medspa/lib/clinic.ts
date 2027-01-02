@@ -135,7 +135,7 @@ function exampleClinic(): Clinic {
     id: "example", slug: DEMO_SLUG, name: "Glow Aesthetics", logoUrl: null, appIconUrl: null, offersOn: true, pointsPerDollar: 1, visitPoints: 50, reviewPoints: 20, referralPoints: 30, googleReviewUrl: "https://www.google.com/maps", about: "Glow Aesthetics is a physician-led med spa in San Luis Obispo. Natural results, honest advice, and a plan built around your skin.", heroUrl: EXAMPLE_IMG.hero,
     primary, primaryRgb: hexToRgb(primary), phone: "(805) 555-0142", address: "1200 Marsh St, San Luis Obispo, CA",
     joinCode: "GLOW", askOn: true, plans,
-    cfg: { ...safeCfg, ask: { name: "Dana", title: "Owner", photo_url: "/medspa-example/lib-mood.jpg", greeting: "", starters: [], reply_time: "" } },
+    cfg: { ...safeCfg, ask: { name: "Dana", title: "Owner", photo_url: "/medspa-example/lib-mood.jpg", greeting: "", starters: [], reply_time: "", mascot: true } },
     rewards: storeSafeDeep(EXAMPLE_REWARDS.map((r, i) => ({
       ...r, id: `rw_${i}`, terms: null,
       // CP-336: one reward shows the expiry and the reduced price.
