@@ -32,7 +32,15 @@ function deepen(c: Rgb, from: number, ratio: number): Rgb {
   return mix(c, BLACK, 0.95);
 }
 
-export type BrandTone = Record<"--p-deep" | "--p-deeper" | "--p-lift" | "--p-card" | "--p-soft" | "--p-tint" | "--p-ink", string>;
+/** Dark lettering on the metal card (CP-351). */
+const INK: Rgb = [11, 17, 25];
+/** Lighten `c` until the dark lettering on it reaches `ratio`: a black brand becomes silver, a pale one stays as it is. */
+function brighten(c: Rgb, ratio: number): Rgb {
+  for (let t = 0; t < 1; t += 0.03) { const d = mix(c, WHITE, t); if (contrast(d, INK) >= ratio) return d; }
+  return WHITE;
+}
+
+export type BrandTone = Record<"--p-metal" | "--p-gleam" | "--p-deep" | "--p-deeper" | "--p-lift" | "--p-card" | "--p-soft" | "--p-tint" | "--p-ink", string>;
 
 export function brandTone(primary: string): BrandTone {
   const p = parse(primary) ?? [30, 91, 216];
@@ -41,7 +49,10 @@ export function brandTone(primary: string): BrandTone {
   const lift = mix(deep, WHITE, 0.16);
   // Loyalty card: closer to the brand itself (large white numbers need 3:1, body text sits on the darker end).
   const card = deepen(p, 0, 3.6);
+  const metal = brighten(p, 6);
   return {
+    "--p-metal": hex(metal),
+    "--p-gleam": hex(mix(metal, WHITE, 0.52)),
     "--p-deep": hex(deep),
     "--p-deeper": hex(mix(deep, BLACK, 0.35)),
     "--p-lift": hex(lift),
