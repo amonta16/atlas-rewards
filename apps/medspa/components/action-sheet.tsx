@@ -42,7 +42,7 @@ export function contactRows(options: BookingOptions) {
 export function ContactList({ options, tone = "page" }: { options: BookingOptions; tone?: "page" | "white" }) {
   const rows = contactRows(options);
   const bg = tone === "page" ? "bg-page" : "bg-white shadow-card";
-  if (rows.length === 0) return <p className={`rounded-card ${bg} p-4 text-[14.5px] text-sub`}>Ask the front desk on your next visit.</p>;
+  if (rows.length === 0) return <p className={`rounded-card ${bg} p-4 text-[16px] text-sub`}>Ask the front desk on your next visit.</p>;
   return (
     <div className="space-y-2.5">
       {rows.map(({ href, label, sub, Icon, external }) => (
@@ -50,8 +50,8 @@ export function ContactList({ options, tone = "page" }: { options: BookingOption
           className={`flex items-center gap-3.5 rounded-card ${bg} px-4 py-3.5 transition active:scale-[0.99]`}>
           <span className={`grid h-10 w-10 place-items-center rounded-full ${tone === "page" ? "bg-white shadow-card" : "bg-page"} text-ink`}><Icon className="h-5 w-5" /></span>
           <span className="min-w-0">
-            <span className="block text-[16px] font-semibold">{label}</span>
-            <span className="block truncate text-[13.5px] text-sub">{sub}</span>
+            <span className="block text-[17px] font-semibold">{label}</span>
+            <span className="block truncate text-[15px] text-sub">{sub}</span>
           </span>
         </a>
       ))}
@@ -71,8 +71,8 @@ export function ContactSheet({ copy, options, onClose }: { copy: SheetCopy; opti
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-[21px] font-semibold tracking-[-0.01em]">{copy.title}</h2>
-            <p className="mt-1 text-[14.5px] leading-snug text-sub">{copy.body}</p>
+            <h2 className="text-[24px] font-semibold tracking-[-0.01em]">{copy.title}</h2>
+            <p className="mt-1 text-[16px] leading-snug text-sub">{copy.body}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-page"><IcClose className="h-4 w-4" /></button>
         </div>

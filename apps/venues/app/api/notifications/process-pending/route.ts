@@ -37,6 +37,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUsers } from "@/lib/notifications/push-server";
+import { emailShopOrder } from "@/lib/notifications/shop-order-email";
+import { emailAskMessage } from "@/lib/notifications/ask-email";
 import { requireMachineSecret } from "@/lib/api-auth";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +97,8 @@ export async function GET(req: NextRequest) {
       sent += result.sent;
       failed += result.failed;
       doneIds.push(n.id);
+      await emailShopOrder(n); // CP-341
+      await emailAskMessage(n, result.sent); // CP-342
     } catch (e: any) {
       console.warn(`[process-pending] notif=${n.id} push failed:`, e?.message);
       // Don't mark as sent so the next tick retries. If sendPushToUsers

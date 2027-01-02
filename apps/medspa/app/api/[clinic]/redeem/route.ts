@@ -35,6 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: { clinic: str
   const row = (Array.isArray(data) ? data[0] : data) as { code?: string; new_balance?: number } | null;
   if (error || !row?.code) {
     const m = (error?.message ?? "").toLowerCase();
+    if (m.includes("expired")) return NextResponse.json({ error: "This reward has expired. Your points are safe: earn more points and it unlocks again." }, { status: 409 });
     return NextResponse.json({ error: m.includes("point") || m.includes("balance") ? "Not enough points yet." : "Couldn't redeem right now. Please try again." }, { status: 400 });
   }
   return NextResponse.json({ code: row.code, newBalance: row.new_balance ?? null });

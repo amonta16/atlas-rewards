@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Palette, Settings, ChevronsLeft, HelpCircle, LogOut, Shield, Radar, BarChart3, Rocket, Wallet, Smartphone, MapPin, Filter, TrendingUp, Star, Send, ClipboardCheck } from "lucide-react";
+import { LayoutGrid, Palette, Settings, ChevronsLeft, HelpCircle, LogOut, Shield, Radar, BarChart3, Rocket, Wallet, Smartphone, MapPin, Filter, TrendingUp, Star, Send, ClipboardCheck, MessageCircleQuestion } from "lucide-react";
 import { useState } from "react";
 import { OceanBackground } from "@/components/site/ocean-background";
 import { cn } from "@/lib/utils";
@@ -39,6 +39,8 @@ const NAV: NavItem[] = [
   { href: "/agency/lead-funnel",  label: "Lead Funnel",  icon: <TrendingUp className="h-4 w-4" />, adminOnly: true },
   // CP-250: Atlas's own cold email to med spas (find → read site → AI email 1 → review → 3 steps). Admin gate in the page.
   { href: "/agency/outreach",     label: "Outreach",     icon: <Send className="h-4 w-4" />, adminOnly: true, badge: "New" },
+  // CP-342: the med spa Ask tab, per clinic: on/off, AI cost, patients waiting. Admin gate in the page.
+  { href: "/agency/ask",          label: "Ask Tab",      icon: <MessageCircleQuestion className="h-4 w-4" />, adminOnly: true, badge: "New" },
   // CP-240 review screenshots + CP-275 client results, one menu item with two tabs. Admin gate in the page.
   { href: "/agency/reviews",      label: "Reviews & Results", icon: <Star className="h-4 w-4" />, adminOnly: true },
   // CP-33: White Label tab hidden from sidebar — placeholder until we

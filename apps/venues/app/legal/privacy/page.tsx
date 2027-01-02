@@ -15,6 +15,8 @@ export const metadata = {
  * sign-up (receipts, rewards, offers from the clinic), push offers, the Play app by name, and the web
  * account-deletion link Play requires.
  *
+ * CP-342 (2027-01-01): the med spa Ask tab: AI answers (Anthropic), messages with the clinic, saved items.
+ *
  * NOTE: a sensible default for a B2B2C SaaS, not legal advice. Have a lawyer
  * review before relying on it (health-adjacent data, biometric laws, CCPA).
  */
@@ -22,7 +24,7 @@ export default function PrivacyPage() {
   return (
     <article className="prose prose-zinc max-w-none">
       <h1 className="text-3xl font-extrabold tracking-tight">Privacy Policy</h1>
-      <p className="text-sm text-zinc-500">Last updated: December 12, 2026</p>
+      <p className="text-sm text-zinc-500">Last updated: January 1, 2027</p>
 
       <p className="mt-4 leading-relaxed">
         Atlas Engine (&quot;Atlas,&quot; &quot;we,&quot; &quot;us&quot;) makes branded apps for local businesses: rewards
@@ -72,6 +74,21 @@ export default function PrivacyPage() {
           <a href="/legal/ai-skin-scan" className="underline">AI Skin Scan &amp; Biometric Notice</a> for exactly what
           happens; Atlas does not store your photo.
         </li>
+        <li>
+          <strong>Questions you ask the AI assistant (med spas that turn on Ask)</strong>: an AI model (Anthropic&apos;s
+          Claude) may write the answer from the clinic&apos;s menu. We send it your question and the last few questions and
+          answers in that chat, with email addresses and phone numbers taken out, and not your name, account or care
+          history. We don&apos;t save the questions or answers on our servers; your own phone shows them until you close the
+          app. We keep a count of answers for limits and billing. Please don&apos;t type health details there: questions we
+          recognize as medical aren&apos;t sent to the AI, and you can message the clinic&apos;s team instead.
+        </li>
+        <li>
+          <strong>Messages with your clinic (med spas that turn on Ask)</strong>: what you and the clinic&apos;s team write to
+          each other, and when it was read. This can be health-related. It is stored so you and the clinic can see the
+          conversation, it is never sent to the AI, and it is deleted with your account. For an emergency call 911, not the
+          app.
+        </li>
+        <li><strong>Saved items (med spas)</strong>: the treatments and products you save to your profile.</li>
         <li><strong>Notification settings</strong> and a push-subscription identifier if you turn on notifications.</li>
       </ul>
       <p className="font-semibold">On our website, sign-up pages and app previews (business owners)</p>
@@ -143,7 +160,11 @@ export default function PrivacyPage() {
         <li>Twilio (text messages) and Resend (email).</li>
         <li>Google (Sign in with Google, Firebase push notifications, Calendar and Meet for booked calls, Maps on clinic pages, public business listings, web fonts) and Apple (Sign in with Apple, push notifications).</li>
         <li>Perfect Corp. / YouCam (AI skin analysis and previews; see the <a href="/legal/ai-skin-scan" className="underline">notice</a>).</li>
-        <li>Anthropic (reads a business&apos;s public website to build its app preview; no customer or patient data).</li>
+        <li>
+          Anthropic (its AI reads a business&apos;s public website to build its app preview, and answers menu questions in
+          clinics that turn on Ask, as described in section 2. Anthropic may keep those requests for up to 30 days for
+          safety, and longer if its rules or the law require it, and doesn&apos;t use them to train its models).
+        </li>
         <li>Meta (only if we run ads for Atlas; see section 6).</li>
       </ul>
       <p>

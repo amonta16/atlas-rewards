@@ -9,9 +9,7 @@ import { SubscribeButton } from "@/components/subscribe-button";
 import { getPatient } from "@/lib/patient";
 import { clinicTakesCards } from "@/lib/payments";
 import { ActionButton } from "@/components/action-sheet";
-import { IcCalendar, IcCheck, IcGift, IcStar, IcTag } from "@/components/icons";
-
-const TILE_ICONS = [IcTag, IcCalendar, IcGift, IcStar];
+import { IcCheck, IcGift } from "@/components/icons";
 
 export default async function MembershipDetail({ params }: { params: { clinic: string; id: string } }) {
   const clinic = (await getClinic(params.clinic))!;
@@ -24,10 +22,6 @@ export default async function MembershipDetail({ params }: { params: { clinic: s
     { ...clinic.cfg.booking, message: `Hi {practice}! I'd like to join the ${plan.name} membership.` },
     clinic.name, clinic.phone, null,
   );
-  // The first two benefits read as a checklist, the rest as black tiles.
-  const checks = plan.benefits.slice(0, plan.benefits.length > 2 ? 2 : plan.benefits.length);
-  const tiles = plan.benefits.slice(checks.length);
-
   return (
     <article data-glide-hero={`m:${plan.id}`}>
       <SubBar slug={clinic.slug} title="Memberships" fallback={`${base}/shop?tab=memberships`} />
@@ -37,54 +31,41 @@ export default async function MembershipDetail({ params }: { params: { clinic: s
           <img src={optimizedUrl(plan.image_url, 900)} alt="" className="photo-bw absolute inset-0 h-full w-full object-cover opacity-85" />
         )}
         <div className="absolute inset-0 grid place-items-center bg-black/25">
-          <span className="text-[20px] font-bold uppercase tracking-[0.26em] text-white drop-shadow">{plan.name}</span>
+          <span className="text-[23px] font-bold uppercase tracking-[0.26em] text-white drop-shadow">{plan.name}</span>
         </div>
       </div>
 
       <section className="px-5 pb-6 pt-5">
-        <p className="text-[11.5px] font-bold uppercase tracking-[0.08em]">{clinic.name} · {plan.name}</p>
-        <h1 className="mt-1.5 text-[26px] font-semibold leading-[1.12] tracking-[-0.02em]">{plan.tagline || plan.name}</h1>
-        {plan.description && <p className="mt-3 text-[14.5px] leading-relaxed text-sub">{plan.description}</p>}
-        {plan.commitment_months > 0 && <p className="mt-3 text-[13.5px] text-sub">Commitment period: minimum {plan.commitment_months} months</p>}
-        <p className="mt-4 text-[24px] font-semibold tracking-[-0.02em]">{priceLabel(plan.price_cents)}<span className="text-[13px] font-normal text-sub">/mo</span></p>
+        <p className="text-[13px] font-bold uppercase tracking-[0.08em]">{clinic.name} · {plan.name}</p>
+        <h1 className="mt-1.5 text-[28px] font-semibold leading-[1.12] tracking-[-0.02em]">{plan.tagline || plan.name}</h1>
+        {plan.description && <p className="mt-3 text-[16px] leading-relaxed text-sub">{plan.description}</p>}
+        {plan.commitment_months > 0 && <p className="mt-3 text-[15px] text-sub">Commitment period: minimum {plan.commitment_months} months</p>}
+        <p className="mt-4 text-[27px] font-semibold tracking-[-0.02em]">{priceLabel(plan.price_cents)}<span className="text-[14.5px] font-normal text-sub">/mo</span></p>
       </section>
 
       {plan.benefits.length > 0 && (
-        <section className="px-4 pb-7">
-          <h2 className="text-center text-[20px] font-semibold tracking-[-0.015em]">Membership Benefits</h2>
-          <ul className="mt-4 space-y-2 px-1">
-            {checks.map((b) => (
-              <li key={b} className="flex items-start gap-2 text-[14px] font-medium leading-snug"><IcCheck className="mt-[1px] h-[18px] w-[18px] shrink-0" />{b}</li>
+        <section className="bg-[var(--p-soft)] px-5 pb-9 pt-9">
+          <h2 className="text-center text-[24px] font-semibold tracking-[-0.015em]">Membership benefits</h2>
+          <ul className="mt-5 space-y-4">
+            {plan.benefits.map((b) => (
+              <li key={b} className="flex items-start gap-3.5 text-[17px] font-medium leading-snug"><IcCheck className="mt-[-1px] h-[26px] w-[26px] shrink-0 text-[color:var(--p-ink)]" />{b}</li>
             ))}
           </ul>
-          {tiles.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              {tiles.map((b, i) => {
-                const Icon = TILE_ICONS[i % TILE_ICONS.length];
-                return (
-                  <div key={b} className={`rounded-[10px] bg-[#0E0F13] p-3.5 text-white ${tiles.length % 2 === 1 && i === tiles.length - 1 ? "col-span-2" : ""}`}>
-                    <Icon className="h-5 w-5" />
-                    <p className="mt-2.5 text-[13.5px] font-medium leading-snug">{b}</p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </section>
       )}
 
       {plan.included.length > 0 && (
-        <section className="px-4 pb-7">
-          <h2 className="text-center text-[20px] font-semibold tracking-[-0.015em]">Included treatments</h2>
-          {!plan.included[0]?.group && <p className="mt-1 text-center text-[13.5px] font-medium">Receive the following with your membership</p>}
-          <div className="mt-3 divide-y divide-line">
+        <section className="bg-page px-5 pb-9 pt-9">
+          <h2 className="text-center text-[24px] font-semibold tracking-[-0.015em]">Included treatments</h2>
+          {!plan.included[0]?.group && <p className="mt-1 text-center text-[15px] font-medium">Receive the following with your membership</p>}
+          <div className="mt-5 space-y-3">
             {plan.included.map((it, i) => {
               const t = it.treatment_id ? treatmentById(clinic, it.treatment_id) : null;
               // CP-279: a heading starts each run of items in a group ("Choose 1 of the following every 60 days")
               const heading = it.group && it.group !== plan.included[i - 1]?.group ? it.group : null;
               return (
                 <div key={i}>
-                  {heading && <p className={`text-center text-[13.5px] font-semibold ${i ? "pb-1 pt-5" : "pb-1"}`}>{heading}</p>}
+                  {heading && <p className={`text-center text-[17px] font-medium text-sub ${i ? "pb-3 pt-6" : "pb-3"}`}>{heading}</p>}
                   <IncludedCard item={it} href={t ? `${base}/shop/treatment/${t.id}` : null} image={t?.image_url ?? null} about={t?.description ?? null} />
                 </div>
               );
@@ -93,7 +74,7 @@ export default async function MembershipDetail({ params }: { params: { clinic: s
         </section>
       )}
 
-      <section className="sticky z-20 bg-gradient-to-t from-white via-white to-white/0 px-4 pb-4 pt-6" style={{ bottom: "calc(4.2rem + env(safe-area-inset-bottom, 0px))" }}>
+      <section className="sticky z-20 bg-gradient-to-t from-white via-white to-white/0 px-5 pb-4 pt-6" style={{ bottom: "calc(var(--bar) + env(safe-area-inset-bottom, 0px))" }}>
         {patient.isMember ? (
           <a href={`${base}/profile`} className="btn-ghost">{onThisPlan ? "You're a member" : `You're on ${patient.planName}`}</a>
         ) : takesCards ? (
@@ -105,11 +86,11 @@ export default async function MembershipDetail({ params }: { params: { clinic: s
         )}
       </section>
       <div className="px-5 pb-6 pt-1">
-        {!patient.isMember && takesCards && <p className="text-center text-[12.5px] text-faint">{priceLabel(plan.price_cents)} billed monthly · Secure checkout by Stripe</p>}
+        {!patient.isMember && takesCards && <p className="text-center text-[14px] text-faint">{priceLabel(plan.price_cents)} billed monthly · Secure checkout by Stripe</p>}
         {plan.join_bonus && (
           <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-line bg-white p-3.5 shadow-[0_6px_20px_rgba(0,0,0,0.06)]">
             <IcGift className="h-6 w-6 shrink-0" />
-            <p className="text-[13px] leading-snug text-sub">{plan.join_bonus}</p>
+            <p className="text-[14.5px] leading-snug text-sub">{plan.join_bonus}</p>
           </div>
         )}
       </div>

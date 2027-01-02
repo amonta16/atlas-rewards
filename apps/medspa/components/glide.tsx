@@ -315,6 +315,8 @@ export function GlideRoot() {
       const dest = here();
       const src = lastHref;
       if (dest === src) return; // a #hash change on the same screen
+      // CP-343: the Ask tab moves between its own views itself (ask-motion.ts).
+      if (src && /^\/[^/]+\/ask$/.test(window.location.pathname) && src.split("?")[0] === window.location.pathname) return;
       popTarget = scrolls.get(dest) ?? 0;
       // iOS swipe-back already animated the page: don't animate it twice.
       if (!supported() || (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition || !(e.state as { __NA?: boolean } | null)?.__NA) return;

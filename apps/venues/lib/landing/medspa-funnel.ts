@@ -249,15 +249,14 @@ export const TEAM_PROOF = {
  * while `showSlots` is true; set it to false to hide the placeholders and show only real videos.
  */
 export const OWNER_VIDEOS = {
-  showSlots: true,
+  showSlots: false, // CP-338: no "coming soon" cards on a page with paid traffic
   slots: 3,
   videos: [] as Array<{ youtube: string; name: string; practice: string; city: string; quote: string }>,
 };
 
 /**
  * CP-277 · "As seen at" the Cal Poly AI hackathon: a big section on /med-spas, a small stamp on /medspa/app
- * (above "Why we built Atlas") and the "What the judges said" block at the end of /medspa/app
- * (components/landing/as-seen-at.tsx). Facts are from the organizers' recap (recapUrl).
+ * (above "Why we built Atlas") (components/landing/as-seen-at.tsx). Facts are from the organizers' recap (recapUrl).
  * Our team did not place: not among the six winners or the eight finalists. Never claim a prize, a ranking,
  * "finalist" or "award". Never frame Atlas as built there: the team built a new AI skin-analysis prototype
  * that weekend (see TEAM_PROOF). Logo: the organizing club's (Cal Poly Vibe Coding), shown in one ink colour.
@@ -284,13 +283,11 @@ export const AS_SEEN_AT = {
  * CP-277 · the judge's reaction on video (see hackathon-handoff/07-MENTOR-INTERVIEW-KIT.md). Add a video only
  * once the judge has signed the release AND approved this exact cut and quote in writing; then set
  * approved: true. Show name / title / company only as the release allows (company: null hides it).
- * Unapproved entries never render. While there are no approved videos and showSlots is true, the end of
- * /medspa/app shows a marked placeholder; set showSlots to false to hide it until the interview is in.
+ * Unapproved entries never render. Shown in the "As seen at" section on /med-spas (CP-338: no longer on /medspa/app).
  *   { youtube: "abc123XYZ", name: "…", title: "…", company: "…" | null, role: "Head judge, Cal Poly AI Hackathon",
  *     quote: "their exact words", approved: true }
  */
 export const JUDGE_REACTIONS = {
-  showSlots: true,
   videos: [] as Array<{ youtube: string; name: string; title: string; company: string | null; role: string; quote: string; approved: boolean }>,
 };
 
@@ -309,7 +306,7 @@ export const JUDGE_REACTIONS = {
  */
 export type ResultUse = "memberships" | "rewards" | "recall" | "shop" | "push";
 export const RESULTS = {
-  showSlots: true,
+  showSlots: false, // CP-338: no blank results on a page with paid traffic
   slots: 4,
   cases: [] as Array<{
     id: string; clinic: string; logo: string | null; photo: string | null; youtube: string | null;
@@ -419,3 +416,17 @@ export const FOLLOWUPS = { firstHours: 3, secondHours: 24, beforeEndHours: 4 };
  * Set false to make the form skippable (more previews seen, fewer contacts).
  */
 export const PREVIEW = { contactRequired: true };
+
+/**
+ * CP-338 · the full demo film: end of /medspa/app and top of the home page (components/landing/film-player.tsx).
+ * 720p copy of Claude outputs/atlas-explainer-v3/atlas-explainer.mp4. New cut: use a new file name (browsers cache it).
+ */
+export const DEMO_VIDEO = {
+  src: "/videos/medspa-demo-v1.mp4",
+  poster: "/videos/medspa-demo-v1.jpg",
+  thumb: "/videos/medspa-film-thumb.jpg", // CP-339: "Your med spa. Your app." (thumbnail B), home page + link previews
+  length: "10:31",
+  title: "See the whole app in action.",
+  sub: "Watch how patients book, buy and come back, and what you see on your side.",
+  note: "Prices and rewards in the video are examples.",
+};

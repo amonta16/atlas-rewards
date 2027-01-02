@@ -70,7 +70,7 @@ export function InviteMemberModal({
   });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<
-    | { email: string; password: string; loginUrl: string; createdNew: boolean }
+    | { email: string; password: string | null; loginUrl: string; createdNew: boolean }
     | null
   >(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -132,11 +132,11 @@ export function InviteMemberModal({
 
       setResult({
         email: json.email as string,
-        password: json.password as string,
+        password: (json.password as string | null) ?? null,
         loginUrl: json.login_url as string,
         createdNew: !!json.created_new,
       });
-      toast.success(json.created_new ? "Account created" : "Account updated (role attached)");
+      toast.success(json.created_new ? "Account created" : "Access added to their existing account");
     } catch (e: any) {
       toast.error(e?.message ?? "Could not create account");
     } finally {
@@ -154,9 +154,9 @@ export function InviteMemberModal({
     }
   }
 
-  function copyCredentials(r: { email: string; password: string; loginUrl: string }) {
+  function copyCredentials(r: { email: string; password: string | null; loginUrl: string }) {
     copyText(
-      `Sign in: ${r.loginUrl}\nEmail: ${r.email}\nPassword: ${r.password}`,
+      `Sign in: ${r.loginUrl}\nEmail: ${r.email}${r.password ? `\nPassword: ${r.password}` : ""}`,
       "all",
     );
   }
@@ -186,13 +186,13 @@ export function InviteMemberModal({
           </div>
           <div className="p-5 space-y-4">
             <p className="text-sm text-zinc-600">
-              Share these with <b>{result.email}</b>. They sign in at the login page below — they can change the password later from their profile.
+              Share these with <b>{result.email}</b>. {result.password ? "They sign in at the login page below and can change the password later from their profile." : "They already had an account, so their password stays the same."}
             </p>
 
             <div className="rounded-xl border divide-y bg-zinc-50">
               <CredRow label="Sign-in page" value={result.loginUrl} mono onCopy={() => copyText(result.loginUrl, "url")} copied={copied === "url"} />
               <CredRow label="Email" value={result.email} onCopy={() => copyText(result.email, "email")} copied={copied === "email"} />
-              <CredRow label="Password" value={result.password} mono onCopy={() => copyText(result.password, "pw")} copied={copied === "pw"} />
+              {result.password && <CredRow label="Password" value={result.password} mono onCopy={() => copyText(result.password ?? "", "pw")} copied={copied === "pw"} />}
             </div>
 
             <Button
@@ -202,7 +202,7 @@ export function InviteMemberModal({
             >
               {copied === "all"
                 ? <><Check className="h-4 w-4 mr-1.5" /> Copied all!</>
-                : <><Copy className="h-4 w-4 mr-1.5" /> Copy all three</>}
+                : <><Copy className="h-4 w-4 mr-1.5" /> {result.password ? "Copy all three" : "Copy both"}</>}
             </Button>
 
             <button
@@ -212,7 +212,7 @@ export function InviteMemberModal({
               Done
             </button>
             <p className="text-[11px] text-zinc-400 text-center leading-snug">
-              This password is only shown once. If they lose it, just invite them again to reset it.
+              {result.password ? "This password is only shown once. If they lose it, they can" : "If they don't remember it, they can"} tap &ldquo;Forgot password&rdquo; on the sign-in page.
             </p>
           </div>
         </div>

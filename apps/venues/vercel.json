@@ -9,6 +9,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/stripe/connect/sync",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/raffles/sweep",
       "schedule": "*/5 * * * *"
     },

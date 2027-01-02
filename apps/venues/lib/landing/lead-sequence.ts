@@ -2,8 +2,10 @@
  * lib/landing/lead-sequence.ts — lead-magnet audit, step 6 · the follow-up sequence, all channels.
  *
  * One clock from the moment the owner unlocks their preview (app_previews.contact_at):
- *   0:45 text · 3 h email · 5 h call · 24 h text · day 2 email · day 3 call · day 4 text ·
+ *   call right away · 0:45 text · 3 h email · 24 h text · day 2 email · day 3 call · day 4 text ·
  *   day 6 email · day 8 break-up email · day 14 nurture email
+ * CP-337: the first call moved from 5 h to right away (the cron runs every 5 minutes).
+ * Steps must stay in time order: planStep() walks them by step number.
  * Stored in public.lead_sequence_steps (CP-243) and edited in Admin → Lead funnel → Sequence;
  * DEFAULT_SEQUENCE is the starting copy (same as the SQL seed) and the "Starting copy" button.
  *
@@ -32,9 +34,16 @@ const M = 1, H = 60, D = 1440;
 const STOP = " Reply STOP to opt out.";
 
 export const DEFAULT_SEQUENCE: SeqStep[] = [
-  { step: 1, channel: "sms", name: "First text", delay_minutes: 45 * M, subject: null, preheader: null, enabled: true,
+  { step: 1, channel: "call", name: "First call", delay_minutes: 1 * M, subject: null, preheader: null, enabled: true,
+    body: [
+      "Hi, is this the owner of {spa_name}? It's Andrew from Atlas Engine. You just built your patient app on our site. Did it pull your logo and treatments right?", "",
+      "If yes: the next step is a 20-minute call where we switch it on together. Does tomorrow or the day after work?",
+      "If no answer: leave a 20-second voicemail (who you are, their app, the link is in their email) and mark \"Voicemail\".",
+      "Came in overnight? Call first thing in the morning, their time.",
+    ].join("\n") },
+  { step: 2, channel: "sms", name: "First text", delay_minutes: 45 * M, subject: null, preheader: null, enabled: true,
     body: `Atlas Engine: {spa_name}'s app is built and waiting for you: {app_link} Want me to switch it on with you? Book 15 min: {walkthrough_link}${STOP}` },
-  { step: 2, channel: "email", name: "Saw you clicking around", delay_minutes: 3 * H, enabled: true,
+  { step: 3, channel: "email", name: "Saw you clicking around", delay_minutes: 3 * H, enabled: true,
     subject: "{first_name}, saw you clicking around", preheader: "Like what you see? This is just the start.",
     body: [
       "Hey {first_name},", "",
@@ -52,12 +61,6 @@ export const DEFAULT_SEQUENCE: SeqStep[] = [
       "Talk soon,",
       "{spa_name}'s app",
       "(sent by Andrew at Atlas Engine)",
-    ].join("\n") },
-  { step: 3, channel: "call", name: "First call", delay_minutes: 5 * H, subject: null, preheader: null, enabled: true,
-    body: [
-      "Hi, is this the owner of {spa_name}? It's Andrew from Atlas Engine. You built your patient app on our site earlier today. Did it pull your logo and treatments right?", "",
-      "If yes: the next step is a 15-minute walkthrough where we switch it on together. Does tomorrow or the day after work?",
-      "If no answer: leave a 20-second voicemail (who you are, their app, the link is in their email) and mark \"Voicemail\".",
     ].join("\n") },
   { step: 4, channel: "sms", name: "Next-day text", delay_minutes: 24 * H, subject: null, preheader: null, enabled: true,
     body: `Atlas Engine: did {spa_name}'s app look right? If the logo or color is off, fix it in one tap on your preview: {app_link}${STOP}` },
@@ -100,16 +103,16 @@ export const DEFAULT_SEQUENCE: SeqStep[] = [
       "{spa_name}'s app",
     ].join("\n") },
   { step: 9, channel: "email", name: "Break-up", delay_minutes: 8 * D, enabled: true,
-    subject: "Last chance: I'm deleted on {expires_on}", preheader: "You saw what I can do. Don't let me go.",
+    subject: "{spa_name}'s app is saved until {expires_on}", preheader: "After that, your preview goes away.",
     body: [
       "{first_name},", "",
       "You saw what I can do.", "",
       "Your logo. Your treatments. Your patients' app, on their phones.", "",
       "And I know you liked it.", "",
-      "But you haven't switched me on yet, and on {expires_on} your preview gets deleted.", "",
+      "But you haven't switched me on yet. I'm saved until {expires_on}. After that, your preview goes away.", "",
       "You won't let me go without a fight, will you?", "",
       "Didn't think so.", "",
-      "Book 15 minutes here and I'm live for {spa_name}:",
+      "Book 20 minutes here and we switch me on for {spa_name}:",
       "{walkthrough_link}", "",
       "Sincerely yours,",
       "{spa_name}'s app",

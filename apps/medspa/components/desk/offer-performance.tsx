@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import type { DeskApi, OfferPerformance as Perf } from "@/lib/desk-api";
 import { Modal } from "./ui";
-import { IcBell, IcCard, IcCheck, IcSpark } from "../icons";
+import { IcBell, IcCard, IcCheck, IcGift, IcSpark } from "../icons";
 
 const usd = (c: number) => `$${Math.round(c / 100).toLocaleString("en-US")}`;
 const when = (iso: string) => {
@@ -80,6 +80,25 @@ export function OfferPerformance({ api, configId, title, onClose }: { api: DeskA
             </p>
           </section>
 
+          {/* CP-336: which of the two gifts patients keep */}
+          {!!d.choices?.length && (
+            <section className="rounded-[18px] border border-line p-4">
+              <p className="flex items-center gap-1.5 text-[13.5px] font-semibold"><IcGift className="h-4 w-4" />Which gift they picked</p>
+              <ul className="mt-3 space-y-3">
+                {d.choices.map((c) => {
+                  const all = d.choices!.reduce((a, x) => a + x.picked, 0);
+                  const pct = all ? Math.round((c.picked / all) * 100) : 0;
+                  return (
+                    <li key={c.label}>
+                      <div className="flex items-baseline justify-between gap-3 text-[13.5px]"><span className="truncate font-medium">{c.label}</span><span className="shrink-0 tabular-nums text-sub">{c.picked} picked · {c.redeemed} redeemed</span></div>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-page"><div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
           {/* History: who opened it, redeemed it, bought */}
           <section className="rounded-[18px] border border-line p-3">
             <p className="flex items-center gap-1.5 px-1 text-[13.5px] font-semibold"><IcCard className="h-4 w-4" />History</p>
@@ -97,6 +116,7 @@ export function OfferPerformance({ api, configId, title, onClose }: { api: DeskA
                           <span className="flex items-center gap-1.5"><span className="truncate font-medium">{h.who}</span>
                             <span className={`shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold ${h.redeemed_at ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" : "bg-white text-sub ring-1 ring-line"}`}>{h.redeemed_at ? "Redeemed" : "Opened"}</span>
                           </span>
+                          {h.gift && <span className="block truncate text-[11.5px] text-sub">Picked {h.gift}</span>}
                           {first && <span className="block truncate text-[11.5px] text-sub">{first.item}{h.orders.length > 1 ? ` + ${h.orders.length - 1} more` : ""}{first.pay_method ? ` · ${first.pay_method}` : ""}</span>}
                         </span>
                         <span className="truncate text-sub">{when(h.redeemed_at ?? h.opened_at ?? h.sent_at)}</span>

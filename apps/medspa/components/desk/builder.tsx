@@ -18,17 +18,21 @@
  * CP-263: Campaigns (a planning page with nothing to run) is gone, and the
  * Skin scan tab holds the patients' scans (was a sidebar page) next to its setup.
  */
+import { AreaArt } from "@/components/area-art";
+import { AREAS, areasOf, MAX_AREAS } from "@/lib/treatment-areas";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { glidePanel } from "../glide";
 import { createClient } from "@atlas/core/supabase/client";
 import { shrinkImage } from "@atlas/core/shrink-image";
 import type { BuilderData } from "@/lib/builder-data";
-import { BOOKING_METHOD_LABEL, cherryLink, FINANCING_LIMITS, payPlan, withPayPlan, type PayPlan, type FinancingMethod, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
+import { askHeading, DEFAULT_MEDSPA_ASK, type MedspaAsk, BOOKING_METHOD_LABEL, cherryLink, FINANCING_LIMITS, payPlan, withPayPlan, type PayPlan, type FinancingMethod, MEDSPA_CATEGORIES, MEDSPA_STARTER_SHOP, MEDSPA_STARTER_TREATMENTS, cleanUrl, newId, readMedspaConfig, type BookingMethod, type MedspaConfig, type MedspaShopItem, type MedspaTreatment } from "@/lib/medspa";
 import type { MedspaPlan } from "@/lib/plans";
-import type { DeskApi, GiftOffer, RewardRow } from "@/lib/desk-api";
+import type { AskState, DeskApi, GiftChoice, GiftOffer, RewardRow } from "@/lib/desk-api";
+import { giftChoiceLabel, giftChoiceProblem, occasionGreeting } from "@/lib/gift-choices";
 import { AutomationsSection } from "./automations-view";
 import { Modal } from "./ui";
 import { RewardsView } from "./manager-views";
+import { AtlasHead } from "../atlas/head";
 import { IcChart, IcCheck, IcMore } from "../icons";
 import { OffersView } from "./marketing-views";
 import { EngineGate, LockPill, useEngineLocked } from "./engine-lock";
@@ -36,8 +40,8 @@ import { offerArtPath, offerArtUrl } from "@/lib/offer-art";
 import { OfferPerformance } from "./offer-performance";
 import { SiteImportPanel } from "./site-import-panel";
 
-export type Section = "brand" | "clinic" | "treatments" | "skinscan" | "memberships" | "shop" | "booking" | "providers" | "results" | "care" | "gifts" | "oneoff" | "automations" | "rewards" | "scans";
-type Tab = "journey" | "products" | "skinscan" | "membership" | "rewards" | "settings";
+export type Section = "ask" | "brand" | "clinic" | "treatments" | "skinscan" | "memberships" | "shop" | "booking" | "providers" | "results" | "care" | "gifts" | "oneoff" | "automations" | "rewards" | "scans";
+type Tab = "journey" | "products" | "ask" | "skinscan" | "membership" | "rewards" | "settings";
 type Cfg = MedspaConfig & { memberships?: MedspaPlan[] };
 const shadow = "shadow-[0_10px_30px_-24px_rgba(23,27,38,.45)]";
 const dollars = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
@@ -110,6 +114,7 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
   const TABS: { id: Tab; label: string; subs: { id: Section; label: string }[] }[] = [
     { id: "journey", label: "Journey", subs: [{ id: "gifts", label: "Automated offers" }, { id: "oneoff", label: "One-time offers" }, { id: "automations", label: "Automations" }] },
     { id: "products", label: "Products", subs: [{ id: "treatments", label: "Treatments" }, { id: "shop", label: "Shop" }, { id: "results", label: "Results" }] },
+    { id: "ask", label: "Ask", subs: [{ id: "ask", label: "Ask" }] },
     // CP-263: the scans page moved in from the sidebar, next to its setup.
     { id: "skinscan", label: "Skin scan", subs: [...(scans ? [{ id: "scans" as Section, label: "Scans" }] : []), { id: "skinscan", label: "Setup" }] },
     { id: "membership", label: "Membership", subs: [{ id: "memberships", label: "Plans" }] },
@@ -152,12 +157,13 @@ export function BuilderView({ clinic, canBrand, initial, say, api, initialSectio
           {section === "providers" && <ProvidersSection cfg={cfg} setCfg={setCfg} upload={upload} />}
           {section === "results" && <ResultsSection cfg={cfg} setCfg={setCfg} upload={upload} />}
           {section === "skinscan" && <SkinScanSection cfg={cfg} setCfg={setCfg} slug={clinic.slug} defaultOn={clinic.demo} />}
+          {section === "ask" && <AskSection cfg={cfg} setCfg={setCfg} upload={upload} api={api} say={say} slug={clinic.slug} clinicName={d.name} cover={d.hero_image_url} dirty={dirty} />}
           {section === "care" && <CareSection cfg={cfg} setCfg={setCfg} />}
-          {section === "gifts" && <GiftsSection api={api} say={say} upload={upload} uploadVoice={uploadVoice} clinicName={clinic.name} appIcon={d.app_icon_url || d.logo_url || null} primary={d.primary} />}
+          {section === "gifts" && <GiftsSection treatments={cfg.treatments.filter((t) => t.is_active)} api={api} say={say} upload={upload} uploadVoice={uploadVoice} clinicName={clinic.name} appIcon={d.app_icon_url || d.logo_url || null} primary={d.primary} />}
           {section === "oneoff" && <OffersView api={api} say={say} offersOn={offersOn} onOpenAutomated={() => setSection("gifts")} />}
           {section === "scans" && scans}
           {section === "automations" && <AutomationsSection api={api} say={say} brand={{ name: d.name, logoUrl: d.logo_url, primary: d.primary, heroUrl: d.hero_image_url, address: d.address || null }} />}
-          {section === "rewards" && <RewardsView api={api} say={say} />}
+          {section === "rewards" && <RewardsView api={api} say={say} treatments={cfg.treatments.filter((t) => t.is_active)} />}
         </div>
       </div>
 
@@ -407,6 +413,22 @@ function TreatmentsSection({ cfg, setCfg, upload }: { cfg: Cfg; setCfg: (c: Cfg)
           </div>
           <div className="mt-4 space-y-4">
             <Field label="Description"><Text area value={edit.description} onChange={(v) => setEdit({ ...edit, description: v })} placeholder="What it does and who it's for." /></Field>
+            <div role="group" aria-label="What it's for"><span className="mb-1.5 block text-[13px] font-semibold text-sub">What it&apos;s for</span>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {AREAS.map((a) => {
+                  const now = areasOf(edit), on = now.includes(a.id);
+                  return (
+                    <button key={a.id} type="button" aria-pressed={on} disabled={!on && now.length >= MAX_AREAS}
+                      onClick={() => setEdit({ ...edit, areas: on ? now.filter((x) => x !== a.id) : [...now, a.id] })}
+                      className={`flex flex-col items-center gap-1 rounded-[12px] px-1 py-2.5 text-[12.5px] transition disabled:opacity-40 ${on ? "bg-tint font-semibold ring-2 ring-inset ring-brand" : "bg-white ring-1 ring-line"}`}>
+                      <AreaArt id={a.id} className="h-9 w-9" />{a.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {edit.areas && <button type="button" onClick={() => setEdit({ ...edit, areas: undefined })} className="mt-2 text-[13px] font-semibold text-brand">Pick from the name again</button>}
+              <p className="mt-1 text-[12.5px] text-faint">{edit.areas ? `Up to ${MAX_AREAS}. Patients tap these pictures in the Shop to find it.` : "Picked from the name. Tap to choose your own."}</p>
+            </div>
             <Field label="Aftercare (one per line)"><Lines value={edit.aftercare} onChange={(v) => setEdit({ ...edit, aftercare: v })} placeholder={"Stay upright for 4 hours\nSkip workouts today"} /></Field>
             <Field label="Booking link for this treatment" hint="Optional: its page on your booking system. Blank = your general booking link."><Text value={edit.booking_url ?? ""} onChange={(v) => setEdit({ ...edit, booking_url: v || null })} inputMode="url" placeholder="https://…" /></Field>
             {edit.booking_url && !cleanUrl(edit.booking_url) && <p className="text-[13px] text-red-600">That doesn&apos;t look like a web link.</p>}
@@ -762,6 +784,63 @@ function SkinScanSection({ cfg, setCfg, slug, defaultOn }: { cfg: Cfg; setCfg: (
   );
 }
 
+/** CP-342: the Ask tab. What patients see at the top of it, and the switch (kept in the database, never in this config). */
+const ASK_NEEDS: Record<string, string> = { photo: "Add a photo below.", phone: "Add your phone number in Settings → Clinic details, for anything urgent.", menu: "Add at least one treatment in Products." };
+function AskSection({ cfg, setCfg, upload, api, say, slug, clinicName, cover, dirty }: { cfg: Cfg; setCfg: (c: Cfg) => void; upload: Upload; api: DeskApi; say: (t: string) => void; slug: string; clinicName: string; cover: string | null; dirty: boolean }) {
+  const a: MedspaAsk = { ...DEFAULT_MEDSPA_ASK, ...(cfg.ask ?? {}) };
+  const set = (p: Partial<MedspaAsk>) => setCfg({ ...cfg, ask: { ...a, ...p } });
+  const [state, setState] = useState<AskState | null>(null);
+  const [busy, setBusy] = useState(false);
+  // Read again after each save: a photo or menu that was missing may be there now.
+  useEffect(() => { if (!dirty) api.askState().then(setState).catch(() => setState(null)); }, [api, dirty]);
+  const flip = async (on: boolean) => {
+    if (on && dirty) { say("Save your changes first, then turn Ask on."); return; }
+    setBusy(true);
+    try { setState(await api.setAsk(on)); say(on ? "Ask is on in your app" : "Ask is off. The Scan tab is back."); } catch (e) { say((e as Error).message); }
+    setBusy(false);
+  };
+  const photo = a.photo_url || cover;
+  return (
+    <>
+      <Panel title="Ask" sub="Patients ask about treatments, prices and booking. An AI assistant answers from your menu and always says it's an AI. Anything about their health goes to your team in Messages."
+        action={<a href={`/${slug}/ask`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center rounded-full bg-page px-4 text-[13.5px] font-semibold">See it</a>}>
+        {!state ? <p className="text-[14px] text-sub">Loading…</p> : (
+          <div className={busy ? "pointer-events-none opacity-60" : ""}>
+            <Toggle on={state.enabled} onChange={flip} title="Show Ask in your app" sub={state.enabled ? "On: it has the middle tab, and the check-in code is in Profile." : "Off: the middle tab is Scan."} />
+          </div>
+        )}
+        {!!state?.missing.length && (
+          <ul className="mt-3 space-y-1 text-[13.5px] text-sub">{state.missing.map((m) => <li key={m} className="flex gap-2"><span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />{ASK_NEEDS[m] ?? m}</li>)}</ul>
+        )}
+      </Panel>
+      <Panel title="Who welcomes patients" sub="A real photo of the owner or someone on your team, with their OK. They only welcome patients: the AI answers as Atlas or with no face, and theirs shows only next to messages they wrote.">
+        <div className="grid gap-6 md:grid-cols-[1fr_250px]">
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="First name"><Text value={a.name} onChange={(v) => set({ name: v.slice(0, 40) })} placeholder="Dana" /></Field>
+              <Field label="Title"><Text value={a.title} onChange={(v) => set({ title: v.slice(0, 60) })} placeholder="Owner" /></Field>
+            </div>
+            <div className="max-w-[220px]"><span className="mb-1.5 block text-[13px] font-semibold text-sub">Photo</span><Photo url={a.photo_url} onChange={(u) => set({ photo_url: u })} upload={upload} folder="ask" aspect="aspect-[4/5]" label="Add a photo" /></div>
+            <Field label="Greeting (optional)" hint="Leave it empty to welcome patients to your clinic by name."><Text value={a.greeting} onChange={(v) => set({ greeting: v.slice(0, 80) })} placeholder={askHeading({ ...a, greeting: "" }, clinicName)} /></Field>
+            <Toggle on={a.mascot} onChange={(v) => set({ mascot: v })} title="Show Atlas, the astronaut" sub={a.mascot ? "He's the face of the AI assistant, so nobody thinks they're writing to a person." : "The AI assistant has no face. It's still labeled as an AI."} />
+            <Field label="Questions to start with (optional)" hint="One per line, up to 4. Empty: picked from your menu."><Lines value={a.starters} onChange={(v) => set({ starters: v.slice(0, 4).map((q) => q.slice(0, 60)) })} placeholder={"What helps dark spots?\nHow much is Botox?"} /></Field>
+            <Field label="How soon you reply (optional)" hint={a.reply_time.trim() ? `Patients see: They usually reply ${a.reply_time.trim().replace(/\.$/, "")}.` : "For example: within a few hours. Only promise what your team keeps."}><Text value={a.reply_time} onChange={(v) => set({ reply_time: v.slice(0, 60) })} placeholder="within a few hours" /></Field>
+          </div>
+          <div aria-hidden className="h-fit overflow-hidden rounded-[30px] border-[6px] border-ink bg-white">
+            <div className="relative mx-2.5 mt-5 h-[200px] overflow-hidden rounded-[18px] bg-page">{photo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={photo} alt="" className="h-full w-full object-cover" style={{ objectPosition: "50% 30%" }} />}{a.photo_url && a.name.trim() && <p className="absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[11px] text-sub"><b className="font-semibold text-ink">{a.name.trim()}</b> {a.title}</p>}</div>
+            <div className="px-4 pb-5 pt-3">
+              <p className="text-[18px] font-semibold leading-tight tracking-[-0.02em]">{askHeading(a, clinicName)}</p>
+              <p className="mt-1 text-[12px] text-sub">Instant answers from our AI assistant</p>
+              <p className={`mt-3 flex h-9 items-center gap-2 rounded-full text-[12px] text-sub ring-1 ring-line ${a.mascot ? "px-2" : "px-3.5"}`}>{a.mascot && <AtlasHead size={26} still />}{a.mascot ? "Ask Atlas a question" : "Ask a question"}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">{(a.starters.some((q) => q.trim()) ? a.starters.filter((q) => q.trim()) : ["Any openings this week?"]).map((q, i) => <span key={i} className="rounded-full bg-tint px-2.5 py-1 text-[11px] font-semibold text-brand">{q}</span>)}</div>
+            </div>
+          </div>
+        </div>
+      </Panel>
+    </>
+  );
+}
+
 export function CareSection({ cfg, setCfg }: { cfg: Cfg; setCfg: (c: Cfg) => void }) {
   const r = cfg.recall, c = cfg.credits;
   const setR = (p: Partial<MedspaConfig["recall"]>) => setCfg({ ...cfg, recall: { ...r, ...p } });
@@ -814,7 +893,9 @@ export function CareSection({ cfg, setCfg }: { cfg: Cfg; setCfg: (c: Cfg) => voi
 /* ───────────────────────── Gifts (automated offers) ───────────────────────── */
 
 const WHEN: Record<GiftOffer["trigger_type"], string> = { signup: "When they join", birthday: "Birthday week", anniversary: "Yearly, from the day they joined", inactivity: "After time away", date: "On a date each year" };
-const giftLine = (g: GiftOffer, rewards: RewardRow[]) =>
+const choiceLine = (c: GiftChoice, rewards: RewardRow[]) => giftChoiceLabel(c, rewards.find((r) => r.id === c.gift_reward_id)?.name);
+const giftLine = (g: GiftOffer, rewards: RewardRow[]): string =>
+  g.gifts ? g.gifts.map((c) => choiceLine(c, rewards)).join(" or ") :
   g.discount_type === "reward" ? (rewards.find((r) => r.id === g.gift_reward_id)?.name ?? "A reward")
   : g.discount_type === "points_bonus" ? `+${g.discount_value ?? 0} points`
   : g.discount_type === "percent" ? `${g.discount_value ?? 0}% off` : g.discount_type === "flat_cents" ? `$${(g.discount_value ?? 0) / 100} off` : "A message, no gift";
@@ -822,7 +903,7 @@ const giftLine = (g: GiftOffer, rewards: RewardRow[]) =>
 // CP-262: sample patients for the preview. The tag on the patient's gift carries their own name.
 const SAMPLE_NAMES = ["Sarah", "Emma", "Olivia", "Mia"];
 
-export function GiftsSection({ api, say, upload, uploadVoice, clinicName, appIcon, primary }: { api: DeskApi; say: (t: string) => void; upload: Upload; uploadVoice?: UploadVoice; clinicName: string; appIcon?: string | null; primary?: string }) {
+export function GiftsSection({ treatments = [], api, say, upload, uploadVoice, clinicName, appIcon, primary }: { treatments?: MedspaTreatment[]; api: DeskApi; say: (t: string) => void; upload: Upload; uploadVoice?: UploadVoice; clinicName: string; appIcon?: string | null; primary?: string }) {
   const [rows, setRows] = useState<GiftOffer[] | null>(null);
   const [rewards, setRewards] = useState<RewardRow[]>([]);
   const [edit, setEdit] = useState<GiftOffer | null>(null);
@@ -841,6 +922,17 @@ export function GiftsSection({ api, say, upload, uploadVoice, clinicName, appIco
   const current = rows?.find((g) => g.template_id === picked) ?? rows?.find((g) => g.is_active) ?? rows?.[0] ?? null;
   const img = (g: GiftOffer) => g.custom_image_url || g.default_image_url || offerArtPath(g.slug);
   // "Happy Valentine's Day!" reads right for dates and birthdays, not for "Welcome gift".
+  const choicePhoto = (c: GiftChoice) => c.image_url || (c.discount_type === "reward" ? rewards.find((r) => r.id === c.gift_reward_id)?.image_url : treatments.find((t) => t.id === c.treatment_id)?.image_url) || null;
+  // The photo they see is saved with the gift, so a later menu change doesn't alter it.
+  const withPhoto = (c: GiftChoice): GiftChoice => ({ ...c, image_url: choicePhoto(c) });
+  // Switching two gifts on: the first keeps what the offer gives today when it can, the rest starts from the menu.
+  const startGifts = (g: GiftOffer): [GiftChoice, GiftChoice] => {
+    const offer = (t?: MedspaTreatment): GiftChoice => ({ name: t?.name ?? "", treatment_id: t?.id ?? null, discount_type: "flat_cents", discount_value: 5000, gift_reward_id: null, image_url: null });
+    const reward = g.discount_type === "reward" ? rewards.find((r) => r.id === g.gift_reward_id) : undefined;
+    return reward ? [{ name: reward.name, treatment_id: null, discount_type: "reward", discount_value: null, gift_reward_id: reward.id, image_url: null }, offer(treatments[0])]
+      : [offer(treatments[0]), offer(treatments[1] ?? treatments[0])];
+  };
+  const problem = edit?.gifts ? giftChoiceProblem(edit.gifts[0], 1) ?? giftChoiceProblem(edit.gifts[1], 2) : null;
   const festive = (g: GiftOffer) => g.trigger_type === "date" || g.trigger_type === "birthday";
   const who = SAMPLE_NAMES[beat % SAMPLE_NAMES.length];
   const claimBy = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -874,15 +966,28 @@ export function GiftsSection({ api, say, upload, uploadVoice, clinicName, appIco
                 </span>
               </div>
               <div className="px-3.5 pb-6 pt-4">
-                <div className="flex items-baseline justify-between"><span className="text-[17px] font-semibold tracking-[-0.01em]">A gift for you</span><span className="text-[11px] text-sub">Claim by {claimBy}</span></div>
+                <div className="flex items-baseline justify-between"><span className="text-[17px] font-semibold tracking-[-0.01em]">{current.gifts ? "Two gifts for you" : "A gift for you"}</span><span className="text-[11px] text-sub">{current.gifts ? "Expires in 7 days" : `Claim by ${claimBy}`}</span></div>
                 <div className="relative mt-2.5 aspect-[5/3] overflow-hidden rounded-[14px] bg-page shadow-[0_12px_24px_-16px_rgba(23,28,45,.6)] ring-1 ring-black/5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img key={img(current)} src={img(current)} alt="" className="offer-art-in h-full w-full object-cover" />
                   <span className="absolute bottom-[12%] left-[6%] -rotate-[9deg] rounded-[3px] bg-[#fdf1f3] px-2.5 py-1 text-[15px] leading-none text-[#3a2328] shadow-[0_3px_8px_rgba(70,40,15,.28)]" style={{ fontFamily: "'Caveat','Bradley Hand','Segoe Print',cursive", fontWeight: 600 }}>{who}</span>
                   <span className="absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#262b3d] px-2.5 py-1 text-[11px] font-medium text-white shadow-lg">Scratch to unwrap</span>
                 </div>
-                <p className="mt-3 text-center text-[15px] font-semibold leading-tight tracking-[-0.01em]">{current.custom_title || (festive(current) ? `Happy ${current.name}!` : current.name)}</p>
-                <p className="mt-1 text-center text-[12px] text-sub">{current.custom_description || "We made you a special offer..."}</p>
+                {current.gifts && (
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    {current.gifts.map((c, i) => (
+                      <div key={i} className="overflow-hidden rounded-[10px] bg-white ring-1 ring-line">
+                        <div className="aspect-[5/4] bg-page">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {choicePhoto(c) && <img src={choicePhoto(c)!} alt="" className="h-full w-full object-cover" />}
+                        </div>
+                        <p className="line-clamp-2 px-1.5 py-1.5 text-center text-[10.5px] font-semibold leading-tight">{choiceLine(c, rewards)}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="mt-3 text-center text-[15px] font-semibold leading-tight tracking-[-0.01em]">{current.gifts ? occasionGreeting({ slug: current.slug, occasion: current.name, trigger: current.trigger_type }, who) : current.custom_title || (festive(current) ? `Happy ${current.name}!` : current.name)}</p>
+                <p className="mt-1 text-center text-[12px] text-sub">{current.gifts ? "We picked two gifts for you" : current.custom_description || "We made you a special offer..."}</p>
                 <p className="mt-2 text-center text-[12.5px] font-semibold" style={{ color: primary || undefined }}>{giftLine(current, rewards)}</p>
               </div>
             </div>
@@ -932,24 +1037,78 @@ export function GiftsSection({ api, say, upload, uploadVoice, clinicName, appIco
           </div>
           {uploadVoice && <VoiceField url={edit.voice_message_url} onChange={(u) => setEdit({ ...edit, voice_message_url: u })} upload={uploadVoice} say={say} />}
           <div className="mt-4 space-y-4">
-            <Field label="The gift">
+            <Toggle on={!!edit.gifts} title="Let the patient choose between two gifts" sub="They scratch one card, see both, and keep one. The other closes."
+              onChange={(v) => setEdit(v ? { ...edit, gifts: startGifts(edit) }
+                : { ...edit, gifts: null, ...(["percent", "flat_cents"].includes(edit.discount_type) ? { discount_type: "none" as const, discount_value: null } : {}) })} />
+            {edit.gifts && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {edit.gifts.map((c, i) => (
+                  <GiftChoiceFields key={i} n={i + 1} c={c} photo={choicePhoto(c)} treatments={treatments} rewards={rewards} upload={upload}
+                    onChange={(next) => setEdit({ ...edit, gifts: (i === 0 ? [next, edit.gifts![1]] : [edit.gifts![0], next]) })} />
+                ))}
+              </div>
+            )}
+            {!edit.gifts && <Field label="The gift">
               <Segmented value={edit.discount_type === "reward" || edit.discount_type === "points_bonus" ? edit.discount_type : "none"}
                 options={[{ id: "reward", label: "A reward" }, { id: "points_bonus", label: "Bonus points" }, { id: "none", label: "Message only" }]}
                 onChange={(v) => setEdit({ ...edit, discount_type: v, discount_value: v === "points_bonus" ? edit.discount_value ?? 100 : null, gift_reward_id: v === "reward" ? edit.gift_reward_id ?? rewards[0]?.id ?? null : null })} />
-            </Field>
-            {edit.discount_type === "reward" && (
+            </Field>}
+            {!edit.gifts && edit.discount_type === "reward" && (
               <Field label="Which reward" hint="Patients scratch to reveal it, then show the code at the desk.">
                 <select className="field" value={edit.gift_reward_id ?? ""} onChange={(e) => setEdit({ ...edit, gift_reward_id: e.target.value || null })}>
                   {rewards.map((r) => <option key={r.id ?? r.name} value={r.id ?? ""}>{r.name}</option>)}
                 </select>
               </Field>
             )}
-            {edit.discount_type === "points_bonus" && <Field label="Bonus points"><Text value={String(edit.discount_value ?? "")} onChange={(v) => setEdit({ ...edit, discount_value: parseInt(v.replace(/\D/g, "") || "0", 10) })} inputMode="numeric" /></Field>}
+            {!edit.gifts && edit.discount_type === "points_bonus" && <Field label="Bonus points"><Text value={String(edit.discount_value ?? "")} onChange={(v) => setEdit({ ...edit, discount_value: parseInt(v.replace(/\D/g, "") || "0", 10) })} inputMode="numeric" /></Field>}
             <EngineGate badge="right"><Toggle on={edit.is_active} onChange={(v) => setEdit({ ...edit, is_active: v })} title="On" sub="Sends automatically when it's due" /></EngineGate>
           </div>
-          <button type="button" className="btn-ink mt-6" disabled={busy || (edit.discount_type === "reward" && !edit.gift_reward_id)} onClick={() => save(edit, `${edit.custom_title || edit.name} saved`)}>{busy ? "Saving…" : "Save gift"}</button>
+          {problem && <p className="mt-4 text-[13.5px] text-sub">{problem}</p>}
+          <button type="button" className="btn-ink mt-6" disabled={busy || !!problem || (!edit.gifts && edit.discount_type === "reward" && !edit.gift_reward_id)} onClick={() => save(edit.gifts ? { ...edit, gifts: [withPhoto(edit.gifts[0]), withPhoto(edit.gifts[1])] } : edit, `${edit.custom_title || edit.name} saved`)}>{busy ? "Saving…" : "Save gift"}</button>
         </Modal>
       )}
     </div>
+  );
+}
+
+/** CP-336: one of the two gifts: a treatment with money or a percentage off, or a reward, with its own photo. */
+function GiftChoiceFields({ n, c, photo, treatments, rewards, upload, onChange }: {
+  n: number; c: GiftChoice; photo: string | null; treatments: MedspaTreatment[]; rewards: RewardRow[]; upload: Upload; onChange: (c: GiftChoice) => void;
+}) {
+  const reward = c.discount_type === "reward";
+  const [val, setVal] = useState(c.discount_value == null ? "" : String(c.discount_type === "percent" ? c.discount_value : c.discount_value / 100));
+  const setValue = (v: string, type = c.discount_type) => {
+    setVal(v);
+    onChange({ ...c, discount_type: type, discount_value: type === "percent" ? parseInt(v.replace(/\D/g, "") || "0", 10) : toCents(v) });
+  };
+  return (
+    <fieldset className="min-w-0 space-y-3 rounded-[16px] border border-line p-3.5">
+      <legend className="px-1.5 text-[13.5px] font-semibold">Gift {n}</legend>
+      <Segmented value={reward ? "reward" : "treatment"} options={[{ id: "treatment", label: "Treatment" }, { id: "reward", label: "A reward" }]}
+        onChange={(v) => {
+          const r = rewards[0], t = treatments[0];
+          setVal("50");
+          onChange(v === "reward"
+            ? { name: r?.name ?? "", treatment_id: null, discount_type: "reward", discount_value: null, gift_reward_id: r?.id ?? null, image_url: null }
+            : { name: t?.name ?? "", treatment_id: t?.id ?? null, discount_type: "flat_cents", discount_value: 5000, gift_reward_id: null, image_url: null });
+        }} />
+      {reward ? (
+        <select className="field" aria-label={`Reward for gift ${n}`} value={c.gift_reward_id ?? ""}
+          onChange={(e) => onChange({ ...c, gift_reward_id: e.target.value || null, name: rewards.find((r) => r.id === e.target.value)?.name ?? "", image_url: null })}>
+          {rewards.map((r) => <option key={r.id ?? r.name} value={r.id ?? ""}>{r.name}</option>)}
+        </select>
+      ) : <>
+        <select className="field" aria-label={`Treatment for gift ${n}`} value={c.treatment_id ?? ""}
+          onChange={(e) => onChange({ ...c, treatment_id: e.target.value || null, name: treatments.find((t) => t.id === e.target.value)?.name ?? "", image_url: null })}>
+          {!treatments.some((t) => t.id === c.treatment_id) && <option value={c.treatment_id ?? ""}>{c.name || "Pick a treatment"}</option>}
+          {treatments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          <input className="field" inputMode="decimal" aria-label={`Discount for gift ${n}`} value={val} onChange={(e) => setValue(e.target.value)} />
+          <Segmented value={c.discount_type === "percent" ? "percent" : "flat_cents"} options={[{ id: "flat_cents", label: "$ off" }, { id: "percent", label: "% off" }]} onChange={(v) => setValue(val, v)} />
+        </div>
+      </>}
+      <Photo url={c.image_url} fallback={photo ?? undefined} onChange={(u) => onChange({ ...c, image_url: u })} upload={upload} folder="medspa/gifts" aspect="aspect-[5/4]" />
+    </fieldset>
   );
 }

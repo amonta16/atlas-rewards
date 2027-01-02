@@ -40,7 +40,7 @@ export function SubscribeButton({ slug, planId, label, fallbackSheet, options }:
       <button type="button" className="btn-ink" disabled={busy} onClick={() => require(start)}>
         {busy ? "Opening secure checkout…" : label}
       </button>
-      {error && <p className="text-center text-[13.5px] text-red-600">{error}</p>}
+      {error && <p className="text-center text-[15px] text-red-600">{error}</p>}
       {fallback && <Portal><ContactSheet copy={fallbackSheet} options={options} onClose={() => setFallback(false)} /></Portal>}
     </>
   );
@@ -67,7 +67,7 @@ export function ManageMembershipRow({ slug, phone, children }: { slug: string; p
       <button type="button" onClick={open} disabled={busy} className="flex w-full items-center gap-3.5 px-4 py-4 text-left">
         {children}
       </button>
-      {note && <p className="-mt-2 px-4 pb-3 pl-[3.1rem] text-[13px] text-sub">{note}</p>}
+      {note && <p className="-mt-2 px-4 pb-3 pl-[3.1rem] text-[14.5px] text-sub">{note}</p>}
     </li>
   );
 }

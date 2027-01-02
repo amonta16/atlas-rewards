@@ -105,8 +105,8 @@ function stepsFor(role: Role, primary: string): Step[] {
       visual: <VisualBroadcast primary={primary} />,
     },
     {
-      title: "Offers (one-time + automated)",
-      body: "Offers tab has two sub-tabs. One-time = a single promo card. Automated = templates that fire on signup, birthday, anniversary, inactivity. Each can include a voice memo + image.",
+      title: "Offers (automated + custom)",
+      body: "Automated offers are at the top: they send themselves on signup, birthday, anniversary or inactivity. Custom offers are below: promos and raffles you add yourself.",
       icon: <Tag className="h-6 w-6" />,
       hint: "Offers tab",
       visual: <VisualOffersTabs primary={primary} />,
@@ -499,10 +499,10 @@ function VisualOffersTabs({ primary }: { primary: string }) {
           className="text-[11px] font-extrabold px-3 py-1.5 rounded-md text-white"
           style={{ background: primary }}
         >
-          One-time
+          Automated
         </div>
         <div className="text-[11px] font-bold px-3 py-1.5 rounded-md bg-zinc-100 text-zinc-600">
-          Automated
+          Custom
         </div>
       </div>
       <div className="rounded-xl border bg-white p-2 flex items-center gap-2">

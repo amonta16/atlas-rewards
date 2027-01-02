@@ -44,6 +44,8 @@ export type MedspaTreatment = {
    * call / text the clinic.
    */
   booking_url?: string | null;
+  /** CP-345: body areas and concerns (lib/treatment-areas.ts). Missing = picked from the name. */
+  areas?: string[];
 };
 
 export type MedspaProvider = {
@@ -329,6 +331,37 @@ export function shopPrice(item: MedspaShopItem, isMember: boolean, giftAmount?: 
   return isMember && item.member_price_cents != null && item.member_price_cents > 0 ? item.member_price_cents : item.price_cents;
 }
 
+/**
+ * CP-342 · How the Ask tab looks. Whether it is ON lives in the database (ask_clinics), never here,
+ * so an old builder tab saving this config can't switch it.
+ */
+export type MedspaAsk = {
+  /** The real person who welcomes patients ("Dana", "Owner"). Blank: the clinic greets them instead. */
+  name: string; title: string;
+  /** Their photo. Blank: the clinic's own cover photo. */
+  photo_url: string | null;
+  greeting: string;
+  /** Up to 4. Empty: picked from the menu. */
+  starters: string[];
+  /** "within a few hours" → "They usually reply within a few hours." */
+  reply_time: string;
+  /** CP-344: Atlas the astronaut is the face of the AI assistant. Off: the assistant has no face. */
+  mascot: boolean;
+};
+export const DEFAULT_MEDSPA_ASK: MedspaAsk = { name: "", title: "", photo_url: null, greeting: "", starters: [], reply_time: "", mascot: true };
+/** The first line patients see. The clinic says it, never the person in the photo: nobody should think they're writing to the owner (CP-344). */
+export function askHeading(a: MedspaAsk, clinicName: string): string {
+  return a.greeting.trim() || `Welcome to ${clinicName}`;
+}
+export function readMedspaAsk(raw: unknown): MedspaAsk {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const s = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  return {
+    name: s(r.name, 40), title: s(r.title, 60), photo_url: s(r.photo_url, 600) || null, greeting: s(r.greeting, 80),
+    starters: (Array.isArray(r.starters) ? r.starters : []).map((q) => s(q, 60)).filter(Boolean).slice(0, 4), reply_time: s(r.reply_time, 60), mascot: r.mascot !== false,
+  };
+}
+
 export type MedspaConfig = {
   treatments: MedspaTreatment[];
   providers: MedspaProvider[];
@@ -351,6 +384,8 @@ export type MedspaConfig = {
   pay_plan?: PayPlan;
   /** CP-241: the AI skin scan (Home → Educate yourself). Off for live clinics until the owner turns it on in App Builder. */
   skin_scan?: { enabled: boolean };
+  /** CP-342: the Ask tab's person, greeting and starter questions. */
+  ask?: MedspaAsk;
   /** CP-214: filled from the example clinic (lib/medspa-example). Example apps
    *  always show the example gift and use the demo checkout (no real charge). */
   example?: boolean;

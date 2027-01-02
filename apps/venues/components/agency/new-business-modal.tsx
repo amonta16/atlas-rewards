@@ -40,10 +40,11 @@ export function NewBusinessModal({ onClose, initialName, defaultLayout }: { onCl
   // CP-131.1: the layout is the only choice now; the matching industry
   // template (features + reward defaults) is derived from it below.
   // CP-68: demo apps skip the check-in + reward-game cooldowns so the owner
-  // can replay the reward moment during a pitch. Defaults ON — most new
-  // apps here are pitch demos; flip it off in the brand editor when a deal
-  // closes and the app goes live for real customers.
-  const [isDemo, setIsDemo] = useState(true);
+  // can replay the reward moment during a pitch. Defaults ON for venues.
+  // CP-341: OFF for med spas and for leads converted from the pipeline. A demo
+  // clinic is left out of Onboarding and its automations only reach test
+  // members. Pitches use the preview / pitch app builder instead.
+  const [demoChoice, setDemoChoice] = useState<boolean | null>(null);
   // CP-131.1: the layout chosen on step 2 (null = Classic).
   const [layoutOverride, setLayoutOverride] = useState<LayoutPreset | null>(defaultLayout ?? null);
   const [submitting, setSubmitting] = useState(false);
@@ -55,6 +56,7 @@ export function NewBusinessModal({ onClose, initialName, defaultLayout }: { onCl
   const [baselineVisits,      setBaselineVisits]      = useState<string>("");
   const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "lvh.me";
   const layoutPreset: LayoutPreset = layoutOverride ?? "custom";
+  const isDemo = demoChoice ?? (layoutPreset !== "medspa" && !initialName);
   // Each layout carries a hidden industry template so widget_config +
   // point_rules still get sensible defaults (the old grid did this by hand).
   const tpl = templateByValue(LAYOUT_TEMPLATE[layoutPreset]);
@@ -149,7 +151,7 @@ export function NewBusinessModal({ onClose, initialName, defaultLayout }: { onCl
               {/* CP-68: demo flag — replayable check-in reward for pitches. */}
               <button
                 type="button"
-                onClick={() => setIsDemo(v => !v)}
+                onClick={() => setDemoChoice(!isDemo)}
                 className={cn(
                   "w-full text-left rounded-xl border-2 p-3 transition flex items-start gap-3",
                   isDemo ? "border-ocean/60 bg-ocean-ice/60" : "border-zinc-200 hover:border-zinc-300",

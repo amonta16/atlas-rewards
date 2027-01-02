@@ -13,12 +13,14 @@
 import { demoScansKey, type ConcernId, type SavedScan } from "./skin-scan";
 import { createClient } from "@atlas/core/supabase/client";
 import { shrinkImage } from "@atlas/core/shrink-image";
+import { demoDone, demoTeamRead, demoTeamSend, readDemoChat, watchDemoChat } from "./demo-chat";
+import { giftChoiceLabel } from "./gift-choices";
 import { offerArtPath } from "./offer-art";
 import type { MonthlyReport } from "@atlas/core/reports/monthly";
 import SUITE_CATALOG from "./suite-catalog.json";
-import type { DeskOffer, DueRow, GiftOffer, InactivePatient } from "./desk-types";
+import type { DeskOffer, DueRow, GiftChoice, GiftOffer, InactivePatient } from "./desk-types";
 
-export type { DeskOffer, DueRow, GiftOffer, InactivePatient };
+export type { DeskOffer, DueRow, GiftChoice, GiftOffer, InactivePatient };
 
 export type DeskMember = {
   membership_id: string; user_id: string; full_name: string | null; email: string | null; phone: string | null;
@@ -52,7 +54,7 @@ export type ActivityRow = { id: string; delta: number; rule_type: string; notes:
 export type PendingReview = { id: string; member_name: string | null; member_email: string | null; submitted_at: string; platform?: string | null; verification_data?: { review_link?: string } | null };
 export type PendingMember = { membership_id: string; full_name: string | null; email: string | null; phone: string | null; requested_at: string; pending_plan?: { kind: string; label?: string; price_cents?: number } | null };
 export type PayoutStatus = { connected: boolean; charges_enabled: boolean; payouts_enabled: boolean; details_submitted: boolean } | null;
-export type Treatment = { id: string; name: string; recall_weeks: number | null; category?: string | null; duration_minutes?: number | null; image_url?: string | null };
+export type Treatment = { id: string; name: string; recall_weeks: number | null; category?: string | null; duration_minutes?: number | null; image_url?: string | null; price_cents?: number | null };
 export type Provider = { id: string; name: string; treatment_ids: string[] };
 
 export type Overview = {
@@ -69,12 +71,16 @@ export type Overview = {
 export type OfferPerformance = {
   sent: number; opened: number; redeemed: number; sales_cents: number; sales_count: number;
   points_bonus: boolean; last_sent_at: string | null;
-  history: { who: string; sent_at: string; opened_at: string | null; redeemed_at: string | null;
+  /** CP-336: with two gifts, how many patients picked each one. */
+  choices?: { label: string; picked: number; redeemed: number }[];
+  history: { who: string; gift?: string | null; sent_at: string; opened_at: string | null; redeemed_at: string | null;
     orders: { item: string; amount_cents: number; at: string; pay_method: string | null }[] }[];
 };
 export type RewardRow = {
   id: string | null; name: string; description: string | null; point_cost: number; image_url: string | null;
   is_active: boolean; show_in_store: boolean; reward_type: string; sort_order: number; category: string | null; terms: string | null;
+  /** CP-336: days it stays open once unlocked (null = never expires), and the treatment it takes money off. */
+  expires_after_days?: number | null; treatment_id?: string | null; treatment_discount_type?: "percent" | "flat_cents" | null; treatment_discount_value?: number | null;
 };
 export type TeamRow = {
   kind: "member" | "invitation"; user_id: string | null; email: string; full_name: string | null;
@@ -135,7 +141,27 @@ export type SkinScanRow = {
   overall: number; skin_age: number | null; metrics: { id: ConcernId; score: number }[]; goals: string[]; treatments: string[]; created_at: string;
 };
 
+/** CP-342: one patient's conversation with the team, for the Messages list. */
+export type InboxRow = {
+  user_id: string; membership_id: string | null; full_name: string | null; phone: string | null; email: string | null; points_balance: number; visit_count: number; joined_at: string | null;
+  last_at: string; last_body: string | null; last_from_team: boolean; waiting_since: string | null; unread: boolean;
+};
+export type DeskMessage = { id: string; from_team: boolean; author_name: string | null; mine: boolean; body: string; created_at: string };
+/** Is the Ask tab on, and what's missing before it can be. On by default since CP-343. */
+export type AskState = { enabled: boolean; admin: boolean; missing: ("photo" | "phone" | "menu")[] };
+
 export interface DeskApi {
+  // ── messages from the Ask tab (CP-342) ──
+  inbox(): Promise<InboxRow[]>;
+  thread(userId: string): Promise<DeskMessage[]>;
+  reply(userId: string, body: string): Promise<void>;
+  threadSeen(userId: string, seen: string): Promise<void>;
+  threadDone(userId: string): Promise<void>;
+  /** Conversations waiting for an answer. */
+  messagesWaiting(): Promise<number>;
+  watchMessages(cb: () => void): () => void;
+  askState(): Promise<AskState>;
+  setAsk(on: boolean): Promise<AskState>;
   lookup(q: string): Promise<LookupResult>;
   /** CP-241: saved skin scans, newest first. */
   skinScans(): Promise<SkinScanRow[]>;
@@ -214,6 +240,21 @@ export function liveDeskApi(businessId: string, slug: string, purchasePerDollar:
   };
 
   return {
+    async inbox() { const { data, error } = await sb().rpc("patient_inbox", { p_business_id: businessId }); fail(error); return (data ?? []) as InboxRow[]; },
+    async thread(userId) { const { data, error } = await sb().rpc("patient_thread_desk", { p_business_id: businessId, p_user_id: userId, p_limit: 300 }); fail(error); return (data ?? []) as DeskMessage[]; },
+    async reply(userId, body) { const { error } = await sb().rpc("patient_reply", { p_business_id: businessId, p_user_id: userId, p_body: body }); fail(error); },
+    async threadSeen(userId, seen) { await sb().rpc("patient_thread_read", { p_business_id: businessId, p_user_id: userId, p_seen: seen }); },
+    async threadDone(userId) { const { error } = await sb().rpc("patient_thread_done", { p_business_id: businessId, p_user_id: userId }); fail(error); },
+    async messagesWaiting() { const { data, error } = await sb().rpc("patient_waiting", { p_business_id: businessId }); fail(error); return Number(data ?? 0); },
+    watchMessages(cb) {
+      const s = sb();
+      const ch = s.channel(`desk-messages-${Math.random().toString(36).slice(2)}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "patient_messages", filter: `business_id=eq.${businessId}` }, () => cb()).subscribe();
+      return () => { s.removeChannel(ch); };
+    },
+    async askState() { const { data, error } = await sb().rpc("ask_state", { p_business_id: businessId }); fail(error); return data as AskState; },
+    async setAsk(on) { const { data, error } = await sb().rpc("ask_set", { p_business_id: businessId, p_on: on }); fail(error); return data as AskState; },
+
     async lookup(raw) {
       const q = raw.trim();
       if (!q) return { kind: "none", message: "Type a phone number, name or code." };
@@ -396,7 +437,7 @@ export function liveDeskApi(businessId: string, slug: string, purchasePerDollar:
     },
     async rewardsList() {
       const { data, error } = await sb().from("rewards")
-        .select("id,name,description,point_cost,image_url,is_active,show_in_store,reward_type,sort_order,category,terms")
+        .select("*") // includes the CP-336 columns once they exist
         .eq("business_id", businessId).order("sort_order", { ascending: true }).order("point_cost", { ascending: true });
       fail(error);
       return (data ?? []) as RewardRow[];
@@ -411,11 +452,17 @@ export function liveDeskApi(businessId: string, slug: string, purchasePerDollar:
       });
       fail(error);
       const id = r.id ?? (typeof data === "string" ? data : first<{ id?: string }>(data)?.id ?? null);
+      // CP-336: expiry and the linked treatment go with the fine print, only when this database has them or they were set.
+      const linked = !!r.treatment_id && !!r.treatment_discount_type && !!r.treatment_discount_value;
       const terms = r.terms?.trim() || null;
-      if (id) await s.from("rewards").update({ terms }).eq("id", id).eq("business_id", businessId);
+      const more = r.expires_after_days !== undefined || r.treatment_id !== undefined ? {
+        expires_after_days: r.expires_after_days || null, treatment_id: linked ? r.treatment_id : null,
+        treatment_discount_type: linked ? r.treatment_discount_type : null, treatment_discount_value: linked ? r.treatment_discount_value : null,
+      } : {};
+      if (id) { const { error: e } = await s.from("rewards").update({ terms, ...more }).eq("id", id).eq("business_id", businessId); fail(e); }
       else {
         const { data: row } = await s.from("rewards").select("id").eq("business_id", businessId).eq("name", r.name.trim()).order("created_at", { ascending: false }).limit(1).maybeSingle();
-        if ((row as { id?: string } | null)?.id) await s.from("rewards").update({ terms }).eq("id", (row as { id: string }).id);
+        if ((row as { id?: string } | null)?.id) { const { error: e } = await s.from("rewards").update({ terms, ...more }).eq("id", (row as { id: string }).id); fail(e); }
       }
     },
     async deleteReward(id) {
@@ -454,7 +501,11 @@ export function liveDeskApi(businessId: string, slug: string, purchasePerDollar:
     async giftOffers() {
       const { data, error } = await sb().rpc("list_automated_offers_for_business", { p_business_id: businessId });
       fail(error);
-      return (data ?? []) as GiftOffer[];
+      const list = (data ?? []) as GiftOffer[];
+      // CP-336: which of them hold two gifts (nothing comes back from a database without the column).
+      const { data: pairs } = await sb().from("business_automated_offers").select("id,gift_choices").eq("business_id", businessId).not("gift_choices", "is", null);
+      const byId = new Map(((pairs ?? []) as { id: string; gift_choices: { gifts?: GiftOffer["gifts"] } }[]).map((p) => [p.id, p.gift_choices.gifts]));
+      return list.map((g) => ({ ...g, gifts: (g.config_id && byId.get(g.config_id)) || null }));
     },
     async offerPerformance(configId) {
       const { data, error } = await sb().rpc("medspa_offer_performance", { p_business_id: businessId, p_config_id: configId });
@@ -463,12 +514,15 @@ export function liveDeskApi(businessId: string, slug: string, purchasePerDollar:
     },
     async saveGiftOffer(g) {
       // Same RPC and arguments as the portal's automated offers manager.
-      const { error } = await sb().rpc("upsert_business_automated_offer", {
+      const args = {
         p_id: g.config_id, p_business_id: businessId, p_template_id: g.template_id, p_is_active: g.is_active,
         p_custom_title: g.custom_title, p_custom_description: g.custom_description, p_custom_image_url: g.custom_image_url,
         p_discount_type: g.discount_type ?? "none", p_discount_value: g.discount_value, p_expires_after_days: 7,
         p_voice_message_url: g.voice_message_url, p_gift_reward_id: g.gift_reward_id, p_custom_trigger_config: g.custom_trigger_config,
-      });
+      };
+      const { error } = await sb().rpc("medspa_save_automated_offer", { ...args, p_gifts: g.gifts ?? null });
+      // One gift still saves the old way on a database without CP-336.
+      if (error?.code === "PGRST202" && !g.gifts) { const { error: e } = await sb().rpc("upsert_business_automated_offer", args); fail(e); return; }
       fail(error);
     },
     async journeys() {
@@ -609,7 +663,7 @@ const ahead = (days: number) => new Date(Date.now() + days * 864e5).toISOString(
  * `imported` (lead-magnet audit, step 4): a preview desk with the owner's own patient list (from a
  * CSV, kept in their browser) shows those patients and who's due instead of the sample people.
  */
-export function demoDeskApi(rewards: { id: string; name: string; point_cost: number; image_url: string | null; description: string | null }[], treatments: Treatment[], slug = "demo",
+export function demoDeskApi(rewards: { id: string; name: string; point_cost: number; image_url: string | null; description: string | null; expires_after_days?: number | null; treatment_id?: string | null; treatment_discount_type?: string | null; treatment_discount_value?: number | null }[], treatments: Treatment[], slug = "demo",
   imported: { members: DeskMember[]; due: DueRow[] } | null = null): DeskApi {
   const sample: DeskMember[] = [
     ["Sofia Martinez", "8055550123", 420, 9], ["Emma Chen", "8055550188", 180, 3], ["Olivia Brooks", "8055550142", 960, 14],
@@ -624,6 +678,7 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
   const packages = new Map<string, PackageRow[]>([["m0", [{ id: "o1", item_name: "HydraFacial, 3 sessions", treatment_id: null, sessions_total: 3, sessions_used: 1 }]]]);
   const vouchers: DeskVoucher[] = [{ redemption_id: "r1", membership_id: "m2", reward_name: rewards[1]?.name ?? "15-min trial session", point_cost: rewards[1]?.point_cost ?? 180, status: "pending", code: "QGSB6K", member_name: "Olivia Brooks", expires_at: ahead(20), fulfilled_at: null }];
   const gifts: DeskGift[] = [{ saved_id: "g1", membership_id: "m1", full_name: "Emma Chen", title: "Welcome gift", description: "Our thank-you for joining.", gift_reward_name: "$25 off your first purchase", redeem_code: "WELC25X", expires_at: ahead(6), fulfilled_at: null }];
+  let demoAsk: AskState = { enabled: true, admin: false, missing: [] };
   let orders: OrderRow[] = [
     { id: "o2", user_id: "u4", full_name: "Mia Johnson", phone: "8055550111", item_name: "SkinCeuticals C E Ferulic®", kind: "product", quantity: 1, amount_cents: 18200, status: "reserved", pay_method: "in_person", sessions_total: null, sessions_used: 0, gift_code: null, recipient_name: null, created_at: ago(1) },
     { id: "o3", user_id: "u5", full_name: "Isabella Nguyen", phone: "8055550166", item_name: "Gift card · $100", kind: "gift_card", quantity: 1, amount_cents: 10000, status: "paid", pay_method: "stripe", sessions_total: null, sessions_used: 0, gift_code: "PFP3-RBKU", recipient_name: "Mom", created_at: ago(2) },
@@ -634,7 +689,8 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
     { id: "a2", delta: 182, rule_type: "purchase", notes: "$182.00 purchase", created_at: ago(0.2), customer_name: "Mia Johnson" },
     { id: "a3", delta: -180, rule_type: "redemption", notes: rewards[1]?.name ?? null, created_at: ago(1), customer_name: "Olivia Brooks" },
   ];
-  let rewardRows: RewardRow[] = rewards.map((r, i) => ({ id: r.id, name: r.name, description: r.description, point_cost: r.point_cost, image_url: r.image_url, is_active: true, show_in_store: true, reward_type: "discount", sort_order: i, category: null, terms: null }));
+  let rewardRows: RewardRow[] = rewards.map((r, i) => ({ id: r.id, name: r.name, description: r.description, point_cost: r.point_cost, image_url: r.image_url, is_active: true, show_in_store: true, reward_type: "discount", sort_order: i, category: null, terms: null,
+    expires_after_days: r.expires_after_days ?? null, treatment_id: r.treatment_id ?? null, treatment_discount_type: (r.treatment_discount_type ?? null) as RewardRow["treatment_discount_type"], treatment_discount_value: r.treatment_discount_value ?? null }));
   let teamRows: TeamRow[] = [
     { kind: "member", user_id: "s1", email: "jane@glowaesthetics.com", full_name: "Dr. Jane Preview", role: "business_manager", status: "active", token: null, created_at: ago(300) },
     { kind: "member", user_id: "s2", email: "frontdesk@glowaesthetics.com", full_name: "Kayla Ruiz", role: "business_staff", status: "active", token: null, created_at: ago(120) },
@@ -655,6 +711,9 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
     tpl("t7", "black_friday", "Black Friday", "date", "Sent on Black Friday.", true, null, 25),
     tpl("t8", "christmas", "Christmas", "date", "Sent on December 24.", false, null, 10),
   ];
+  // CP-336: the demo clinic's birthday offer holds the same two gifts its patient app shows (lib/gifts.ts).
+  if (slug === "demo" && treatments[5]) gifts2 = gifts2.map((g) => (g.slug !== "birthday" ? g : { ...g, gifts: [0, 5].map((k, i) => ({
+    name: treatments[k].name, treatment_id: treatments[k].id, discount_type: "flat_cents", discount_value: i ? 7500 : 5000, gift_reward_id: null, image_url: treatments[k].image_url ?? null })) as GiftOffer["gifts"] }));
   // CP-249: the demo lists the real suite catalog (generated from db/history/checkpoint-249-reward-automations/gen),
   // so its Automations page and email previews match what a live clinic gets. Counts are sample numbers.
   const SAMPLE: Record<string, [boolean, number, number, number]> = {
@@ -753,6 +812,23 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
       orders = orders.map((o) => (o.id === id ? { ...o, status } : o));
     },
     async activity() { await wait(); return act.map((a) => ({ ...a })); },
+    // CP-342: the same sample conversations the demo patient app shows (lib/demo-chat).
+    async inbox() {
+      const rows = readDemoChat(slug ?? "demo").threads.map((t) => {
+        const last = t.msgs[t.msgs.length - 1];
+        return { user_id: t.user_id, membership_id: null, full_name: t.name, phone: t.phone, email: null, points_balance: t.points, visit_count: t.visits, joined_at: null,
+          last_at: last?.at ?? ago(0), last_body: last?.body ?? null, last_from_team: !!last?.from_team, waiting_since: t.waiting, unread: t.msgs.some((m) => !m.from_team && m.at > (t.teamRead ?? "")) };
+      });
+      return rows.sort((a, b) => Number(!a.waiting_since) - Number(!b.waiting_since) || b.last_at.localeCompare(a.last_at));
+    },
+    async thread(userId) { return (readDemoChat(slug ?? "demo").threads.find((t) => t.user_id === userId)?.msgs ?? []).map((m) => ({ id: m.id, from_team: m.from_team, author_name: m.author, mine: m.author === "You", body: m.body, created_at: m.at })); },
+    async reply(userId, body) { demoTeamSend(slug ?? "demo", userId, body, "You"); },
+    async threadSeen(userId) { demoTeamRead(slug ?? "demo", userId); },
+    async threadDone(userId) { demoDone(slug ?? "demo", userId); },
+    async messagesWaiting() { return readDemoChat(slug ?? "demo").threads.filter((t) => t.waiting).length; },
+    watchMessages: watchDemoChat,
+    async askState() { return { ...demoAsk }; },
+    async setAsk(on) { await wait(); demoAsk = { ...demoAsk, enabled: on }; return { ...demoAsk }; },
     async members() { await wait(); return people.map((m) => ({ ...m })); },
     async pendingReviews() { await wait(); return demoReviews.map((r) => ({ ...r })); },
     async decideReview(id, approve) { await wait(); const r = demoReviews.find((x) => x.id === id); demoReviews = demoReviews.filter((x) => x.id !== id); if (approve && r) { const m = people.find((p) => p.full_name === r.member_name); if (m) log(m, 20, "review", "Google review"); } },
@@ -827,8 +903,12 @@ export function demoDeskApi(rewards: { id: string; name: string; point_cost: num
         who, sent_at: ago(3 + i * 0.4), opened_at: ago(2.8 + i * 0.4), redeemed_at: i % 2 ? null : ago(1.5 + i * 0.3),
         orders: [{ item, amount_cents, at: ago(2.5 + i * 0.4), pay_method }],
       }));
-      return { sent, opened, redeemed, sales_cents: buys.reduce((a, b) => a + b[2], 0) * (k + 2), sales_count: buys.length * (k + 2),
-        points_bonus: false, last_sent_at: ago(3), history };
+      const pair = gifts2.find((g) => g.config_id === configId)?.gifts;
+      const labels = pair?.map((g) => giftChoiceLabel(g, rewardRows.find((r) => r.id === g.gift_reward_id)?.name));
+      const first = Math.round(opened * 0.58), firstUsed = Math.round(redeemed * 0.6);
+      return { choices: labels ? [{ label: labels[0], picked: first, redeemed: firstUsed }, { label: labels[1], picked: opened - first, redeemed: redeemed - firstUsed }] : [],
+        sent, opened, redeemed, sales_cents: buys.reduce((a, b) => a + b[2], 0) * (k + 2), sales_count: buys.length * (k + 2),
+        points_bonus: false, last_sent_at: ago(3), history: labels ? history.map((h, i) => ({ ...h, gift: labels[i % 2] })) : history };
     },
     async saveGiftOffer(g) { await wait(); gifts2 = gifts2.map((x) => (x.template_id === g.template_id ? { ...g, config_id: x.config_id ?? `c${Date.now()}` } : x)); },
     async journeys() { await wait(); return journeys.map((j) => ({ ...j })); },

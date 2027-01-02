@@ -21,6 +21,9 @@ export const IcCalendar = (p: P) => base(<><rect x="4" y="5.5" width="16" height
 export const IcQr = (p: P) => base(<><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2.5v2.5H14zM18 18h2v2h-2zM14 19.5h1.5M19.5 14v2" /></>, p);
 export const IcPin = (p: P) => base(<><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21Z" /><circle cx="12" cy="10" r="2.3" /></>, p);
 export const IcSpark = (p: P) => base(<path d="M12 3.5 13.8 9l5.7 1.9-5.7 1.9L12 18.5l-1.8-5.7L4.5 10.9 10.2 9z" />, p);
+export const IcSun = (p: P) => base(<><circle cx="12" cy="12" r="3.8" /><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18" /></>, p);
+export const IcRing = (p: P) => base(<><circle cx="12" cy="15" r="5.5" /><path d="M12 9.5 9 6.300l1.400-2.300h3.200L15 6.300z" /></>, p);
+export const IcDrop = (p: P) => base(<path d="M12 3.800c3.300 3.900 5.500 6.800 5.500 10a5.500 5.500 0 0 1-11 0c0-3.200 2.200-6.100 5.500-10ZM9.300 14.200a2.800 2.800 0 0 0 2.300 2.600" />, p);
 export const IcClock = (p: P) => base(<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>, p);
 export const IcOut = (p: P) => base(<><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15" /></>, p);
 export const IcTrash = (p: P) => base(<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" />, p);
@@ -59,17 +62,6 @@ export const IcGoogle = (p: P) => (
   </svg>
 );
 
-/* Shop category icons (fine line, Browse tab). */
-const SKIN = <><path d="M3.5 9.5c2-1.6 3.6-1.6 5.6 0s3.6 1.6 5.6 0 3.6-1.6 5.8 0" /><path d="M3.5 14c2-1.6 3.6-1.6 5.6 0s3.6 1.6 5.6 0 3.6-1.6 5.8 0" /><path d="M6 18h.01M10 18h.01M14 18h.01M18 18h.01M7.5 5.5h.01M12 5.5h.01M16.5 5.5h.01" /></>;
-const SYRINGE = <path d="m17.5 3.5 3 3M19 5l-3 3M14.5 5.5l4 4M16 8l-8.5 8.5-3-.5-.5-3L12.500 4.500M9.500 10.500l1.500 1.500M7.500 12.500l1.500 1.500M4.500 16.500 2.800 18.200" />;
-const LASER = <><path d="M4 20 14.500 9.500" /><path d="m12.500 7.500 4 4 3-3-4-4z" /><path d="M5 11.500h.01M3 15h.01M9.500 19h.01M13 21h.01" /></>;
-const BODY = <><circle cx="12" cy="4.800" r="2" /><path d="M7 9.500c3 1 7 1 10 0M12 10.300V15M12 15l-2.500 6M12 15l2.500 6M7 9.500 5.500 14M17 9.500l1.500 4.500" /></>;
-const FACE = <><path d="M7 7.500C7 5 9.300 3.500 12 3.500S17 5 17 7.500V11c0 4-2.700 7-5 7s-5-3-5-7z" /><path d="M9.800 10.500h.01M14.200 10.500h.01M10.300 14.200c1 .8 2.400.8 3.400 0M9 20.500h6" /></>;
-export function IcCategory({ name, ...p }: P & { name: string }) {
-  const n = name.toLowerCase();
-  const d = /inject|filler|tox|lip/.test(n) ? SYRINGE : /laser|ipl|light/.test(n) ? LASER : /body|sculpt|contour/.test(n) ? BODY : /face|facial/.test(n) ? FACE : SKIN;
-  return base(d, { strokeWidth: 1.25, ...p });
-}
 
 /** CP-330: Atlas's helmet as a menu icon, in the same thin line as the others. The visor is filled so he still reads at 19 px. */
 export const AtlasGlyph = (p: P) => base(<><circle cx="12" cy="12" r="7.9" /><path d="M2.3 10.2v3.6M21.7 10.2v3.6" /><rect x="6.9" y="8.7" width="10.2" height="7" rx="3.5" fill="currentColor" stroke="none" /><path d="M9.1 12.6c.3-.9 1.4-.9 1.7 0M13.2 12.6c.3-.9 1.4-.9 1.7 0" stroke="#6BD6FF" strokeWidth={1.25} /></>, p);
