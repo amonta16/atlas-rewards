@@ -23,7 +23,7 @@ export default async function Rewards({ params }: { params: { clinic: string } }
       <TopBar slug={clinic.slug} title="Rewards" />
 
       <section className="px-5 pt-1">
-        <PointsCard slug={clinic.slug} clinicName={clinic.name} patient={patient} rewards={clinic.rewards} />
+        <PointsCard slug={clinic.slug} clinicName={clinic.name} patient={patient} />
       </section>
 
       {vouchers.length + gifts.length > 0 && (
