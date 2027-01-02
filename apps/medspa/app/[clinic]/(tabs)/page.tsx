@@ -14,6 +14,7 @@ import { getPatient } from "@/lib/patient";
 import { getRewardStates } from "@/lib/reward-windows";
 import { bookingOptions, cherryLink, FINANCING_LIMITS, type FinancingMethod } from "@/lib/medspa";
 import { fromPrice, priceLabel } from "@/lib/plans";
+import { mainArea } from "@/lib/treatment-areas";
 import { TopBar, Wordmark } from "@/components/chrome";
 import { ActionButton } from "@/components/action-sheet";
 import { RecentlyViewed, type CatalogItem } from "@/components/recently-viewed";
@@ -41,7 +42,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
   const guides = treatments.filter((t) => t.image_url && !/consult/i.test(t.name)).slice(0, 8);
 
   const catalog: CatalogItem[] = [
-    ...treatments.map((t) => ({ key: `t:${t.id}`, name: t.name, price: fromPrice(t), image: t.image_url, href: `${base}/shop/treatment/${t.id}` })),
+    ...treatments.map((t) => ({ key: `t:${t.id}`, name: t.name, price: fromPrice(t), image: t.image_url, art: mainArea(t), href: `${base}/shop/treatment/${t.id}` })),
     ...shopItems.filter((i) => i.kind !== "gift_card").map((i) => ({ key: `i:${i.id}`, name: i.name, price: priceLabel(i.price_cents), image: i.image_url, href: `${base}/shop/item/${i.id}` })),
   ];
 

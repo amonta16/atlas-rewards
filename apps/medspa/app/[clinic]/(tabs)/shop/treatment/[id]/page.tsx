@@ -10,6 +10,7 @@ import { CherryButton, CherryMark } from "@/components/cherry";
 import { TrackView } from "@/components/recently-viewed";
 import { SaveButton } from "@/components/save-button";
 import { getSaved } from "@/lib/saves";
+import { TreatmentPhoto } from "@/components/treatment-photo";
 import { AreaArt } from "@/components/area-art";
 import { area, areasOf } from "@/lib/treatment-areas";
 import { IcCheck, IcClock, IcNext, IcSpark } from "@/components/icons";
@@ -31,10 +32,7 @@ export default async function TreatmentDetail({ params }: { params: { clinic: st
       <SubBar slug={clinic.slug} title="Shop" fallback={`${base}/shop?tab=treatments`} />
       <div className="relative">
         <div data-glide="media" className="relative aspect-[4/3] overflow-hidden bg-tint">
-          {t.image_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={optimizedUrl(t.image_url, 900)} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          )}
+          <TreatmentPhoto t={t} width={900} eager />
         </div>
         {saved && <SaveButton slug={clinic.slug} clinicId={clinic.id} itemKey={`t:${t.id}`} name={t.name} saved={saved.includes(`t:${t.id}`)} label className="absolute bottom-3 right-3" />}
       </div>
