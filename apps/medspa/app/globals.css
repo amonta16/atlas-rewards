@@ -31,7 +31,7 @@ body { -webkit-tap-highlight-color: transparent; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   /* Small black "+30 points" pill. */
-  .pill-ink { @apply inline-flex h-[30px] shrink-0 items-center rounded-full bg-[var(--p-deep)] px-3.5 text-[13.5px] font-semibold text-white; }
+  .pill-ink { @apply inline-flex h-[30px] shrink-0 items-center rounded-full bg-black px-3.5 text-[13.5px] font-semibold text-white; }
   /* Soft grey pill on treatment cards ("TREATMENT", "SESSION"). */
   .pill-soft { @apply inline-block rounded-full bg-[#E9EBED] px-3 py-[3px] text-[12px] font-semibold uppercase tracking-[0.08em] text-sub; }
   /* The loyalty card, and the membership / pay-later banners: the spa's own color, a little darker (Dermis), never fixed beige or black. */
