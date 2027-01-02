@@ -22,6 +22,8 @@ import { InstallCard } from "@/components/install-app";
 import { IcCalendar, IcLock, IcNext, IcPin } from "@/components/icons";
 import { MembershipBanner } from "@/components/membership-banner";
 import { ScanCard } from "@/components/skin-scan/scan-card";
+import { ArticleCard } from "@/components/article-card";
+import { articlesFor } from "@/lib/articles";
 import { GlideLink } from "@/components/glide";
 import { CherryButton, CherryMark } from "@/components/cherry";
 
@@ -40,7 +42,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
   const cherry = cherryLink(clinic.cfg);
   const about = clinic.about || team[0]?.bio || null;
   const scanOn = skinScanOn(clinic);
-  const guides = treatments.filter((t) => t.image_url && !/consult/i.test(t.name)).slice(0, 8);
+  const articles = articlesFor(treatments);
 
   const catalog: CatalogItem[] = [
     ...treatments.map((t) => ({ key: `t:${t.id}`, name: t.name, price: fromPrice(t), image: t.image_url, art: mainArea(t), href: `${base}/shop/treatment/${t.id}` })),
@@ -110,7 +112,7 @@ export default async function Home({ params }: { params: { clinic: string } }) {
 
       {/* Membership */}
       {clinic.plans.length > 0 && (
-        <MembershipBanner href={`${base}/shop?tab=memberships`} clinicName={clinic.name} plans={clinic.plans} isMember={patient.isMember} />
+        <MembershipBanner href={`${base}/shop?tab=memberships`} clinicName={clinic.name} isMember={patient.isMember} />
       )}
 
       {/* Rewards */}
@@ -176,34 +178,15 @@ export default async function Home({ params }: { params: { clinic: string } }) {
         </Rail>
       )}
 
-      {/* Educate yourself: the skin scan + how each treatment works */}
-      {(scanOn || guides.length > 0) && (
-        <section className="mt-8">
-          <div className="px-5">
-            <h3 className="text-[22px] font-semibold tracking-[-0.015em]">Educate yourself</h3>
-            <p className="mt-0.5 text-[14.5px] text-sub">Know what your skin needs, then how each treatment works.</p>
-          </div>
-          {scanOn && <div className="mx-5 mt-3"><ScanCard href={`${base}/skin-scan`} /></div>}
-          {guides.length > 0 && (
-            <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-2">
-              {guides.map((t) => (
-                <GlideLink key={t.id} glideKey={`t:${t.id}`} href={`${base}/shop/treatment/${t.id}`} className="w-[164px] shrink-0 overflow-hidden rounded-[14px] bg-white shadow-card ring-1 ring-line">
-                  <div data-glide="media" className="aspect-[4/3] bg-tint">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={optimizedUrl(t.image_url!, 330)} alt="" className="h-full w-full object-cover" loading="lazy" />
-                  </div>
-                  <div className="px-3 pb-3 pt-2.5">
-                    <span className="pill-soft">{t.category}</span>
-                    <p data-glide="title" className="mt-1.5 line-clamp-1 w-fit text-[15.5px] font-semibold">{t.name}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-sub">{t.description}</p>
-                    <span className="mt-1.5 inline-flex items-center gap-0.5 text-[14px] font-semibold text-brand">How it works <IcNext className="h-3 w-3" strokeWidth={2.4} /></span>
-                  </div>
-                </GlideLink>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+      {/* Educate yourself: the skin scan, then articles to read (never products: those live in the Shop) */}
+      <section className="mt-9 px-5">
+        <h3 className="text-center text-[23px] font-semibold tracking-[-0.015em]">Educate yourself</h3>
+        <div data-glide-list className="mt-4 space-y-4">
+          {scanOn && <ScanCard href={`${base}/skin-scan`} />}
+          {articles.slice(0, 3).map((a) => <ArticleCard key={a.id} a={a} base={base} />)}
+        </div>
+        {articles.length > 3 && <Link href={`${base}/learn`} className="mt-4 flex h-[52px] items-center justify-center rounded-[14px] bg-[#F4F5F6] text-[16px] font-semibold transition active:scale-[0.99]">See all articles</Link>}
+      </section>
 
       {/* About */}
       {(about || clinic.googleReviewUrl) && (
